@@ -353,4 +353,60 @@ defineExpose({ loadArtwork })
   height: 16px;
   cursor: pointer;
 }
+
+@media (max-width: 767px) {
+  .tabs-placeholder {
+    display: none;
+  }
+
+  .panel-header {
+    padding: 0.6rem 0.75rem;
+    gap: 0.5rem;
+  }
+
+  .header-left {
+    gap: 0.5rem 0.85rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .panel-header h2 {
+    font-size: 1rem;
+  }
+
+  .slideshow-inline {
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    font-size: 0.85rem;
+  }
+
+  .toggle-label {
+    min-height: 40px;
+  }
+
+  .toggle-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+  }
+
+  .duration-select {
+    min-height: 40px;
+    padding: 0.35rem 0.5rem;
+    font-size: 1rem;
+    border-radius: 6px;
+  }
+
+  .refresh-btn {
+    min-height: 40px;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.88rem;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+
+  .selected-count {
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+}
 </style>

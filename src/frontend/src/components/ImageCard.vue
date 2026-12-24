@@ -4,16 +4,33 @@
     class="image-card"
     :class="{ selected, current: isCurrent }"
     :style="{ aspectRatio: computedAspectRatio }"
-    @click="$emit('toggle')"
+    @click="onCardClick"
     @dblclick.stop="$emit('preview')"
     @touchstart="onTouchStart"
     @touchend="onTouchEnd"
-    @touchmove="onTouchCancel"
+    @touchmove="onTouchMove"
     @touchcancel="onTouchCancel"
   >
-    <div class="checkbox" @click.stop="$emit('toggle')">
-      <input type="checkbox" :checked="selected" />
+    <div class="checkbox" @click.stop="onCardClick">
+      <input type="checkbox" :checked="selected" tabindex="-1" aria-hidden="true" />
     </div>
+    <button
+      type="button"
+      class="preview-trigger"
+      @click.stop="$emit('preview')"
+      @touchstart.stop
+      aria-label="Preview image"
+      title="View full image"
+    >
+      <span class="preview-trigger-icon" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 3 21 3 21 9" />
+          <polyline points="9 21 3 21 3 15" />
+          <line x1="21" y1="3" x2="14" y2="10" />
+          <line x1="3" y1="21" x2="10" y2="14" />
+        </svg>
+      </span>
+    </button>
     <img
       v-if="isVisible && thumbnailUrl && !imgError"
       :src="thumbnailUrl"
@@ -53,6 +70,9 @@ const imgError = ref(false)
 const imgLoaded = ref(false)
 const longPressTimer = ref(null)
 const LONG_PRESS_DELAY = 500
+const LONG_PRESS_MOVE_THRESHOLD = 10
+let touchStartPos = { x: 0, y: 0 }
+let longPressTriggered = false
 
 let observer = null
 
@@ -84,30 +104,64 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  if (longPressTimer.value) {
+    clearTimeout(longPressTimer.value)
+    longPressTimer.value = null
+  }
   if (observer && cardRef.value) {
     observer.unobserve(cardRef.value)
   }
   observer = null
 })
 
-const onTouchStart = () => {
+const clearLongPressTimer = () => {
+  if (longPressTimer.value) {
+    clearTimeout(longPressTimer.value)
+    longPressTimer.value = null
+  }
+}
+
+const onTouchStart = (e) => {
+  clearLongPressTimer()
+  longPressTriggered = false
+  if (e.touches && e.touches.length > 0) {
+    touchStartPos = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY
+    }
+  }
   longPressTimer.value = setTimeout(() => {
+    longPressTimer.value = null
+    longPressTriggered = true
     emit('preview')
   }, LONG_PRESS_DELAY)
 }
 
-const onTouchEnd = () => {
-  if (longPressTimer.value) {
-    clearTimeout(longPressTimer.value)
-    longPressTimer.value = null
+const onTouchMove = (e) => {
+  if (!longPressTimer.value || !e.touches || e.touches.length === 0) return
+  const dx = e.touches[0].clientX - touchStartPos.x
+  const dy = e.touches[0].clientY - touchStartPos.y
+  if (Math.hypot(dx, dy) > LONG_PRESS_MOVE_THRESHOLD) {
+    clearLongPressTimer()
   }
 }
 
+const onTouchEnd = () => {
+  clearLongPressTimer()
+}
+
 const onTouchCancel = () => {
-  if (longPressTimer.value) {
-    clearTimeout(longPressTimer.value)
-    longPressTimer.value = null
+  clearLongPressTimer()
+}
+
+const onCardClick = (e) => {
+  if (longPressTriggered) {
+    longPressTriggered = false
+    e.preventDefault()
+    e.stopPropagation()
+    return
   }
+  emit('toggle')
 }
 
 const thumbnailUrl = computed(() => {
@@ -166,10 +220,8 @@ const computedAspectRatio = computed(() => {
   border: 3px solid transparent;
   transition: border-color 0.2s, transform 0.2s;
   background: #2a2a4e;
-}
-
-.image-card:hover {
-  transform: scale(1.02);
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 .image-card.selected {
@@ -182,15 +234,78 @@ const computedAspectRatio = computed(() => {
 
 .checkbox {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: 0;
+  left: 0;
   z-index: 2;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 8px;
+  box-sizing: border-box;
 }
 
 .checkbox input {
   width: 20px;
   height: 20px;
+  margin: 0;
   cursor: pointer;
+  pointer-events: none;
+}
+
+.preview-trigger {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.preview-trigger:focus-visible {
+  opacity: 1;
+}
+
+.preview-trigger-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: rgba(15, 15, 26, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .image-card:hover {
+    transform: scale(1.02);
+  }
+
+  .image-card:hover .preview-trigger {
+    opacity: 1;
+  }
+}
+
+@media (hover: none), (max-width: 767px) {
+  .image-card:hover {
+    transform: none;
+  }
+
+  .preview-trigger {
+    opacity: 0.9;
+  }
 }
 
 img {
@@ -202,6 +317,8 @@ img {
   object-fit: cover;
   opacity: 0;
   transition: opacity 0.3s ease;
+  -webkit-user-drag: none;
+  user-select: none;
 }
 
 img.loaded {

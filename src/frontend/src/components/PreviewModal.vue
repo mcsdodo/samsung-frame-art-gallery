@@ -79,7 +79,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onUnmounted, watch } from 'vue'
 
 const emit = defineEmits(['close', 'upload', 'offset-change'])
 const props = defineProps({
@@ -123,26 +123,71 @@ const dragStartOffsetX = ref(0)
 const dragStartOffsetY = ref(0)
 
 const TARGET_RATIO = 16 / 9
-const CANVAS_WIDTH = 800
-const CANVAS_HEIGHT = 500  // Larger than 16:9 to show context
+const canvasWidth = ref(800)
+const canvasHeight = ref(500)
+let resizeObserver = null
+
+const updateCanvasSize = () => {
+  const el = viewportRef.value
+  if (!el) return
+  const width = el.clientWidth
+  const height = el.clientHeight
+  if (width > 0 && height > 0) {
+    canvasWidth.value = width
+    canvasHeight.value = height
+  }
+}
+
+const detachResizeObserver = () => {
+  if (resizeObserver) {
+    resizeObserver.disconnect()
+    resizeObserver = null
+  }
+}
+
+watch(
+  viewportRef,
+  (el) => {
+    detachResizeObserver()
+    if (!el) return
+    updateCanvasSize()
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const width = entry.target.clientWidth || entry.contentRect.width
+          const height = entry.target.clientHeight || entry.contentRect.height
+          if (width > 0 && height > 0) {
+            canvasWidth.value = width
+            canvasHeight.value = height
+          }
+        }
+      })
+      resizeObserver.observe(el)
+    }
+  },
+  { immediate: true }
+)
 
 // Calculate image dimensions for the canvas view
 const canvasImageStyle = computed(() => {
   if (!imageNaturalWidth.value || !imageNaturalHeight.value) return {}
+  const cw = canvasWidth.value
+  const ch = canvasHeight.value
+  if (!cw || !ch) return {}
 
   const imgRatio = imageNaturalWidth.value / imageNaturalHeight.value
 
   // Scale image to fit within canvas while showing full image
   let imgDisplayWidth, imgDisplayHeight
 
-  if (imgRatio > CANVAS_WIDTH / CANVAS_HEIGHT) {
+  if (imgRatio > cw / ch) {
     // Image is wider - fit to canvas width
-    imgDisplayWidth = CANVAS_WIDTH
-    imgDisplayHeight = CANVAS_WIDTH / imgRatio
+    imgDisplayWidth = cw
+    imgDisplayHeight = cw / imgRatio
   } else {
     // Image is taller - fit to canvas height
-    imgDisplayHeight = CANVAS_HEIGHT
-    imgDisplayWidth = CANVAS_HEIGHT * imgRatio
+    imgDisplayHeight = ch
+    imgDisplayWidth = ch * imgRatio
   }
 
   return {
@@ -154,17 +199,20 @@ const canvasImageStyle = computed(() => {
 // Calculate crop window position and size
 const cropWindowStyle = computed(() => {
   if (!imageNaturalWidth.value || !imageNaturalHeight.value) return {}
+  const cw = canvasWidth.value
+  const ch = canvasHeight.value
+  if (!cw || !ch) return {}
 
   const imgRatio = imageNaturalWidth.value / imageNaturalHeight.value
 
   // Get displayed image dimensions
   let imgDisplayWidth, imgDisplayHeight
-  if (imgRatio > CANVAS_WIDTH / CANVAS_HEIGHT) {
-    imgDisplayWidth = CANVAS_WIDTH
-    imgDisplayHeight = CANVAS_WIDTH / imgRatio
+  if (imgRatio > cw / ch) {
+    imgDisplayWidth = cw
+    imgDisplayHeight = cw / imgRatio
   } else {
-    imgDisplayHeight = CANVAS_HEIGHT
-    imgDisplayWidth = CANVAS_HEIGHT * imgRatio
+    imgDisplayHeight = ch
+    imgDisplayWidth = ch * imgRatio
   }
 
   // Calculate crop window size based on image aspect ratio
@@ -185,8 +233,8 @@ const cropWindowStyle = computed(() => {
   const maxOffsetY = imgDisplayHeight - cropHeight
 
   // Position crop window based on offset
-  const cropLeft = (CANVAS_WIDTH - imgDisplayWidth) / 2 + maxOffsetX * offsetX.value
-  const cropTop = (CANVAS_HEIGHT - imgDisplayHeight) / 2 + maxOffsetY * offsetY.value
+  const cropLeft = (cw - imgDisplayWidth) / 2 + maxOffsetX * offsetX.value
+  const cropTop = (ch - imgDisplayHeight) / 2 + maxOffsetY * offsetY.value
 
   return {
     width: `${cropWidth}px`,
@@ -199,9 +247,12 @@ const cropWindowStyle = computed(() => {
 // Keep old imageStyle for backwards compatibility (used in drag calculations)
 const imageStyle = computed(() => {
   if (!imageNaturalWidth.value || !imageNaturalHeight.value) return {}
+  const cw = canvasWidth.value
+  const ch = canvasHeight.value
+  if (!cw || !ch) return {}
 
   const imgRatio = imageNaturalWidth.value / imageNaturalHeight.value
-  const viewportWidth = 800  // Fixed viewport width
+  const viewportWidth = cw / ch > TARGET_RATIO ? ch * TARGET_RATIO : cw
   const viewportHeight = viewportWidth / TARGET_RATIO
 
   let imgDisplayWidth, imgDisplayHeight
@@ -234,45 +285,53 @@ const imageStyle = computed(() => {
 const onImageLoad = (e) => {
   imageNaturalWidth.value = e.target.naturalWidth
   imageNaturalHeight.value = e.target.naturalHeight
+  updateCanvasSize()
 }
 
 const startDrag = (e) => {
-  e.preventDefault()
+  if (e.cancelable) e.preventDefault()
+  const point = e.touches ? e.touches[0] : e
+  if (!point) return
+
   isDragging.value = true
 
-  const clientX = e.touches ? e.touches[0].clientX : e.clientX
-  const clientY = e.touches ? e.touches[0].clientY : e.clientY
-
-  dragStartX.value = clientX
-  dragStartY.value = clientY
+  dragStartX.value = point.clientX
+  dragStartY.value = point.clientY
   dragStartOffsetX.value = offsetX.value
   dragStartOffsetY.value = offsetY.value
 
   document.addEventListener('mousemove', onDrag)
   document.addEventListener('mouseup', stopDrag)
-  document.addEventListener('touchmove', onDrag)
+  document.addEventListener('touchmove', onDrag, { passive: false })
   document.addEventListener('touchend', stopDrag)
+  document.addEventListener('touchcancel', stopDrag)
 }
 
 const onDrag = (e) => {
   if (!isDragging.value) return
+  if (e.cancelable) e.preventDefault()
 
-  const clientX = e.touches ? e.touches[0].clientX : e.clientX
-  const clientY = e.touches ? e.touches[0].clientY : e.clientY
+  if (!imageNaturalWidth.value || !imageNaturalHeight.value) return
+  const cw = canvasWidth.value
+  const ch = canvasHeight.value
+  if (!cw || !ch) return
 
-  const deltaX = clientX - dragStartX.value
-  const deltaY = clientY - dragStartY.value
+  const point = e.touches ? e.touches[0] : e
+  if (!point) return
+
+  const deltaX = point.clientX - dragStartX.value
+  const deltaY = point.clientY - dragStartY.value
 
   const imgRatio = imageNaturalWidth.value / imageNaturalHeight.value
 
   // Get displayed image dimensions (same calc as canvasImageStyle)
   let imgDisplayWidth, imgDisplayHeight
-  if (imgRatio > CANVAS_WIDTH / CANVAS_HEIGHT) {
-    imgDisplayWidth = CANVAS_WIDTH
-    imgDisplayHeight = CANVAS_WIDTH / imgRatio
+  if (imgRatio > cw / ch) {
+    imgDisplayWidth = cw
+    imgDisplayHeight = cw / imgRatio
   } else {
-    imgDisplayHeight = CANVAS_HEIGHT
-    imgDisplayWidth = CANVAS_HEIGHT * imgRatio
+    imgDisplayHeight = ch
+    imgDisplayWidth = ch * imgRatio
   }
 
   // Get crop window dimensions
@@ -306,6 +365,7 @@ const stopDrag = () => {
   document.removeEventListener('mouseup', stopDrag)
   document.removeEventListener('touchmove', onDrag)
   document.removeEventListener('touchend', stopDrag)
+  document.removeEventListener('touchcancel', stopDrag)
 
   // Emit offset change to parent
   if (props.selectedPaths.length === 1) {
@@ -328,10 +388,12 @@ const loadOriginalImage = async () => {
 watch(() => [props.reframeEnabled, props.selectedPaths], loadOriginalImage, { immediate: true })
 
 onUnmounted(() => {
+  detachResizeObserver()
   document.removeEventListener('mousemove', onDrag)
   document.removeEventListener('mouseup', stopDrag)
   document.removeEventListener('touchmove', onDrag)
   document.removeEventListener('touchend', stopDrag)
+  document.removeEventListener('touchcancel', stopDrag)
 })
 </script>
 
@@ -382,12 +444,13 @@ onUnmounted(() => {
   font-size: 2rem;
   cursor: pointer;
   padding: 0;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   line-height: 1;
+  flex-shrink: 0;
 }
 
 .close-btn:hover {
@@ -544,6 +607,9 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .reframe-canvas:active {
@@ -596,5 +662,59 @@ onUnmounted(() => {
   bottom: -2px;
   right: -2px;
   border-width: 0 3px 3px 0;
+}
+
+@media (max-width: 767px) {
+  .modal-overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .modal-content {
+    max-height: 94vh;
+    max-height: 94dvh;
+    border-radius: 16px 16px 0 0;
+    border-bottom: none;
+  }
+
+  .modal-header {
+    padding: 0.75rem 1rem;
+  }
+
+  .close-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .reframe-container {
+    padding: 1rem;
+  }
+
+  .reframe-instructions {
+    text-align: center;
+    font-size: 0.85rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .reframe-canvas {
+    width: 100%;
+    height: min(52vh, 360px);
+    height: min(52dvh, 360px);
+  }
+
+  .previews-container {
+    padding: 1rem;
+  }
+
+  .modal-footer {
+    padding: 1rem;
+    padding-bottom: calc(1rem + var(--safe-bottom, 0px));
+    gap: 0.75rem;
+  }
+
+  .modal-footer button {
+    flex: 1;
+    min-height: 44px;
+  }
 }
 </style>

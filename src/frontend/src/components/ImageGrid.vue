@@ -30,9 +30,9 @@
     <div v-else ref="gridRef" class="grid-container" @scroll="onScroll">
       <MasonryWall
         :items="visibleImages"
-        :column-width="180"
-        :gap="16"
-        :ssr-columns="4"
+        :column-width="isMobile ? 145 : 180"
+        :gap="isMobile ? 10 : 16"
+        :ssr-columns="isMobile ? 2 : 4"
         :scroll-container="gridRef"
         @redraw="onMasonryRedraw"
         @redraw-skip="onMasonryRedraw"
@@ -65,6 +65,9 @@
 import { computed, ref, watch, onMounted, onUnmounted, provide, nextTick } from 'vue'
 import MasonryWall from '@yeger/vue-masonry-wall'
 import ImageCard from './ImageCard.vue'
+import { useBreakpoint } from '../composables/useBreakpoint'
+
+const { isMobile } = useBreakpoint()
 
 const BATCH_SIZE = 24
 
@@ -221,6 +224,7 @@ onUnmounted(() => {
 .image-grid-container {
   display: flex;
   flex-direction: column;
+  flex: 1;
   min-height: 0; /* Allow flex child to shrink below content size */
   overflow: hidden;
   background: #12121f;
@@ -330,5 +334,30 @@ onUnmounted(() => {
   justify-content: center;
   height: 200px;
   color: #888;
+}
+
+@media (max-width: 767px) {
+  .grid-container {
+    padding: 0.625rem;
+  }
+
+  .grid-header {
+    padding: 0.45rem 0.75rem;
+    min-height: 42px;
+  }
+
+  .select-all {
+    min-height: 40px;
+  }
+
+  .deselect-btn {
+    min-height: 36px;
+    padding: 0.4rem 0.75rem;
+  }
+
+  .load-more-btn {
+    min-height: 44px;
+    padding: 0.625rem 1.5rem;
+  }
 }
 </style>

@@ -20,12 +20,16 @@
             <h3 class="sheet-title">Your Collections</h3>
 
             <div class="sheet-list">
-              <button
+              <div
                 v-for="collection in collections"
                 :key="collection.id"
+                role="button"
+                tabindex="0"
                 class="sheet-item"
                 :class="{ selected: selectedId === collection.id }"
                 @click="selectAndClose(collection.id)"
+                @keydown.self.enter="selectAndClose(collection.id)"
+                @keydown.self.space.prevent="selectAndClose(collection.id)"
                 @contextmenu.prevent="showContextMenu($event, collection)"
               >
                 <div class="item-thumbnail">
@@ -41,7 +45,15 @@
                   <span class="item-count">{{ collection.item_count }} items</span>
                 </div>
                 <span v-if="selectedId === collection.id" class="item-check">✓</span>
-              </button>
+                <button
+                  type="button"
+                  class="item-more-btn"
+                  @click.stop="openActionMenu($event, collection)"
+                  aria-label="Collection actions"
+                >
+                  ⋯
+                </button>
+              </div>
             </div>
 
             <button class="create-btn" @click="$emit('create'); isExpanded = false">
@@ -100,11 +112,22 @@ const selectAndClose = (id) => {
   isExpanded.value = false
 }
 
-const showContextMenu = (event, collection) => {
-  contextMenu.x = event.clientX
-  contextMenu.y = event.clientY
+const openMenuAt = (x, y, collection) => {
+  contextMenu.x = Math.max(8, Math.min(x, window.innerWidth - 150))
+  contextMenu.y = Math.max(8, Math.min(y, window.innerHeight - 120))
   contextMenu.collection = collection
   contextMenu.show = true
+}
+
+const showContextMenu = (event, collection) => {
+  openMenuAt(event.clientX, event.clientY, collection)
+}
+
+const openActionMenu = (event, collection) => {
+  const rect = event.currentTarget?.getBoundingClientRect?.()
+  const x = rect ? rect.right - 140 : event.clientX
+  const y = rect ? rect.bottom + 4 : event.clientY
+  openMenuAt(x, y, collection)
 }
 
 const handleRename = () => {
@@ -157,10 +180,11 @@ const handleDelete = () => {
 
 .sheet-content {
   width: 100%;
-  max-height: 70vh;
+  max-height: 75vh;
+  max-height: 75dvh;
   background: #1a1a2e;
   border-radius: 16px 16px 0 0;
-  padding: 0 1rem 1rem;
+  padding: 0 1rem calc(1rem + var(--safe-bottom, 0px));
   display: flex;
   flex-direction: column;
 }
@@ -234,6 +258,7 @@ const handleDelete = () => {
 
 .item-info {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
@@ -250,6 +275,28 @@ const handleDelete = () => {
 .item-check {
   color: var(--collection-accent);
   font-weight: bold;
+}
+
+.item-more-btn {
+  min-width: 40px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--collection-text-secondary, #aaa);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.item-more-btn:hover,
+.item-more-btn:active {
+  background: rgba(255, 255, 255, 0.08);
+  color: white;
 }
 
 .create-btn {
@@ -273,6 +320,7 @@ const handleDelete = () => {
 .context-menu {
   position: fixed;
   z-index: 1002;
+  min-width: 140px;
   background: #2a2a4e;
   border-radius: 8px;
   padding: 0.5rem 0;

@@ -23,10 +23,14 @@
       @preview="(img) => $emit('preview', img, true)"
     />
 
-    <ActionBar>
+    <ActionBar v-if="!isMobile">
       <template #left>
         <CropSettings
           :has-selection="selectedIds.size > 0"
+          :crop="cropPercent"
+          :matte="mattePercent"
+          :reframe="reframeEnabled"
+          :initialized="settingsInitialized"
           @change="setSettings"
           @preview="loadPreviews"
         />
@@ -53,6 +57,59 @@
         Upload & Display
       </button>
     </ActionBar>
+
+    <template v-else>
+      <div class="mobile-footer">
+        <span class="selected-count">{{ selectedIds.size }} selected</span>
+        <button
+          type="button"
+          class="framing-btn"
+          aria-label="Framing and upload options"
+          title="Framing & Options"
+          @click="showFramingSheet = true"
+        >
+          ⚙️
+        </button>
+        <button
+          type="button"
+          class="secondary"
+          :disabled="selectedIds.size === 0"
+          @click="showCollectionPicker = true"
+        >
+          + Collection
+        </button>
+        <button
+          type="button"
+          class="primary"
+          :disabled="selectedIds.size === 0 || uploading"
+          @click="upload(true)"
+        >
+          Upload & Display
+        </button>
+      </div>
+
+      <MobileFramingSheet
+        :open="showFramingSheet"
+        :has-selection="selectedIds.size > 0"
+        :allow-reframe="true"
+        :crop="cropPercent"
+        :matte="mattePercent"
+        :reframe="reframeEnabled"
+        :initialized="settingsInitialized"
+        @close="showFramingSheet = false"
+        @change="setSettings"
+        @preview="loadPreviews"
+      >
+        <button
+          type="button"
+          class="secondary"
+          :disabled="selectedIds.size === 0 || uploading"
+          @click="handleMobileUploadOnly"
+        >
+          Upload ({{ selectedIds.size }})
+        </button>
+      </MobileFramingSheet>
+    </template>
 
     <PreviewModal
       v-if="showPreview"
@@ -81,10 +138,14 @@ import { ref, watch, onMounted, computed } from 'vue'
 import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
 import CropSettings from '../components/CropSettings.vue'
+import MobileFramingSheet from '../components/MobileFramingSheet.vue'
 import PreviewModal from '../components/PreviewModal.vue'
 import CollectionPicker from '../components/CollectionPicker.vue'
+import { useBreakpoint } from '../composables/useBreakpoint'
 
 const emit = defineEmits(['uploaded', 'preview'])
+
+const { isMobile } = useBreakpoint()
 
 const images = ref([])
 const folders = ref([])
@@ -94,12 +155,14 @@ const loading = ref(false)
 const uploading = ref(false)
 const cropPercent = ref(0)
 const mattePercent = ref(10)
+const settingsInitialized = ref(false)
 const showPreview = ref(false)
 const previewLoading = ref(false)
 const previews = ref([])
 const reframeEnabled = ref(false)
 const reframeOffsets = ref({})  // path -> {x, y}
 const showCollectionPicker = ref(false)
+const showFramingSheet = ref(false)
 
 const selectedItemsForCollection = computed(() => {
   return Array.from(selectedIds.value).map(path => ({
@@ -157,6 +220,12 @@ const setSettings = (settings) => {
   cropPercent.value = settings.crop
   mattePercent.value = settings.matte
   reframeEnabled.value = settings.reframe || false
+  settingsInitialized.value = true
+}
+
+const handleMobileUploadOnly = () => {
+  showFramingSheet.value = false
+  upload(false)
 }
 
 const loadPreviews = async () => {
@@ -320,5 +389,90 @@ onMounted(() => {
   border: 1px solid #3a3a5e;
   background: #2a2a4e;
   color: white;
+}
+
+.mobile-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.75rem;
+  background: #1a1a2e;
+  border-top: 1px solid #2a2a4e;
+  flex-shrink: 0;
+}
+
+.mobile-footer .selected-count {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.82rem;
+  color: #a0a0be;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-footer button {
+  min-height: 40px;
+  border-radius: 6px;
+  border: none;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: opacity 0.2s;
+}
+
+.mobile-footer button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mobile-footer .framing-btn {
+  min-width: 40px;
+  padding: 0 0.5rem;
+  background: #2a2a4e;
+  color: white;
+  font-size: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-footer .secondary {
+  padding: 0 0.6rem;
+  background: #3a3a5e;
+  color: white;
+}
+
+.mobile-footer .primary {
+  padding: 0 0.75rem;
+  background: #4a90d9;
+  color: white;
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .panel-header {
+    padding: 0.6rem 0.75rem;
+  }
+
+  .folder-select {
+    width: 100%;
+  }
+
+  .folder-select button {
+    min-height: 40px;
+    padding: 0.4rem 0.9rem;
+    flex-shrink: 0;
+  }
+
+  .folder-select select {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0.4rem 0.6rem;
+    font-size: 1rem;
+  }
 }
 </style>

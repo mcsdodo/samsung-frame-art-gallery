@@ -76,6 +76,9 @@
                   <CropSettings
                     :has-selection="selectedIds.size > 0"
                     :allow-reframe="false"
+                    :crop="cropPercent"
+                    :matte="mattePercent"
+                    :initialized="settingsInitialized"
                     @change="setSettings"
                   />
                   <div class="upload-buttons">
@@ -155,7 +158,7 @@
 
       <!-- Mobile settings sheet -->
       <Teleport to="body">
-        <div v-if="showMobileSettings" class="settings-overlay" @click.self="showMobileSettings = false">
+        <div v-show="showMobileSettings" class="settings-overlay" @click.self="showMobileSettings = false">
           <div class="settings-sheet">
             <div class="settings-handle" @click="showMobileSettings = false">
               <div class="handle-bar"></div>
@@ -163,6 +166,10 @@
             <CropSettings
               :has-selection="selectedIds.size > 0"
               :allow-reframe="false"
+              :crop="cropPercent"
+              :matte="mattePercent"
+              :initialized="settingsInitialized"
+              :show-preview="false"
               @change="setSettings"
             />
             <div class="settings-actions">
@@ -223,7 +230,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
 import CropSettings from '../components/CropSettings.vue'
@@ -232,22 +239,11 @@ import SelectionPreview from '../components/SelectionPreview.vue'
 import EmptyCollections from '../components/EmptyCollections.vue'
 import EmptyCollection from '../components/EmptyCollection.vue'
 import CollectionBottomSheet from '../components/CollectionBottomSheet.vue'
+import { useBreakpoint } from '../composables/useBreakpoint'
 
 const emit = defineEmits(['uploaded', 'preview', 'switch-tab'])
 
-// Responsive
-const isMobile = ref(window.innerWidth <= 768)
-const checkMobile = () => {
-  isMobile.value = window.innerWidth <= 768
-}
-
-onMounted(() => {
-  window.addEventListener('resize', checkMobile)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('resize', checkMobile)
-})
+const { isMobile } = useBreakpoint()
 
 const collections = ref([])
 const selectedCollectionId = ref(null)
@@ -263,6 +259,7 @@ const unavailableCount = ref(0)
 
 const cropPercent = ref(0)
 const mattePercent = ref(10)
+const settingsInitialized = ref(false)
 
 const showNewModal = ref(false)
 const newCollectionName = ref('')
@@ -284,11 +281,7 @@ const formatDate = (dateStr) => {
 
 // Navigate to local tab
 const goToLocal = () => {
-  // Update URL and trigger parent to switch tabs
-  const params = new URLSearchParams(window.location.search)
-  params.set('tab', 'local')
-  window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`)
-  window.location.reload()
+  emit('switch-tab', 'local')
 }
 
 const selectCollection = (id) => {
@@ -373,6 +366,7 @@ const selectAll = (checked) => {
 const setSettings = (settings) => {
   cropPercent.value = settings.crop
   mattePercent.value = settings.matte
+  settingsInitialized.value = true
 }
 
 const createCollection = async () => {
@@ -786,9 +780,10 @@ defineExpose({ loadCollections })
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem 1rem;
+  padding: 0.5rem 0.75rem;
   background: #1a1a2e;
   border-top: 1px solid #2a2a4e;
+  flex-shrink: 0;
 }
 
 .selected-count {
@@ -798,16 +793,19 @@ defineExpose({ loadCollections })
 }
 
 .settings-btn {
-  padding: 0.5rem;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0.4rem 0.55rem;
   background: #2a2a4e;
   border: none;
   border-radius: 6px;
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   cursor: pointer;
 }
 
 .mobile-footer .primary {
-  padding: 0.6rem 1rem;
+  min-height: 40px;
+  padding: 0.5rem 1rem;
   background: var(--collection-accent);
   color: #1a1a2e;
   border: none;
@@ -835,7 +833,7 @@ defineExpose({ loadCollections })
   width: 100%;
   background: #1a1a2e;
   border-radius: 16px 16px 0 0;
-  padding: 0 1rem 1.5rem;
+  padding: 0 1rem calc(1.5rem + var(--safe-bottom, 0px));
 }
 
 .settings-handle {

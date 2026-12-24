@@ -1,7 +1,7 @@
 <template>
   <div class="met-panel">
     <div class="panel-header">
-      <div class="header-controls">
+      <div v-if="!isMobile" class="header-controls">
         <div class="search-box">
           <input
             v-model="searchQuery"
@@ -47,6 +47,69 @@
           Highlights
         </label>
       </div>
+
+      <div v-else class="mobile-header-controls">
+        <div class="mobile-search-row">
+          <div class="search-box">
+            <input
+              v-model="searchQuery"
+              type="text"
+              placeholder="Search The Met..."
+              @input="onSearchInput"
+              @keyup.enter="doSearch"
+            />
+            <button
+              v-if="searchQuery"
+              type="button"
+              class="clear-search"
+              @click="clearSearch"
+              title="Clear search"
+            >&times;</button>
+          </div>
+          <button
+            type="button"
+            class="filters-toggle-btn"
+            :class="{ active: showMobileFilters || activeFilterCount > 0 }"
+            :aria-expanded="showMobileFilters"
+            @click="showMobileFilters = !showMobileFilters"
+          >
+            <span>Filters</span>
+            <span v-if="activeFilterCount > 0" class="filter-badge">{{ activeFilterCount }}</span>
+          </button>
+        </div>
+
+        <div v-if="showMobileFilters" class="mobile-filters-row">
+          <select v-model="selectedMedium" aria-label="Medium" @change="onFilterChange">
+            <option value="Paintings">Paintings</option>
+            <option value="Sculpture">Sculpture</option>
+            <option value="Photographs">Photographs</option>
+            <option value="Drawings">Drawings</option>
+            <option value="Prints">Prints</option>
+            <option value="Ceramics">Ceramics</option>
+            <option value="Textiles">Textiles</option>
+            <option value="Furniture">Furniture</option>
+            <option value="">All Media</option>
+          </select>
+          <select v-model="selectedDepartment" aria-label="Department" @change="onFilterChange">
+            <option :value="null">All Departments</option>
+            <option
+              v-for="dept in departments"
+              :key="dept.departmentId"
+              :value="dept.departmentId"
+            >
+              {{ dept.displayName }}
+            </option>
+          </select>
+          <label class="highlights-filter">
+            <input
+              type="checkbox"
+              v-model="highlightsOnly"
+              @change="onFilterChange"
+            />
+            Highlights
+          </label>
+        </div>
+      </div>
     </div>
 
     <ImageGrid
@@ -63,11 +126,14 @@
       @load-more="loadMore"
     />
 
-    <ActionBar>
+    <ActionBar v-if="!isMobile">
       <template #left>
         <CropSettings
           :has-selection="selectedIds.size > 0"
           :allow-reframe="false"
+          :crop="cropPercent"
+          :matte="mattePercent"
+          :initialized="settingsInitialized"
           @change="setSettings"
           @preview="loadPreviews"
         />
@@ -94,6 +160,58 @@
         Upload & Display
       </button>
     </ActionBar>
+
+    <template v-else>
+      <div class="mobile-footer">
+        <span class="selected-count">{{ selectedIds.size }} selected</span>
+        <button
+          type="button"
+          class="framing-btn"
+          aria-label="Framing and upload options"
+          title="Framing & Options"
+          @click="showFramingSheet = true"
+        >
+          ⚙️
+        </button>
+        <button
+          type="button"
+          class="secondary"
+          :disabled="selectedIds.size === 0"
+          @click="showCollectionPicker = true"
+        >
+          + Collection
+        </button>
+        <button
+          type="button"
+          class="primary"
+          :disabled="selectedIds.size === 0 || uploading"
+          @click="upload(true)"
+        >
+          Upload & Display
+        </button>
+      </div>
+
+      <MobileFramingSheet
+        :open="showFramingSheet"
+        :has-selection="selectedIds.size > 0"
+        :allow-reframe="false"
+        :crop="cropPercent"
+        :matte="mattePercent"
+        :initialized="settingsInitialized"
+        @close="showFramingSheet = false"
+        @change="setSettings"
+        @preview="loadPreviews"
+      >
+        <button
+          type="button"
+          class="secondary"
+          :disabled="selectedIds.size === 0 || uploading"
+          @click="handleMobileUploadOnly"
+        >
+          Upload ({{ selectedIds.size }})
+        </button>
+      </MobileFramingSheet>
+    </template>
 
     <PreviewModal
       v-if="showPreview"
@@ -126,11 +244,15 @@ import { ref, onMounted, computed } from 'vue'
 import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
 import CropSettings from '../components/CropSettings.vue'
+import MobileFramingSheet from '../components/MobileFramingSheet.vue'
 import PreviewModal from '../components/PreviewModal.vue'
 import ResolutionWarning from '../components/ResolutionWarning.vue'
 import CollectionPicker from '../components/CollectionPicker.vue'
+import { useBreakpoint } from '../composables/useBreakpoint'
 
 const emit = defineEmits(['uploaded', 'preview'])
+
+const { isMobile } = useBreakpoint()
 
 // Read initial values from URL
 const getInitialParams = () => {
@@ -156,12 +278,23 @@ const loadingMore = ref(false)
 const uploading = ref(false)
 const cropPercent = ref(0)
 const mattePercent = ref(10)
+const settingsInitialized = ref(false)
 const showPreview = ref(false)
 const previewLoading = ref(false)
 const previews = ref([])
 const currentPage = ref(1)
 const hasMore = ref(false)
 const totalCount = ref(0)
+const showMobileFilters = ref(false)
+const showFramingSheet = ref(false)
+
+const activeFilterCount = computed(() => {
+  let count = 0
+  if (selectedMedium.value !== 'Paintings') count++
+  if (selectedDepartment.value !== null) count++
+  if (!highlightsOnly.value) count++
+  return count
+})
 
 // Search state
 const searchQuery = ref(initialParams.q)
@@ -413,6 +546,12 @@ const selectAll = (checked) => {
 const setSettings = (settings) => {
   cropPercent.value = settings.crop
   mattePercent.value = settings.matte
+  settingsInitialized.value = true
+}
+
+const handleMobileUploadOnly = () => {
+  showFramingSheet.value = false
+  upload(false)
 }
 
 // Get actual image dimensions by loading it
@@ -621,33 +760,164 @@ defineExpose({ loadMore, hasMore })
   cursor: pointer;
 }
 
+.mobile-header-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.mobile-search-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.mobile-search-row .search-box {
+  flex: 1;
+  min-width: 0;
+}
+
+.mobile-search-row .search-box input {
+  width: 100%;
+  min-height: 40px;
+  font-size: 1rem;
+}
+
+.filters-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 40px;
+  padding: 0 0.75rem;
+  border-radius: 6px;
+  border: 1px solid #3a3a5e;
+  background: #2a2a4e;
+  color: #ddd;
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.filters-toggle-btn.active {
+  border-color: #4a90d9;
+  background: rgba(74, 144, 217, 0.2);
+  color: white;
+}
+
+.filter-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #4a90d9;
+  color: white;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.mobile-filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.mobile-filters-row select {
+  flex: 1 1 130px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid #3a3a5e;
+  background: #2a2a4e;
+  color: white;
+  font-size: 1rem;
+}
+
+.mobile-filters-row .highlights-filter {
+  min-height: 40px;
+  padding: 0 0.35rem;
+  font-size: 0.9rem;
+}
+
+.mobile-filters-row .highlights-filter input {
+  width: 18px;
+  height: 18px;
+}
+
+.mobile-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.75rem;
+  background: #1a1a2e;
+  border-top: 1px solid #2a2a4e;
+  flex-shrink: 0;
+}
+
+.mobile-footer .selected-count {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.82rem;
+  color: #a0a0be;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-footer button {
+  min-height: 40px;
+  border-radius: 6px;
+  border: none;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: opacity 0.2s;
+}
+
+.mobile-footer button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mobile-footer .framing-btn {
+  min-width: 40px;
+  padding: 0 0.5rem;
+  background: #2a2a4e;
+  color: white;
+  font-size: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-footer .secondary {
+  padding: 0 0.6rem;
+  background: #3a3a5e;
+  color: white;
+}
+
+.mobile-footer .primary {
+  padding: 0 0.75rem;
+  background: #4a90d9;
+  color: white;
+  font-weight: 600;
+}
+
 /* Mobile responsiveness */
-@media (max-width: 600px) {
+@media (max-width: 767px) {
   .panel-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .panel-header h2 {
-    margin-bottom: 0.5rem;
-  }
-
-  .header-controls {
-    justify-content: flex-start;
-  }
-
-  .search-box {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .search-box input {
-    width: 100%;
-  }
-
-  .header-controls select {
-    flex: 1;
-    min-width: 80px;
+    padding: 0.6rem 0.75rem;
   }
 }
 </style>

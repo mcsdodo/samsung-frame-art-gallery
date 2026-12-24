@@ -53,4 +53,24 @@
   background: #d94a4a;
   color: white;
 }
+
+@media (max-width: 767px) {
+  .action-bar {
+    padding: 0.5rem 0.75rem;
+    gap: 0.5rem;
+    flex-wrap: nowrap;
+  }
+
+  .actions {
+    gap: 0.5rem;
+    flex-wrap: nowrap;
+  }
+
+  :deep(button) {
+    min-height: 40px;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+}
 </style>

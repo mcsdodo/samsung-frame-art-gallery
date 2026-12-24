@@ -68,14 +68,14 @@ const imageName = computed(() => {
 
 .close-btn {
   position: absolute;
-  top: 20px;
-  right: 20px;
+  top: calc(16px + var(--safe-top, 0px));
+  right: calc(16px + var(--safe-right, 0px));
   background: rgba(255, 255, 255, 0.1);
   border: none;
   color: white;
   font-size: 2.5rem;
-  width: 50px;
-  height: 50px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   cursor: pointer;
   display: flex;
@@ -92,6 +92,7 @@ const imageName = computed(() => {
 .preview-content {
   max-width: 90vw;
   max-height: 80vh;
+  max-height: 80dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -100,6 +101,7 @@ const imageName = computed(() => {
 .preview-content img {
   max-width: 100%;
   max-height: 80vh;
+  max-height: 80dvh;
   object-fit: contain;
   border-radius: 4px;
   box-shadow: 0 10px 50px rgba(0, 0, 0, 0.5);
@@ -112,15 +114,17 @@ const imageName = computed(() => {
 
 .preview-info {
   margin-top: 1rem;
+  margin-bottom: var(--safe-bottom, 0px);
   padding: 0.5rem 1rem;
   background: rgba(255, 255, 255, 0.1);
   border-radius: 4px;
   max-width: 90vw;
+  word-break: break-word;
 }
 
 .image-name {
   color: white;
   font-size: 0.9rem;
-  word-break: break-all;
+  word-break: break-word;
 }
 </style>

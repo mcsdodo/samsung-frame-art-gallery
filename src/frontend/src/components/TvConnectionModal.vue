@@ -52,6 +52,9 @@
             <input
               v-model="manualIp"
               type="text"
+              inputmode="decimal"
+              autocapitalize="off"
+              autocorrect="off"
               placeholder="192.168.0.100"
               :disabled="connecting"
               @keyup.enter="connectManual"
@@ -224,6 +227,12 @@ onMounted(() => {
   cursor: pointer;
   padding: 0;
   line-height: 1;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .close-btn:hover {
@@ -368,6 +377,7 @@ onMounted(() => {
 
 .manual-form input {
   flex: 1;
+  min-width: 0;
   padding: 0.75rem 1rem;
   background: #2a2a4e;
   border: 1px solid #3a3a5e;
@@ -383,12 +393,14 @@ onMounted(() => {
 
 .manual-form button {
   padding: 0.75rem 1.5rem;
+  min-height: 44px;
   background: #4a90d9;
   border: none;
   border-radius: 6px;
   color: white;
   cursor: pointer;
   font-weight: 500;
+  flex-shrink: 0;
 }
 
 .manual-form button:hover:not(:disabled) {
@@ -408,5 +420,47 @@ onMounted(() => {
   border-radius: 6px;
   color: #ff6b6b;
   font-size: 0.9rem;
+}
+
+@media (max-width: 767px) {
+  .modal-overlay {
+    align-items: flex-end;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: 88vh;
+    max-height: 88dvh;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: var(--safe-bottom, 0px);
+  }
+
+  .modal-header {
+    padding: 0.75rem 1rem;
+  }
+
+  .modal-body {
+    padding: 1rem;
+  }
+
+  .manual-form {
+    gap: 0.5rem;
+  }
+
+  .manual-form input {
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.65rem 0.75rem;
+  }
+
+  .manual-form button {
+    min-height: 44px;
+    padding: 0.65rem 1rem;
+  }
+
+  .rescan-btn {
+    min-height: 44px;
+  }
 }
 </style>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4a90d9"/>
+      <stop offset="100%" stop-color="#87bce8"/>
+    </linearGradient>
+    <linearGradient id="frameGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E2BA8F"/>
+      <stop offset="50%" stop-color="#D4A574"/>
+      <stop offset="100%" stop-color="#B58654"/>
+    </linearGradient>
+    <clipPath id="artClip">
+      <rect x="136" y="172" width="240" height="168"/>
+    </clipPath>
+  </defs>
+
+  <!-- Dark background -->
+  <rect width="512" height="512" rx="96" fill="#1a1a2e"/>
+
+  <!-- Subtle drop shadow behind frame -->
+  <rect x="80" y="124" width="360" height="280" rx="10" fill="#0c0c18" opacity="0.55"/>
+
+  <!-- Warm gold outer gallery frame -->
+  <rect x="76" y="116" width="360" height="280" rx="8" fill="url(#frameGold)"/>
+  <rect x="80" y="120" width="352" height="272" rx="6" fill="none" stroke="#ECC8A2" stroke-width="2" opacity="0.45"/>
+
+  <!-- White inner matte -->
+  <rect x="100" y="140" width="312" height="232" rx="2" fill="#F5F3EE"/>
+  <rect x="100" y="140" width="312" height="232" rx="2" fill="none" stroke="#9E7346" stroke-width="2" opacity="0.5"/>
+
+  <!-- Inner matte bevel -->
+  <rect x="133" y="169" width="246" height="174" fill="#DCD8CE"/>
+
+  <!-- Landscape artwork motif -->
+  <g clip-path="url(#artClip)">
+    <rect x="136" y="172" width="240" height="168" fill="url(#sky)"/>
+    <!-- Subtle warm sun -->
+    <circle cx="318" cy="212" r="18" fill="#F6DFC2" opacity="0.92"/>
+    <!-- Distant mountain range -->
+    <polygon points="136,340 136,274 196,226 254,268 312,236 376,282 376,340" fill="#356EA8"/>
+    <!-- Midground ridge -->
+    <polygon points="136,340 136,298 182,262 246,304 328,256 376,294 376,340" fill="#254F80"/>
+    <!-- Foreground hills -->
+    <polygon points="136,340 136,314 206,294 282,318 352,296 376,306 376,340" fill="#1A3558"/>
+  </g>
+</svg>

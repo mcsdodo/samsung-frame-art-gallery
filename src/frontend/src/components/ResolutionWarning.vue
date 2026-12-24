@@ -120,4 +120,29 @@ const formatResolution = (img) => {
   background: #4a90d9;
   color: white;
 }
+
+@media (max-width: 767px) {
+  .modal-overlay {
+    align-items: flex-end;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: 88vh;
+    max-height: 88dvh;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: calc(1.25rem + var(--safe-bottom, 0px));
+  }
+
+  .actions {
+    flex-direction: column-reverse;
+    gap: 0.75rem;
+  }
+
+  .actions button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
 </style>

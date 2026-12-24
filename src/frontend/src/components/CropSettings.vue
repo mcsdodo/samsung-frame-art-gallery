@@ -42,6 +42,7 @@
       <span class="unit">%</span>
     </div>
     <button
+      v-if="showPreview"
       class="preview-btn"
       @click="$emit('preview')"
       :disabled="!hasSelection"
@@ -53,7 +54,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 
 const emit = defineEmits(['change', 'preview'])
 const props = defineProps({
@@ -64,12 +65,50 @@ const props = defineProps({
   allowReframe: {
     type: Boolean,
     default: true
+  },
+  crop: {
+    type: Number,
+    default: undefined
+  },
+  matte: {
+    type: Number,
+    default: undefined
+  },
+  reframe: {
+    type: Boolean,
+    default: undefined
+  },
+  initialized: {
+    type: Boolean,
+    default: false
+  },
+  showPreview: {
+    type: Boolean,
+    default: true
   }
 })
 
-const reframeValue = ref(false)
-const cropValue = ref(0)
-const matteValue = ref(10)
+const reframeValue = ref(props.reframe ?? false)
+const cropValue = ref(props.crop ?? 0)
+const matteValue = ref(props.matte ?? 10)
+
+watch(() => props.crop, (val) => {
+  if (val !== undefined && val !== cropValue.value) {
+    cropValue.value = val
+  }
+})
+
+watch(() => props.matte, (val) => {
+  if (val !== undefined && val !== matteValue.value) {
+    matteValue.value = val
+  }
+})
+
+watch(() => props.reframe, (val) => {
+  if (val !== undefined && val !== reframeValue.value) {
+    reframeValue.value = val
+  }
+})
 
 const emitChange = () => {
   emit('change', {
@@ -80,6 +119,12 @@ const emitChange = () => {
 }
 
 onMounted(async () => {
+  // If parent already initialized settings (e.g., remounted in sheet or after resize),
+  // preserve user edits instead of overwriting with server defaults.
+  if (props.initialized) {
+    return
+  }
+
   try {
     const res = await fetch('/api/tv/config')
     const data = await res.json()
@@ -183,5 +228,57 @@ onMounted(async () => {
 .preview-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+@media (max-width: 767px) {
+  .crop-settings {
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    width: 100%;
+  }
+
+  .reframe-field {
+    width: 100%;
+  }
+
+  .checkbox-label {
+    min-height: 44px;
+    font-size: 0.95rem;
+    gap: 0.6rem;
+    width: 100%;
+  }
+
+  .checkbox-label input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+  }
+
+  .crop-field {
+    flex: 1 1 120px;
+    min-height: 44px;
+  }
+
+  .crop-field label {
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+
+  .crop-field input[type="number"] {
+    flex: 1;
+    min-width: 64px;
+    width: auto;
+    min-height: 44px;
+    padding: 0.5rem 0.65rem;
+    font-size: 1rem;
+    border-radius: 6px;
+  }
+
+  .preview-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.6rem 1rem;
+    font-size: 0.95rem;
+    border-radius: 6px;
+  }
 }
 </style>

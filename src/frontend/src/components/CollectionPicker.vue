@@ -242,6 +242,12 @@ onMounted(loadCollections)
   cursor: pointer;
   padding: 0;
   line-height: 1;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .close-btn:hover {
@@ -308,6 +314,7 @@ onMounted(loadCollections)
 
 .new-collection input {
   flex: 1;
+  min-width: 0;
   padding: 0.6rem 0.75rem;
   border-radius: 6px;
   border: 1px solid #3a3a5e;
@@ -483,5 +490,41 @@ onMounted(loadCollections)
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+@media (max-width: 767px) {
+  .collection-picker-overlay {
+    align-items: flex-end;
+  }
+
+  .collection-picker {
+    width: 100%;
+    max-width: 100%;
+    max-height: 85vh;
+    max-height: 85dvh;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: var(--safe-bottom, 0px);
+  }
+
+  .picker-header {
+    padding: 0.75rem 1rem;
+  }
+
+  .new-collection input {
+    min-height: 44px;
+  }
+
+  .new-collection button {
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+
+  .collection-item {
+    min-height: 44px;
+  }
+
+  .success-actions button {
+    min-height: 44px;
+  }
 }
 </style>

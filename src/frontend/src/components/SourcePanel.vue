@@ -1,45 +1,59 @@
 <template>
   <div class="source-panel">
-    <div class="source-tabs" :class="{ 'collections-active': activeTab === 'collections' }">
+    <div
+      v-if="!isMobile"
+      class="source-tabs"
+      :class="{ 'collections-active': currentTab === 'collections' }"
+    >
       <button
         v-for="tab in tabs"
         :key="tab.id"
-        :class="{ active: activeTab === tab.id }"
-        @click="activeTab = tab.id"
+        :class="{ active: currentTab === tab.id }"
+        @click="currentTab = tab.id"
       >
         {{ tab.label }}
       </button>
     </div>
 
     <LocalPanel
-      v-show="activeTab === 'local'"
+      v-show="currentTab === 'local'"
       @uploaded="$emit('uploaded')"
       @preview="(img) => $emit('preview', img, true)"
     />
 
     <MetPanel
-      v-show="activeTab === 'met'"
+      v-show="currentTab === 'met'"
       @uploaded="$emit('uploaded')"
       @preview="(img) => $emit('preview', img, false)"
     />
 
     <CollectionsPanel
       ref="collectionsPanel"
-      v-show="activeTab === 'collections'"
+      v-show="currentTab === 'collections'"
       @uploaded="$emit('uploaded')"
       @preview="(img, isLocal) => $emit('preview', img, isLocal)"
+      @switch-tab="handleSwitchTab"
     />
   </div>
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import LocalPanel from '../views/LocalPanel.vue'
 import MetPanel from '../views/MetPanel.vue'
 import CollectionsPanel from '../views/CollectionsPanel.vue'
+import { useBreakpoint } from '../composables/useBreakpoint'
 
-defineEmits(['uploaded', 'preview'])
+const props = defineProps({
+  activeTab: {
+    type: String,
+    default: null
+  }
+})
 
+const emit = defineEmits(['uploaded', 'preview', 'update:activeTab'])
+
+const { isMobile } = useBreakpoint()
 const collectionsPanel = ref(null)
 
 const tabs = [
@@ -55,7 +69,19 @@ const getUrlTab = () => {
 }
 
 // Start with 'local', will switch to 'met' if no local images
-const activeTab = ref(getUrlTab() || 'local')
+const internalTab = ref(getUrlTab() || 'local')
+
+const currentTab = computed({
+  get: () => props.activeTab ?? internalTab.value,
+  set: (val) => {
+    internalTab.value = val
+    emit('update:activeTab', val)
+  }
+})
+
+const handleSwitchTab = (tabId) => {
+  currentTab.value = tabId
+}
 
 // Check for local images and switch to Met if none exist
 onMounted(async () => {
@@ -63,9 +89,10 @@ onMounted(async () => {
   if (!getUrlTab()) {
     try {
       const res = await fetch('/api/images')
+      if (!res.ok) return
       const data = await res.json()
       if (!data.images || data.images.length === 0) {
-        activeTab.value = 'met'
+        currentTab.value = 'met'
       }
     } catch (e) {
       // If fetch fails, stay on local tab
@@ -73,14 +100,15 @@ onMounted(async () => {
   }
 })
 
-// Update URL when tab changes and refresh data
-watch(activeTab, (newTab) => {
-  const params = new URLSearchParams(window.location.search)
-  params.set('tab', newTab)
-  const newUrl = `${window.location.pathname}?${params.toString()}`
-  window.history.replaceState({}, '', newUrl)
+// Refresh collections when switching to collections tab (and update URL if uncontrolled)
+watch(currentTab, (newTab) => {
+  if (props.activeTab === null) {
+    const params = new URLSearchParams(window.location.search)
+    params.set('tab', newTab)
+    const newUrl = `${window.location.pathname}?${params.toString()}`
+    window.history.replaceState({}, '', newUrl)
+  }
 
-  // Refresh collections when switching to collections tab
   if (newTab === 'collections' && collectionsPanel.value) {
     collectionsPanel.value.loadCollections()
   }
@@ -118,8 +146,10 @@ watch(activeTab, (newTab) => {
   border-bottom: 2px solid #4a90d9;
 }
 
-/* When Collections tab is active, add left padding to align with sidebar */
-.source-tabs.collections-active {
-  padding-left: 200px; /* Match sidebar width */
+/* When Collections tab is active on desktop, add left padding to align with sidebar */
+@media (min-width: 768px) {
+  .source-tabs.collections-active {
+    padding-left: 200px; /* Match sidebar width */
+  }
 }
 </style>
