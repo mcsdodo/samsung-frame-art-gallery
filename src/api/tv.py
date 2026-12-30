@@ -45,7 +45,8 @@ class PreviewRequest(BaseModel):
     crop_percent: int = Field(0, ge=0, le=49)
     matte_percent: int = Field(10, ge=0)
     reframe_enabled: bool = False
-    reframe_offsets: dict[str, dict] = {}  # path -> {"x": 0.5, "y": 0.5}
+    reframe_offsets: dict[str, dict] = {}  # path -> {"x": 0.5, "y": 0.5, "zoom": 1.0}
+    even_matte: bool = False
 
 
 class UploadRequest(BaseModel):
@@ -54,7 +55,8 @@ class UploadRequest(BaseModel):
     matte_percent: int = Field(10, ge=0)
     display: bool = False
     reframe_enabled: bool = False
-    reframe_offsets: dict[str, dict] = {}  # path -> {"x": 0.5, "y": 0.5}
+    reframe_offsets: dict[str, dict] = {}  # path -> {"x": 0.5, "y": 0.5, "zoom": 1.0}
+    even_matte: bool = False
 
 
 class TVSettingsRequest(BaseModel):
@@ -220,15 +222,17 @@ async def preview_processed(request: PreviewRequest):
             if not image_path.exists():
                 return None
 
-            # Get reframe offset for this path (default center)
-            offset = request.reframe_offsets.get(path, {"x": 0.5, "y": 0.5})
+            # Get reframe offset/zoom for this path (default center, 1.0x)
+            offset = request.reframe_offsets.get(path, {"x": 0.5, "y": 0.5, "zoom": 1.0})
             offset_x = offset.get("x", 0.5)
             offset_y = offset.get("y", 0.5)
+            zoom = offset.get("zoom", 1.0)
 
             # Check cache first
             cached = cache.get(
                 path, request.crop_percent, request.matte_percent,
-                request.reframe_enabled, offset_x, offset_y
+                request.reframe_enabled, offset_x, offset_y,
+                zoom, request.even_matte
             )
             if cached:
                 original, processed = cached
@@ -247,14 +251,17 @@ async def preview_processed(request: PreviewRequest):
                 request.matte_percent,
                 request.reframe_enabled,
                 offset_x,
-                offset_y
+                offset_y,
+                zoom,
+                request.even_matte
             )
 
             # Store in cache
             cache.set(
                 path, request.crop_percent, request.matte_percent,
                 original, processed,
-                request.reframe_enabled, offset_x, offset_y
+                request.reframe_enabled, offset_x, offset_y,
+                zoom, request.even_matte
             )
 
             return {
@@ -284,10 +291,11 @@ async def upload_artwork(request: UploadRequest):
             if not image_path.exists():
                 return {"path": path, "success": False, "error": "File not found"}
 
-            # Get reframe offset for this path (default center)
-            offset = request.reframe_offsets.get(path, {"x": 0.5, "y": 0.5})
+            # Get reframe offset/zoom for this path (default center, 1.0x)
+            offset = request.reframe_offsets.get(path, {"x": 0.5, "y": 0.5, "zoom": 1.0})
             offset_x = offset.get("x", 0.5)
             offset_y = offset.get("y", 0.5)
+            zoom = offset.get("zoom", 1.0)
 
             image_data = image_path.read_bytes()
             processed_data = await asyncio.to_thread(
@@ -297,7 +305,9 @@ async def upload_artwork(request: UploadRequest):
                 request.matte_percent,
                 request.reframe_enabled,
                 offset_x,
-                offset_y
+                offset_y,
+                zoom,
+                request.even_matte
             )
 
             return {"path": path, "processed_data": processed_data}

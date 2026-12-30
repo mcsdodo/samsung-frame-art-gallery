@@ -27,7 +27,7 @@
       />
       <span class="unit">%</span>
     </div>
-    <div class="crop-field" :class="{ disabled: reframeValue && allowReframe }">
+    <div class="crop-field" :class="{ disabled: isMatteDisabled }">
       <label title="Add white border around the image">Matte:</label>
       <input
         type="number"
@@ -35,11 +35,24 @@
         min="0"
         max="50"
         step="1"
-        :disabled="reframeValue && allowReframe"
+        :disabled="isMatteDisabled"
         @input="emitChange"
         title="Percentage of white border to add around the image"
       />
       <span class="unit">%</span>
+    </div>
+    <div class="even-matte-field">
+      <label
+        class="checkbox-label"
+        title="Crop image to fit evenly so all 4 sides have an identical matte width instead of thicker side borders."
+      >
+        <input
+          type="checkbox"
+          v-model="evenMatteValue"
+          @change="emitChange"
+        />
+        Even Mat
+      </label>
     </div>
     <button
       v-if="showPreview"
@@ -54,7 +67,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 
 const emit = defineEmits(['change', 'preview'])
 const props = defineProps({
@@ -78,6 +91,10 @@ const props = defineProps({
     type: Boolean,
     default: undefined
   },
+  evenMatte: {
+    type: Boolean,
+    default: undefined
+  },
   initialized: {
     type: Boolean,
     default: false
@@ -89,8 +106,13 @@ const props = defineProps({
 })
 
 const reframeValue = ref(props.reframe ?? false)
+const evenMatteValue = ref(props.evenMatte ?? false)
 const cropValue = ref(props.crop ?? 0)
 const matteValue = ref(props.matte ?? 10)
+
+const isMatteDisabled = computed(() =>
+  Boolean(reframeValue.value && props.allowReframe && !evenMatteValue.value)
+)
 
 watch(() => props.crop, (val) => {
   if (val !== undefined && val !== cropValue.value) {
@@ -110,11 +132,18 @@ watch(() => props.reframe, (val) => {
   }
 })
 
+watch(() => props.evenMatte, (val) => {
+  if (val !== undefined && val !== evenMatteValue.value) {
+    evenMatteValue.value = val
+  }
+})
+
 const emitChange = () => {
   emit('change', {
     crop: cropValue.value,
     matte: matteValue.value,
-    reframe: props.allowReframe ? reframeValue.value : false
+    reframe: props.allowReframe ? reframeValue.value : false,
+    evenMatte: evenMatteValue.value
   })
 }
 
@@ -149,7 +178,8 @@ onMounted(async () => {
   align-items: center;
 }
 
-.reframe-field {
+.reframe-field,
+.even-matte-field {
   display: flex;
   align-items: center;
 }
@@ -237,8 +267,9 @@ onMounted(async () => {
     width: 100%;
   }
 
-  .reframe-field {
-    width: 100%;
+  .reframe-field,
+  .even-matte-field {
+    flex: 1 1 130px;
   }
 
   .checkbox-label {

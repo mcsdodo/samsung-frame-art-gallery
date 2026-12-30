@@ -69,6 +69,9 @@ class MetPreviewRequest(BaseModel):
     object_ids: list[int]
     crop_percent: int = Field(0, ge=0, le=49)
     matte_percent: int = Field(10, ge=0)
+    reframe_enabled: bool = False
+    reframe_offsets: dict[str, dict] = {}  # str(object_id) -> {"x": 0.5, "y": 0.5, "zoom": 1.0}
+    even_matte: bool = False
 
 
 class MetUploadRequest(BaseModel):
@@ -76,6 +79,9 @@ class MetUploadRequest(BaseModel):
     crop_percent: int = Field(0, ge=0, le=49)
     matte_percent: int = Field(10, ge=0)
     display: bool = False
+    reframe_enabled: bool = False
+    reframe_offsets: dict[str, dict] = {}  # str(object_id) -> {"x": 0.5, "y": 0.5, "zoom": 1.0}
+    even_matte: bool = False
 
 
 MAX_CONCURRENT_DOWNLOADS = 4
@@ -93,9 +99,17 @@ async def preview_met_artwork(request: MetPreviewRequest):
             try:
                 # Use met:{object_id} as cache key to distinguish from local files
                 cache_key = f"met:{object_id}"
+                offset = request.reframe_offsets.get(str(object_id), {"x": 0.5, "y": 0.5, "zoom": 1.0})
+                offset_x = offset.get("x", 0.5)
+                offset_y = offset.get("y", 0.5)
+                zoom = offset.get("zoom", 1.0)
 
                 # Check cache first
-                cached = cache.get(cache_key, request.crop_percent, request.matte_percent)
+                cached = cache.get(
+                    cache_key, request.crop_percent, request.matte_percent,
+                    request.reframe_enabled, offset_x, offset_y,
+                    zoom, request.even_matte
+                )
                 if cached:
                     original, processed = cached
                     # Still need object details for the name
@@ -113,10 +127,23 @@ async def preview_met_artwork(request: MetPreviewRequest):
 
                     image_data = await asyncio.to_thread(met_client.fetch_image, image_url)
                     original, processed = await asyncio.to_thread(
-                        generate_preview, image_data, request.crop_percent, request.matte_percent
+                        generate_preview,
+                        image_data,
+                        request.crop_percent,
+                        request.matte_percent,
+                        request.reframe_enabled,
+                        offset_x,
+                        offset_y,
+                        zoom,
+                        request.even_matte
                     )
                     # Store in cache
-                    cache.set(cache_key, request.crop_percent, request.matte_percent, original, processed)
+                    cache.set(
+                        cache_key, request.crop_percent, request.matte_percent,
+                        original, processed,
+                        request.reframe_enabled, offset_x, offset_y,
+                        zoom, request.even_matte
+                    )
                     name = obj.get("title", "Untitled")
 
                 return {
@@ -154,9 +181,22 @@ async def upload_met_artwork(request: MetUploadRequest):
                 if not image_url:
                     return {"object_id": object_id, "success": False, "error": "No image available"}
 
+                offset = request.reframe_offsets.get(str(object_id), {"x": 0.5, "y": 0.5, "zoom": 1.0})
+                offset_x = offset.get("x", 0.5)
+                offset_y = offset.get("y", 0.5)
+                zoom = offset.get("zoom", 1.0)
+
                 image_data = await asyncio.to_thread(met_client.fetch_image, image_url)
                 processed_data = await asyncio.to_thread(
-                    process_for_tv, image_data, request.crop_percent, request.matte_percent
+                    process_for_tv,
+                    image_data,
+                    request.crop_percent,
+                    request.matte_percent,
+                    request.reframe_enabled,
+                    offset_x,
+                    offset_y,
+                    zoom,
+                    request.even_matte
                 )
 
                 return {

@@ -75,11 +75,14 @@
                 <div class="action-bar-controls">
                   <CropSettings
                     :has-selection="selectedIds.size > 0"
-                    :allow-reframe="false"
+                    :allow-reframe="true"
                     :crop="cropPercent"
                     :matte="mattePercent"
+                    :reframe="reframeEnabled"
+                    :even-matte="evenMatte"
                     :initialized="settingsInitialized"
                     @change="setSettings"
+                    @preview="loadPreviews"
                   />
                   <div class="upload-buttons">
                     <button
@@ -165,14 +168,23 @@
             </div>
             <CropSettings
               :has-selection="selectedIds.size > 0"
-              :allow-reframe="false"
+              :allow-reframe="true"
               :crop="cropPercent"
               :matte="mattePercent"
+              :reframe="reframeEnabled"
+              :even-matte="evenMatte"
               :initialized="settingsInitialized"
               :show-preview="false"
               @change="setSettings"
             />
             <div class="settings-actions">
+              <button
+                class="secondary"
+                :disabled="selectedIds.size === 0"
+                @click="showMobileSettings = false; loadPreviews()"
+              >
+                Preview
+              </button>
               <button
                 class="danger"
                 :disabled="selectedIds.size === 0"
@@ -192,6 +204,22 @@
         </div>
       </Teleport>
     </template>
+
+    <PreviewModal
+      v-if="showPreview"
+      :previews="previews"
+      :crop-percent="cropPercent"
+      :matte-percent="mattePercent"
+      :loading="previewLoading"
+      :reframe-enabled="reframeEnabled"
+      :even-matte="evenMatte"
+      :selected-paths="selectedIdsList"
+      :image-url="singleSelectedImageUrl"
+      :reframe-key="singleSelectedReframeKey"
+      @close="showPreview = false"
+      @upload="uploadFromPreview"
+      @offset-change="onReframeOffsetChange"
+    />
 
     <!-- New Collection Modal -->
     <div v-if="showNewModal" class="modal-overlay" @click.self="showNewModal = false">
@@ -234,6 +262,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
 import CropSettings from '../components/CropSettings.vue'
+import PreviewModal from '../components/PreviewModal.vue'
 import CollectionsSidebar from '../components/CollectionsSidebar.vue'
 import SelectionPreview from '../components/SelectionPreview.vue'
 import EmptyCollections from '../components/EmptyCollections.vue'
@@ -259,7 +288,13 @@ const unavailableCount = ref(0)
 
 const cropPercent = ref(0)
 const mattePercent = ref(10)
+const reframeEnabled = ref(false)
+const evenMatte = ref(false)
+const reframeOffsets = ref({})  // item._id -> {x, y, zoom}
 const settingsInitialized = ref(false)
+const showPreview = ref(false)
+const previewLoading = ref(false)
+const previews = ref([])
 
 const showNewModal = ref(false)
 const newCollectionName = ref('')
@@ -267,10 +302,25 @@ const showRenameModal = ref(false)
 const renameValue = ref('')
 const showMobileSettings = ref(false)
 
+const selectedIdsList = computed(() => Array.from(selectedIds.value))
+
 // Computed for selection preview
 const selectedImages = computed(() =>
   items.value.filter(i => selectedIds.value.has(i._id))
 )
+
+const singleSelectedReframeKey = computed(() =>
+  selectedImages.value.length === 1 ? selectedImages.value[0]._id : ''
+)
+
+const singleSelectedImageUrl = computed(() => {
+  if (selectedImages.value.length !== 1) return ''
+  const item = selectedImages.value[0]
+  if (item.type === 'local') {
+    return `/api/images/${encodeURIComponent(item.path)}/thumbnail?size=1200`
+  }
+  return item.image_url_small || item.image_url || ''
+})
 
 // Format date helper
 const formatDate = (dateStr) => {
@@ -366,7 +416,82 @@ const selectAll = (checked) => {
 const setSettings = (settings) => {
   cropPercent.value = settings.crop
   mattePercent.value = settings.matte
+  reframeEnabled.value = settings.reframe || false
+  evenMatte.value = settings.evenMatte || false
   settingsInitialized.value = true
+}
+
+const onReframeOffsetChange = (key, offsetX, offsetY, zoom = 1.0) => {
+  reframeOffsets.value = {
+    ...reframeOffsets.value,
+    [key]: { x: offsetX, y: offsetY, zoom }
+  }
+}
+
+const loadPreviews = async () => {
+  if (selectedIds.value.size === 0) return
+
+  showPreview.value = true
+  previewLoading.value = false
+  previews.value = []
+  reframeOffsets.value = {}
+
+  if (reframeEnabled.value && selectedIds.value.size === 1) {
+    previewLoading.value = false
+    return
+  }
+
+  previewLoading.value = true
+
+  const selected = items.value.filter(i => selectedIds.value.has(i._id))
+  const localPaths = selected.filter(i => i.type === 'local').map(i => i.path)
+  const metIds = selected.filter(i => i.type === 'met').map(i => i.object_id)
+
+  try {
+    const allPreviews = []
+    if (localPaths.length > 0) {
+      const res = await fetch('/api/tv/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paths: localPaths,
+          crop_percent: cropPercent.value,
+          matte_percent: mattePercent.value,
+          reframe_enabled: reframeEnabled.value,
+          reframe_offsets: {},
+          even_matte: evenMatte.value
+        })
+      })
+      const data = await res.json()
+      allPreviews.push(...(data.previews || []))
+    }
+    if (metIds.length > 0) {
+      const res = await fetch('/api/met/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          object_ids: metIds,
+          crop_percent: cropPercent.value,
+          matte_percent: mattePercent.value,
+          reframe_enabled: reframeEnabled.value,
+          reframe_offsets: {},
+          even_matte: evenMatte.value
+        })
+      })
+      const data = await res.json()
+      allPreviews.push(...(data.previews || []))
+    }
+    previews.value = allPreviews
+  } catch (e) {
+    console.error('Preview failed:', e)
+  } finally {
+    previewLoading.value = false
+  }
+}
+
+const uploadFromPreview = async () => {
+  showPreview.value = false
+  await upload(false)
 }
 
 const createCollection = async () => {
@@ -451,8 +576,23 @@ const upload = async (display) => {
   uploading.value = true
 
   const selected = items.value.filter(i => selectedIds.value.has(i._id))
-  const localPaths = selected.filter(i => i.type === 'local').map(i => i.path)
-  const metIds = selected.filter(i => i.type === 'met').map(i => i.object_id)
+  const localItems = selected.filter(i => i.type === 'local')
+  const metItems = selected.filter(i => i.type === 'met')
+  const localPaths = localItems.map(i => i.path)
+  const metIds = metItems.map(i => i.object_id)
+
+  const localOffsets = {}
+  for (const item of localItems) {
+    if (reframeOffsets.value[item._id]) {
+      localOffsets[item.path] = reframeOffsets.value[item._id]
+    }
+  }
+  const metOffsets = {}
+  for (const item of metItems) {
+    if (reframeOffsets.value[item._id]) {
+      metOffsets[String(item.object_id)] = reframeOffsets.value[item._id]
+    }
+  }
 
   try {
     if (localPaths.length > 0) {
@@ -463,7 +603,10 @@ const upload = async (display) => {
           paths: localPaths,
           crop_percent: cropPercent.value,
           matte_percent: mattePercent.value,
-          display: display && metIds.length === 0
+          display: display && metIds.length === 0,
+          reframe_enabled: reframeEnabled.value,
+          reframe_offsets: localOffsets,
+          even_matte: evenMatte.value
         })
       })
     }
@@ -476,7 +619,10 @@ const upload = async (display) => {
           object_ids: metIds,
           crop_percent: cropPercent.value,
           matte_percent: mattePercent.value,
-          display
+          display,
+          reframe_enabled: reframeEnabled.value,
+          reframe_offsets: metOffsets,
+          even_matte: evenMatte.value
         })
       })
     }

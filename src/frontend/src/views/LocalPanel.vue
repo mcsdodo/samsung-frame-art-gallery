@@ -30,6 +30,7 @@
           :crop="cropPercent"
           :matte="mattePercent"
           :reframe="reframeEnabled"
+          :even-matte="evenMatte"
           :initialized="settingsInitialized"
           @change="setSettings"
           @preview="loadPreviews"
@@ -95,6 +96,7 @@
         :crop="cropPercent"
         :matte="mattePercent"
         :reframe="reframeEnabled"
+        :even-matte="evenMatte"
         :initialized="settingsInitialized"
         @close="showFramingSheet = false"
         @change="setSettings"
@@ -118,7 +120,8 @@
       :matte-percent="mattePercent"
       :loading="previewLoading"
       :reframe-enabled="reframeEnabled"
-      :selected-paths="Array.from(selectedIds)"
+      :even-matte="evenMatte"
+      :selected-paths="selectedPathsList"
       @close="showPreview = false"
       @upload="uploadFromPreview"
       @offset-change="fetchPreviewWithOffset"
@@ -160,9 +163,12 @@ const showPreview = ref(false)
 const previewLoading = ref(false)
 const previews = ref([])
 const reframeEnabled = ref(false)
-const reframeOffsets = ref({})  // path -> {x, y}
+const evenMatte = ref(false)
+const reframeOffsets = ref({})  // path -> {x, y, zoom}
 const showCollectionPicker = ref(false)
 const showFramingSheet = ref(false)
+
+const selectedPathsList = computed(() => Array.from(selectedIds.value))
 
 const selectedItemsForCollection = computed(() => {
   return Array.from(selectedIds.value).map(path => ({
@@ -220,6 +226,7 @@ const setSettings = (settings) => {
   cropPercent.value = settings.crop
   mattePercent.value = settings.matte
   reframeEnabled.value = settings.reframe || false
+  evenMatte.value = settings.evenMatte || false
   settingsInitialized.value = true
 }
 
@@ -256,7 +263,8 @@ const loadPreviews = async () => {
         crop_percent: cropPercent.value,
         matte_percent: mattePercent.value,
         reframe_enabled: reframeEnabled.value,
-        reframe_offsets: reframeOffsets.value
+        reframe_offsets: reframeOffsets.value,
+        even_matte: evenMatte.value
       })
     })
     const data = await res.json()
@@ -268,31 +276,11 @@ const loadPreviews = async () => {
   }
 }
 
-const fetchPreviewWithOffset = async (path, offsetX, offsetY) => {
-  // Update stored offset
+const fetchPreviewWithOffset = (path, offsetX, offsetY, zoom = 1.0) => {
+  // Update stored offset & zoom in memory (single-image reframe renders live client-side)
   reframeOffsets.value = {
     ...reframeOffsets.value,
-    [path]: { x: offsetX, y: offsetY }
-  }
-
-  try {
-    const res = await fetch('/api/tv/preview', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        paths: [path],
-        crop_percent: cropPercent.value,
-        matte_percent: mattePercent.value,
-        reframe_enabled: true,
-        reframe_offsets: { [path]: { x: offsetX, y: offsetY } }
-      })
-    })
-    const data = await res.json()
-    if (data.previews && data.previews.length > 0) {
-      previews.value = data.previews
-    }
-  } catch (e) {
-    console.error('Preview update failed:', e)
+    [path]: { x: offsetX, y: offsetY, zoom }
   }
 }
 
@@ -315,7 +303,8 @@ const upload = async (display) => {
         matte_percent: mattePercent.value,
         display,
         reframe_enabled: reframeEnabled.value,
-        reframe_offsets: reframeOffsets.value
+        reframe_offsets: reframeOffsets.value,
+        even_matte: evenMatte.value
       })
     })
     const data = await res.json()

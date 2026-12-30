@@ -23,10 +23,16 @@ class PreviewCache:
         matte_percent: int,
         reframe_enabled: bool = False,
         reframe_offset_x: float = 0.5,
-        reframe_offset_y: float = 0.5
+        reframe_offset_y: float = 0.5,
+        reframe_zoom: float = 1.0,
+        even_matte: bool = False
     ) -> str:
         """Generate cache key from identifier and processing parameters."""
-        key_string = f"{identifier}|crop={crop_percent}|matte={matte_percent}|reframe={reframe_enabled}|ox={reframe_offset_x:.2f}|oy={reframe_offset_y:.2f}"
+        key_string = (
+            f"{identifier}|crop={crop_percent}|matte={matte_percent}"
+            f"|reframe={reframe_enabled}|ox={reframe_offset_x:.2f}|oy={reframe_offset_y:.2f}"
+            f"|zoom={reframe_zoom:.2f}|even={even_matte}"
+        )
         return hashlib.md5(key_string.encode()).hexdigest()
 
     def _original_path(self, cache_key: str) -> Path:
@@ -42,7 +48,9 @@ class PreviewCache:
         matte_percent: int,
         reframe_enabled: bool = False,
         reframe_offset_x: float = 0.5,
-        reframe_offset_y: float = 0.5
+        reframe_offset_y: float = 0.5,
+        reframe_zoom: float = 1.0,
+        even_matte: bool = False
     ) -> Optional[tuple[bytes, bytes]]:
         """
         Get cached preview if available.
@@ -54,13 +62,16 @@ class PreviewCache:
             reframe_enabled: Whether reframe mode is enabled
             reframe_offset_x: Reframe horizontal offset (0.0-1.0)
             reframe_offset_y: Reframe vertical offset (0.0-1.0)
+            reframe_zoom: Reframe zoom multiplier (1.0-3.0)
+            even_matte: Whether even matte mode is enabled
 
         Returns:
             Tuple of (original_bytes, processed_bytes) or None if not cached
         """
         cache_key = self._cache_key(
             identifier, crop_percent, matte_percent,
-            reframe_enabled, reframe_offset_x, reframe_offset_y
+            reframe_enabled, reframe_offset_x, reframe_offset_y,
+            reframe_zoom, even_matte
         )
         orig_path = self._original_path(cache_key)
         proc_path = self._processed_path(cache_key)
@@ -80,7 +91,9 @@ class PreviewCache:
         processed: bytes,
         reframe_enabled: bool = False,
         reframe_offset_x: float = 0.5,
-        reframe_offset_y: float = 0.5
+        reframe_offset_y: float = 0.5,
+        reframe_zoom: float = 1.0,
+        even_matte: bool = False
     ) -> None:
         """
         Store preview in cache.
@@ -94,10 +107,13 @@ class PreviewCache:
             reframe_enabled: Whether reframe mode is enabled
             reframe_offset_x: Reframe horizontal offset (0.0-1.0)
             reframe_offset_y: Reframe vertical offset (0.0-1.0)
+            reframe_zoom: Reframe zoom multiplier (1.0-3.0)
+            even_matte: Whether even matte mode is enabled
         """
         cache_key = self._cache_key(
             identifier, crop_percent, matte_percent,
-            reframe_enabled, reframe_offset_x, reframe_offset_y
+            reframe_enabled, reframe_offset_x, reframe_offset_y,
+            reframe_zoom, even_matte
         )
         orig_path = self._original_path(cache_key)
         proc_path = self._processed_path(cache_key)
@@ -113,7 +129,9 @@ class PreviewCache:
         matte_percent: int = None,
         reframe_enabled: bool = False,
         reframe_offset_x: float = 0.5,
-        reframe_offset_y: float = 0.5
+        reframe_offset_y: float = 0.5,
+        reframe_zoom: float = 1.0,
+        even_matte: bool = False
     ) -> None:
         """
         Invalidate cached previews.
@@ -124,7 +142,8 @@ class PreviewCache:
         if crop_percent is not None and matte_percent is not None:
             cache_key = self._cache_key(
                 identifier, crop_percent, matte_percent,
-                reframe_enabled, reframe_offset_x, reframe_offset_y
+                reframe_enabled, reframe_offset_x, reframe_offset_y,
+                reframe_zoom, even_matte
             )
             for path in [self._original_path(cache_key), self._processed_path(cache_key)]:
                 if path.exists():

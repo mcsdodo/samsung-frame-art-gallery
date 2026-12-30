@@ -130,9 +130,11 @@
       <template #left>
         <CropSettings
           :has-selection="selectedIds.size > 0"
-          :allow-reframe="false"
+          :allow-reframe="true"
           :crop="cropPercent"
           :matte="mattePercent"
+          :reframe="reframeEnabled"
+          :even-matte="evenMatte"
           :initialized="settingsInitialized"
           @change="setSettings"
           @preview="loadPreviews"
@@ -194,9 +196,11 @@
       <MobileFramingSheet
         :open="showFramingSheet"
         :has-selection="selectedIds.size > 0"
-        :allow-reframe="false"
+        :allow-reframe="true"
         :crop="cropPercent"
         :matte="mattePercent"
+        :reframe="reframeEnabled"
+        :even-matte="evenMatte"
         :initialized="settingsInitialized"
         @close="showFramingSheet = false"
         @change="setSettings"
@@ -219,8 +223,14 @@
       :crop-percent="cropPercent"
       :matte-percent="mattePercent"
       :loading="previewLoading"
+      :reframe-enabled="reframeEnabled"
+      :even-matte="evenMatte"
+      :selected-paths="selectedMetKeys"
+      :image-url="singleSelectedMetImageUrl"
+      :reframe-key="singleSelectedMetKey"
       @close="showPreview = false"
       @upload="uploadFromPreview"
+      @offset-change="onReframeOffsetChange"
     />
 
     <ResolutionWarning
@@ -278,6 +288,9 @@ const loadingMore = ref(false)
 const uploading = ref(false)
 const cropPercent = ref(0)
 const mattePercent = ref(10)
+const reframeEnabled = ref(false)
+const evenMatte = ref(false)
+const reframeOffsets = ref({})  // str(object_id) -> {x, y, zoom}
 const settingsInitialized = ref(false)
 const showPreview = ref(false)
 const previewLoading = ref(false)
@@ -310,6 +323,21 @@ const selectedItemsForCollection = computed(() => {
     type: 'met',
     object_id
   }))
+})
+
+const selectedMetKeys = computed(() =>
+  Array.from(selectedIds.value).map(id => String(id))
+)
+
+const singleSelectedMetKey = computed(() =>
+  selectedMetKeys.value.length === 1 ? selectedMetKeys.value[0] : ''
+)
+
+const singleSelectedMetImageUrl = computed(() => {
+  if (selectedIds.value.size !== 1) return ''
+  const id = Array.from(selectedIds.value)[0]
+  const item = artwork.value.find(a => a.object_id === id)
+  return item ? (item.image_url_small || item.image_url || '') : ''
 })
 
 // Update URL with current filter state
@@ -546,7 +574,16 @@ const selectAll = (checked) => {
 const setSettings = (settings) => {
   cropPercent.value = settings.crop
   mattePercent.value = settings.matte
+  reframeEnabled.value = settings.reframe || false
+  evenMatte.value = settings.evenMatte || false
   settingsInitialized.value = true
+}
+
+const onReframeOffsetChange = (key, offsetX, offsetY, zoom = 1.0) => {
+  reframeOffsets.value = {
+    ...reframeOffsets.value,
+    [String(key)]: { x: offsetX, y: offsetY, zoom }
+  }
 }
 
 const handleMobileUploadOnly = () => {
@@ -599,8 +636,17 @@ const loadPreviews = async () => {
   if (selectedIds.value.size === 0) return
 
   showPreview.value = true
-  previewLoading.value = true
+  previewLoading.value = false
   previews.value = []
+  reframeOffsets.value = {}
+
+  // Single-image reframe uses the interactive drag/zoom canvas directly
+  if (reframeEnabled.value && selectedIds.value.size === 1) {
+    previewLoading.value = false
+    return
+  }
+
+  previewLoading.value = true
 
   try {
     const res = await fetch('/api/met/preview', {
@@ -609,7 +655,10 @@ const loadPreviews = async () => {
       body: JSON.stringify({
         object_ids: Array.from(selectedIds.value),
         crop_percent: cropPercent.value,
-        matte_percent: mattePercent.value
+        matte_percent: mattePercent.value,
+        reframe_enabled: reframeEnabled.value,
+        reframe_offsets: reframeOffsets.value,
+        even_matte: evenMatte.value
       })
     })
     const data = await res.json()
@@ -641,7 +690,10 @@ const doUpload = async (display) => {
         object_ids: Array.from(selectedIds.value),
         crop_percent: cropPercent.value,
         matte_percent: mattePercent.value,
-        display
+        display,
+        reframe_enabled: reframeEnabled.value,
+        reframe_offsets: reframeOffsets.value,
+        even_matte: evenMatte.value
       })
     })
     const data = await res.json()

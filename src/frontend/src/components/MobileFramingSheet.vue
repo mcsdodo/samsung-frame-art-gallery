@@ -33,6 +33,7 @@
               :crop="crop"
               :matte="matte"
               :reframe="reframe"
+              :even-matte="evenMatte"
               :initialized="initialized"
               :show-preview="false"
               @change="$emit('change', $event)"
@@ -82,6 +83,10 @@ const props = defineProps({
     default: undefined
   },
   reframe: {
+    type: Boolean,
+    default: undefined
+  },
+  evenMatte: {
     type: Boolean,
     default: undefined
   },

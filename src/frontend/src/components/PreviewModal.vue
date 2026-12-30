@@ -2,14 +2,19 @@
   <div class="modal-overlay" @click.self="$emit('close')">
     <div class="modal-content">
       <div class="modal-header">
-        <h2 v-if="reframeEnabled">Re-framing Preview</h2>
-        <h2 v-else>Preview (Crop: {{ cropPercent }}%, Matte: {{ mattePercent }}%)</h2>
+        <h2 v-if="reframeEnabled">
+          Re-framing Preview
+          <span v-if="evenMatte && mattePercent > 0" class="header-sub">· Even Mat {{ mattePercent }}%</span>
+        </h2>
+        <h2 v-else>
+          Preview (Crop: {{ cropPercent }}%, {{ evenMatte ? 'Even ' : '' }}Matte: {{ mattePercent }}%)
+        </h2>
         <button class="close-btn" @click="$emit('close')">&times;</button>
       </div>
 
       <!-- Reframe info message for multiple images -->
       <div v-if="reframeEnabled && selectedPaths.length > 1" class="info-banner">
-        Re-framing uses center crop for multiple images. Select a single image for manual positioning.
+        Re-framing uses center crop for multiple images. Select a single image for manual positioning &amp; zoom.
       </div>
 
       <div v-if="loading" class="loading-state">
@@ -17,10 +22,10 @@
         <p>Generating previews...</p>
       </div>
 
-      <!-- Single image reframe mode with drag -->
+      <!-- Single image reframe mode with drag & zoom -->
       <div v-else-if="reframeEnabled && selectedPaths.length === 1" class="reframe-container">
         <div class="reframe-instructions">
-          Drag the image to position within the frame. Darkened areas will be cropped.
+          Drag to position and use the slider to zoom. Darkened areas will be cropped.
         </div>
         <div
           class="reframe-canvas"
@@ -38,8 +43,47 @@
           />
           <!-- Frame overlay showing crop boundaries -->
           <div class="crop-overlay">
-            <div class="crop-window" :style="cropWindowStyle"></div>
+            <div
+              class="crop-window"
+              :class="{ 'has-even-matte': evenMatte && mattePercent > 0 }"
+              :style="cropWindowStyle"
+            ></div>
           </div>
+        </div>
+        <div class="zoom-controls">
+          <button
+            type="button"
+            class="zoom-step-btn"
+            :disabled="zoom <= 1"
+            aria-label="Zoom out"
+            @click="adjustZoom(-0.1)"
+          >&minus;</button>
+          <input
+            type="range"
+            class="zoom-slider"
+            min="1"
+            max="3"
+            step="0.05"
+            v-model.number="zoom"
+            aria-label="Zoom level"
+            @input="onZoomChange"
+          />
+          <button
+            type="button"
+            class="zoom-step-btn"
+            :disabled="zoom >= 3"
+            aria-label="Zoom in"
+            @click="adjustZoom(0.1)"
+          >+</button>
+          <span class="zoom-value">{{ Math.round(zoom * 100) }}%</span>
+          <button
+            type="button"
+            class="zoom-reset-btn"
+            :disabled="zoom === 1 && offsetX === 0.5 && offsetY === 0.5"
+            @click="resetReframe"
+          >
+            Reset
+          </button>
         </div>
       </div>
 
@@ -103,19 +147,32 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
+  evenMatte: {
+    type: Boolean,
+    default: false
+  },
   selectedPaths: {
     type: Array,
     default: () => []
+  },
+  imageUrl: {
+    type: String,
+    default: ''
+  },
+  reframeKey: {
+    type: String,
+    default: ''
   }
 })
 
-// Reframe drag state
+// Reframe drag & zoom state
 const viewportRef = ref(null)
 const originalImageUrl = ref(null)
 const imageNaturalWidth = ref(0)
 const imageNaturalHeight = ref(0)
 const offsetX = ref(0.5)
 const offsetY = ref(0.5)
+const zoom = ref(1.0)
 const isDragging = ref(false)
 const dragStartX = ref(0)
 const dragStartY = ref(0)
@@ -123,6 +180,13 @@ const dragStartOffsetX = ref(0)
 const dragStartOffsetY = ref(0)
 
 const TARGET_RATIO = 16 / 9
+const effectiveTargetRatio = computed(() => {
+  if (props.evenMatte && props.mattePercent > 0) {
+    const p = Math.min(40, Math.max(0, props.mattePercent)) / 100
+    return (TARGET_RATIO - 2 * p) / (1 - 2 * p)
+  }
+  return TARGET_RATIO
+})
 const canvasWidth = ref(800)
 const canvasHeight = ref(500)
 let resizeObserver = null
@@ -215,33 +279,45 @@ const cropWindowStyle = computed(() => {
     imgDisplayWidth = ch * imgRatio
   }
 
-  // Calculate crop window size based on image aspect ratio
-  let cropWidth, cropHeight
+  // Calculate crop window size based on image aspect ratio, target ratio, and zoom
+  const ratio = effectiveTargetRatio.value
+  let baseCropWidth, baseCropHeight
 
-  if (imgRatio > TARGET_RATIO) {
-    // Image wider than 16:9 - crop window height = image height, width = height * 16/9
-    cropHeight = imgDisplayHeight
-    cropWidth = cropHeight * TARGET_RATIO
+  if (imgRatio > ratio) {
+    // Image wider than target - base crop height = image height
+    baseCropHeight = imgDisplayHeight
+    baseCropWidth = baseCropHeight * ratio
   } else {
-    // Image taller than 16:9 - crop window width = image width, height = width / 16*9
-    cropWidth = imgDisplayWidth
-    cropHeight = cropWidth / TARGET_RATIO
+    // Image taller than target - base crop width = image width
+    baseCropWidth = imgDisplayWidth
+    baseCropHeight = baseCropWidth / ratio
   }
 
+  const cropWidth = baseCropWidth / zoom.value
+  const cropHeight = baseCropHeight / zoom.value
+
   // Calculate max offset for crop window positioning
-  const maxOffsetX = imgDisplayWidth - cropWidth
-  const maxOffsetY = imgDisplayHeight - cropHeight
+  const maxOffsetX = Math.max(0, imgDisplayWidth - cropWidth)
+  const maxOffsetY = Math.max(0, imgDisplayHeight - cropHeight)
 
   // Position crop window based on offset
   const cropLeft = (cw - imgDisplayWidth) / 2 + maxOffsetX * offsetX.value
   const cropTop = (ch - imgDisplayHeight) / 2 + maxOffsetY * offsetY.value
 
-  return {
+  const style = {
     width: `${cropWidth}px`,
     height: `${cropHeight}px`,
     left: `${cropLeft}px`,
     top: `${cropTop}px`
   }
+
+  if (props.evenMatte && props.mattePercent > 0) {
+    const p = Math.min(40, Math.max(0, props.mattePercent)) / 100
+    const matteBorderPx = Math.max(2, Math.round((cropHeight * p) / (1 - 2 * p)))
+    style.outline = `${matteBorderPx}px solid rgba(255, 255, 255, 0.92)`
+  }
+
+  return style
 })
 
 // Keep old imageStyle for backwards compatibility (used in drag calculations)
@@ -335,18 +411,22 @@ const onDrag = (e) => {
   }
 
   // Get crop window dimensions
-  let cropWidth, cropHeight
-  if (imgRatio > TARGET_RATIO) {
-    cropHeight = imgDisplayHeight
-    cropWidth = cropHeight * TARGET_RATIO
+  const ratio = effectiveTargetRatio.value
+  let baseCropWidth, baseCropHeight
+  if (imgRatio > ratio) {
+    baseCropHeight = imgDisplayHeight
+    baseCropWidth = baseCropHeight * ratio
   } else {
-    cropWidth = imgDisplayWidth
-    cropHeight = cropWidth / TARGET_RATIO
+    baseCropWidth = imgDisplayWidth
+    baseCropHeight = baseCropWidth / ratio
   }
 
+  const cropWidth = baseCropWidth / zoom.value
+  const cropHeight = baseCropHeight / zoom.value
+
   // Calculate max offset (how far crop window can move)
-  const maxOffsetX = imgDisplayWidth - cropWidth
-  const maxOffsetY = imgDisplayHeight - cropHeight
+  const maxOffsetX = Math.max(0, imgDisplayWidth - cropWidth)
+  const maxOffsetY = Math.max(0, imgDisplayHeight - cropHeight)
 
   // Calculate new offset (drag moves the crop window, so positive delta = positive offset)
   if (maxOffsetX > 0) {
@@ -355,6 +435,31 @@ const onDrag = (e) => {
   if (maxOffsetY > 0) {
     offsetY.value = Math.max(0, Math.min(1, dragStartOffsetY.value + deltaY / maxOffsetY))
   }
+}
+
+const emitOffsetChange = () => {
+  const key = props.reframeKey || (props.selectedPaths.length === 1 ? props.selectedPaths[0] : '')
+  if (key) {
+    emit('offset-change', key, offsetX.value, offsetY.value, zoom.value)
+  }
+}
+
+const onZoomChange = () => {
+  zoom.value = Math.max(1.0, Math.min(3.0, Number(zoom.value) || 1.0))
+  emitOffsetChange()
+}
+
+const adjustZoom = (delta) => {
+  const next = Math.round((zoom.value + delta) * 20) / 20
+  zoom.value = Math.max(1.0, Math.min(3.0, next))
+  emitOffsetChange()
+}
+
+const resetReframe = () => {
+  zoom.value = 1.0
+  offsetX.value = 0.5
+  offsetY.value = 0.5
+  emitOffsetChange()
 }
 
 const stopDrag = () => {
@@ -367,25 +472,46 @@ const stopDrag = () => {
   document.removeEventListener('touchend', stopDrag)
   document.removeEventListener('touchcancel', stopDrag)
 
-  // Emit offset change to parent
-  if (props.selectedPaths.length === 1) {
-    emit('offset-change', props.selectedPaths[0], offsetX.value, offsetY.value)
-  }
+  // Emit offset & zoom change to parent
+  emitOffsetChange()
 }
 
-// Load original image for reframe mode
-const loadOriginalImage = async () => {
-  if (!props.reframeEnabled || props.selectedPaths.length !== 1) return
+// Load original image for reframe mode (only reset zoom/pan when the target image actually changes)
+let lastLoadedReframeTarget = ''
 
-  const path = props.selectedPaths[0]
-  originalImageUrl.value = `/api/images/${encodeURIComponent(path)}/thumbnail?size=1200`
+const loadOriginalImage = () => {
+  if (!props.reframeEnabled || props.selectedPaths.length !== 1) {
+    lastLoadedReframeTarget = ''
+    return
+  }
 
-  // Reset offset to center
+  const nextUrl = props.imageUrl
+    ? props.imageUrl
+    : `/api/images/${encodeURIComponent(props.selectedPaths[0])}/thumbnail?size=1200`
+
+  const targetSignature = `${props.reframeKey || props.selectedPaths[0]}|${nextUrl}`
+  if (targetSignature === lastLoadedReframeTarget) {
+    return
+  }
+  lastLoadedReframeTarget = targetSignature
+  originalImageUrl.value = nextUrl
+
+  // Reset offset & zoom to defaults only for a newly loaded target image
   offsetX.value = 0.5
   offsetY.value = 0.5
+  zoom.value = 1.0
 }
 
-watch(() => [props.reframeEnabled, props.selectedPaths], loadOriginalImage, { immediate: true })
+watch(
+  () => [
+    props.reframeEnabled,
+    props.selectedPaths.length === 1 ? props.selectedPaths[0] : '',
+    props.imageUrl,
+    props.reframeKey
+  ],
+  loadOriginalImage,
+  { immediate: true }
+)
 
 onUnmounted(() => {
   detachResizeObserver()
@@ -435,6 +561,12 @@ onUnmounted(() => {
   margin: 0;
   font-size: 1.2rem;
   color: white;
+}
+
+.header-sub {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: #8ab4f8;
 }
 
 .close-btn {
@@ -593,6 +725,70 @@ onUnmounted(() => {
   color: #aaa;
   font-size: 0.9rem;
   margin-bottom: 1rem;
+  text-align: center;
+}
+
+.zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 520px;
+  margin-top: 1rem;
+}
+
+.zoom-slider {
+  flex: 1;
+  accent-color: #4a90d9;
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.zoom-step-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  border: 1px solid #3a3a5e;
+  background: #2a2a4e;
+  color: white;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.zoom-step-btn:disabled,
+.zoom-reset-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.zoom-value {
+  min-width: 46px;
+  text-align: right;
+  font-size: 0.85rem;
+  color: #ccc;
+  font-variant-numeric: tabular-nums;
+}
+
+.zoom-reset-btn {
+  padding: 0.35rem 0.65rem;
+  min-height: 36px;
+  border-radius: 6px;
+  border: 1px solid #3a3a5e;
+  background: transparent;
+  color: #aaa;
+  font-size: 0.82rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.zoom-reset-btn:hover:not(:disabled) {
+  background: #2a2a4e;
+  color: white;
 }
 
 .reframe-canvas {
