@@ -100,7 +100,8 @@ onMounted(async () => {
 <style scoped>
 .crop-settings {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
   align-items: center;
 }
 

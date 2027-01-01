@@ -67,7 +67,7 @@
               </div>
               <div class="item-details">
                 <span class="collection-name">{{ collection.name }}</span>
-                <span class="collection-count">{{ collection.item_count }} items</span>
+                <span class="collection-count">{{ itemCount(collection.item_count, 'item') }}</span>
               </div>
             </button>
           </div>
@@ -93,7 +93,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, inject } from 'vue'
+import { requestJson, jsonBody, itemCount } from '../utils/api.js'
 
 const MAX_PREVIEW = 5
 
@@ -105,6 +106,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close', 'added'])
+const showToast = inject('showToast')
 
 const collections = ref([])
 const loading = ref(true)
@@ -129,11 +131,11 @@ const getItemThumbnail = (item) => {
 const loadCollections = async () => {
   loading.value = true
   try {
-    const res = await fetch('/api/collections')
-    const data = await res.json()
+    const data = await requestJson('/api/collections')
     collections.value = data.collections || []
   } catch (e) {
     console.error('Failed to load collections:', e)
+    showToast(`Could not load the collections: ${e.message}`, 'error')
   } finally {
     loading.value = false
   }
@@ -145,24 +147,15 @@ const createAndAdd = async () => {
 
   creating.value = true
   try {
-    const createRes = await fetch('/api/collections', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name })
-    })
-    const collection = await createRes.json()
-
-    await fetch(`/api/collections/${collection.id}/items`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items: props.items })
-    })
+    const collection = await requestJson('/api/collections', jsonBody('POST', { name }))
+    await requestJson(`/api/collections/${collection.id}/items`, jsonBody('POST', { items: props.items }))
 
     successCollection.value = collection
     showSuccess.value = true
     emit('added', collection)
   } catch (e) {
     console.error('Failed to create collection:', e)
+    showToast(`Could not create the collection: ${e.message}`, 'error')
   } finally {
     creating.value = false
   }
@@ -171,11 +164,7 @@ const createAndAdd = async () => {
 const addToCollection = async (collectionId) => {
   adding.value = true
   try {
-    await fetch(`/api/collections/${collectionId}/items`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items: props.items })
-    })
+    await requestJson(`/api/collections/${collectionId}/items`, jsonBody('POST', { items: props.items }))
 
     const collection = collections.value.find(c => c.id === collectionId)
     successCollection.value = collection
@@ -183,6 +172,7 @@ const addToCollection = async (collectionId) => {
     emit('added', collection)
   } catch (e) {
     console.error('Failed to add to collection:', e)
+    showToast(`Could not add to the collection: ${e.message}`, 'error')
   } finally {
     adding.value = false
   }

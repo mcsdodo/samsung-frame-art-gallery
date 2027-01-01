@@ -101,6 +101,10 @@ cd src/frontend
 npm install
 npm run dev
 
+# Frontend unit tests
+cd src/frontend
+npm test
+
 # Frontend build (production)
 cd src/frontend
 npm run build
@@ -125,6 +129,9 @@ npm run build
 5. **Preview caching** - Cache key includes crop/matte/reframe params
 6. **API version detection** - Auto-detects TV v3.x vs v4.x+ for thumbnail fetching
 7. **Settings persistence** - JSON file in `/app/data/tv_settings.json`
+8. **Frontend API calls** - Use `requestJson()` in `src/frontend/src/utils/api.js`: a plain `fetch` does not fail on an HTTP error. The upload endpoints answer 200 with one result per image, so check them with `uploadOutcome()`
+9. **Messages** - `App.vue` provides `showToast`, `setTvConnected` and `refreshTvStatus`. Get them with `inject()`
+10. **MasonryWall must stay mounted** - Hide `ImageGrid` and its grid with `v-show`, not `v-if`. The library throws if it unmounts while it redraws
 
 ## Common Tasks
 

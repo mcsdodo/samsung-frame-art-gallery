@@ -50,7 +50,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .tabs span { flex: 1; padding: 0.75rem; color: #888; font-size: 0.9rem; text-align: center; align-self: stretch; display: flex; align-items: center; justify-content: center; border-bottom: 2px solid transparent; }
 .tabs span.on { color: white; border-bottom-color: var(--blue); }
 .tabs.top span { font-size: 1rem; }
-.tabs.coll { padding-left: 200px; }
+.window:not(.phone) .tabs.coll { padding-left: 200px; }
 .phead { display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid var(--line); background: var(--panel); gap: 0.5rem; flex-wrap: wrap; }
 .phead .h { font-size: 1.1rem; font-weight: 700; }
 .ctl { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
@@ -93,7 +93,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .a5 { background: linear-gradient(135deg, #d9a5a0, #6b3a4b); } .a6 { background: linear-gradient(135deg, #c2b280, #4a4a2a); }
 .abar { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; background: var(--bar); border-top: 1px solid var(--line); gap: 1rem; flex-wrap: wrap; }
 .abar .acts { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.crop { display: flex; gap: 1rem; align-items: center; font-size: 0.9rem; color: #aaa; }
+.crop { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; font-size: 0.9rem; color: #aaa; }
 .crop > span { display: flex; align-items: center; gap: 0.5rem; }
 .muted { color: #888; font-size: 0.9rem; }
 /* Dialogs */
@@ -137,7 +137,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <div><div class="icard a6" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>river-bridge.jpg</span></div></div></div>
   <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span></div></div><div class="icard a1" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>still-life-pears.jpg</span></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span></div></div><div class="icard a2" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>winter-street.jpg</span></div></div></div>
-</div></div><div class="abar"><div class="crop"><span class="lab"><span class="cb"></span> Re-framing</span><span>Crop: <span class="inp num">0</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev off">Preview</span></div><div class="acts"><span class="btn off">+ Collection</span><span class="btn off">Upload (0)</span><span class="btn pri off">Upload &amp; Display</span></div></div></div>
+</div></div><div class="abar"><div class="crop"><span class="lab"><span class="cb"></span> Re-framing</span><span>Crop: <span class="inp num">5</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev off">Preview</span></div><div class="acts"><span class="btn off">+ Collection</span><span class="btn off">Upload (0)</span><span class="btn pri off">Upload &amp; Display</span></div></div></div>
 <div class="vline"></div>
 <div class="side"><div class="tabs"><span>&nbsp;</span></div>
 <div class="phead"><span class="ctl"><span class="h">TV Artwork</span><span class="slide"><span class="lab"><span class="cb"></span> Slideshow</span></span></span><span class="btn line">Refresh</span></div>
@@ -167,31 +167,34 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <div><div class="icard a6 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a3 sel1" style="aspect-ratio:16/9"><span class="cb on">&#10003;</span><div class="nm"><span>river-bridge.jpg</span></div></div></div>
   <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span></div></div><div class="icard a1" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>still-life-pears.jpg</span></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span></div></div><div class="icard a2" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>winter-street.jpg</span></div></div></div>
-</div></div><div class="abar"><div class="crop"><span class="lab"><span class="cb"></span> Re-framing</span><span>Crop: <span class="inp num">0</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev">Preview</span></div><div class="acts"><span class="btn">+ Collection</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
+</div></div><div class="abar"><div class="crop"><span class="lab"><span class="cb"></span> Re-framing</span><span>Crop: <span class="inp num">5</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev">Preview</span></div><div class="acts"><span class="btn">+ Collection</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
 <ul class="ann">
   <li>A click on a card, or on its checkbox, selects it. The card gets a blue border.</li>
   <li>A double click, or a touch of 500 ms, opens the full image (frame 7).</li>
   <li>"Deselect All" shows only with a selection. "Upload (2)" shows the count.</li>
   <li>The folder list shows only if <code>GET /api/images/folders</code> returns a folder. A change of the folder clears the selection.</li>
   <li>"Upload" sends the images to the TV. "Upload &amp; Display" also shows the last one on the TV. Both call <code>POST /api/tv/upload</code>.</li>
-  <li>During an upload the two upload buttons are disabled. After it, the selection clears and the TV side loads again.</li>
+  <li>During an upload the two upload buttons are disabled. After it, a message says how many images are on the TV, and the TV side loads again.</li>
+  <li>An image that failed stays selected. The message is then red and gives the first reason.</li>
 </ul>
 </section>
 
 <section class="frame" data-board="local-loading-empty">
-<h2>3. Loading, and no images</h2>
+<h2>3. Loading, no images, and an error</h2>
 <div class="row"><div><p class="cap">Loading</p><div class="window panel" style="width:600px;height:260px"><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/0)</span></div>
 <div class="msg">Loading...</div></div></div></div>
 <div><p class="cap">No images</p><div class="window panel" style="width:600px;height:260px"><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/0)</span></div>
-<div class="msg">No images found</div></div></div></div></div>
+<div class="msg">No images found</div></div></div></div>
+<div><p class="cap">Error</p><div class="window panel" style="width:600px;height:260px"><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/0)</span></div><div class="msg" style="flex-direction:column;gap:1rem;color:#ff9999">Could not load the images: Request failed (500)<span class="btn">Try again</span></div></div></div></div></div>
 <ul class="ann">
-  <li>All the grids of the app use these two states.</li>
+  <li>All the grids of the app use these three states.</li>
+  <li>The error gives the message of the backend. "Try again" loads the list again.</li>
 </ul>
 </section>
 
 <section class="frame" data-board="local-preview-dialog">
 <h2>4. The preview dialog</h2>
-<div class="stage"><div class="dlg" style="width:1100px"><div class="dh"><span>Preview (Crop: 0%, Matte: 10%)</span><span class="x">&times;</span></div><div class="db"><b style="font-weight:500">harbour-at-dawn.jpg</b><div style="display:flex;gap:1rem"><div style="flex:1;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0.75rem"><div style="color:#aaa;font-size:0.9rem;margin-bottom:0.5rem">Original</div><div class="a6" style="aspect-ratio:3/2"></div></div><div style="flex:1;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0.75rem"><div style="color:#aaa;font-size:0.9rem;margin-bottom:0.5rem">Processed</div><div style="background:white;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center"><div class="a6" style="height:80%;aspect-ratio:3/2"></div></div></div></div></div><div class="df"><span class="btn">Cancel</span><span class="btn pri">Upload All</span></div></div></div>
+<div class="stage"><div class="dlg" style="width:1100px"><div class="dh"><span>Preview (Crop: 5%, Matte: 10%)</span><span class="x">&times;</span></div><div class="db"><b style="font-weight:500">harbour-at-dawn.jpg</b><div style="display:flex;gap:1rem"><div style="flex:1;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0.75rem"><div style="color:#aaa;font-size:0.9rem;margin-bottom:0.5rem">Original</div><div class="a6" style="aspect-ratio:3/2"></div></div><div style="flex:1;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0.75rem"><div style="color:#aaa;font-size:0.9rem;margin-bottom:0.5rem">Processed</div><div style="background:white;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center"><div class="a6" style="height:80%;aspect-ratio:3/2"></div></div></div></div></div><div class="df"><span class="btn">Cancel</span><span class="btn pri">Upload All</span></div></div></div>
 <ul class="ann">
   <li>"Preview" opens it and calls <code>POST /api/tv/preview</code>. Each selected image has one row: original and processed.</li>
   <li>While the previews load, the dialog shows "Generating previews...". If there is none, it shows "No previews available".</li>
@@ -205,6 +208,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div class="stage"><div class="dlg" style="width:900px"><div class="dh"><span>Re-framing Preview</span><span class="x">&times;</span></div><div class="db" style="align-items:center"><span style="color:#aaa;font-size:0.9rem">Drag the image to position within the frame. Darkened areas will be cropped.</span><div style="position:relative;width:800px;height:500px;overflow:hidden;display:flex;justify-content:center"><div class="a5" style="width:400px;height:500px"></div><div style="position:absolute;left:200px;top:138px;width:400px;height:225px;border:2px solid var(--blue);box-shadow:0 0 0 9999px rgba(0,0,0,0.6)"></div></div></div><div class="df"><span class="btn">Cancel</span><span class="btn pri">Upload All</span></div></div></div>
 <ul class="ann">
   <li>It opens from "Preview" with "Re-framing" on and one image selected. Crop and Matte are disabled while "Re-framing" is on.</li>
+  <li>The canvas is at most 800 px wide, and narrower on a small screen.</li>
   <li>The blue window is the 16:9 part that the TV shows. A drag moves the window. The start position is the centre.</li>
   <li>When the drag ends, the app stores the position and calls <code>POST /api/tv/preview</code>. The dialog does not show that result.</li>
   <li>"Upload All" sends the position with the image.</li>
@@ -231,9 +235,9 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 
 <section class="frame" data-board="local-collection-picker">
 <h2>8. Add to a collection</h2>
-<div class="row"><div><p class="cap">Choose</p><div class="stage"><div class="dlg" style="width:420px"><div class="dh"><span>Add to Collection</span><span class="x">&times;</span></div><div style="display:flex;align-items:center;gap:0.75rem;padding:1rem 1.25rem;background:var(--panel);border-bottom:1px solid var(--line)"><span style="display:flex;gap:0.25rem"><span class="th a6"></span><span class="th a3"></span></span><span class="muted">2 images</span></div><div class="db"><div style="display:flex;gap:0.5rem"><span class="inp ph" style="flex:1;padding:0.6rem 0.75rem">Create new collection...</span><span class="btn gold off">Create</span></div><span class="seclab">YOUR COLLECTIONS</span><div class="citem"><span class="th a5"></span><div><span class="nm1">Living room spring</span><small>4 items</small></div></div><div class="citem"><span class="th none">&#128193;</span><div><span class="nm1">Winter</span><small>1 items</small></div></div></div></div></div></div>
+<div class="row"><div><p class="cap">Choose</p><div class="stage"><div class="dlg" style="width:420px"><div class="dh"><span>Add to Collection</span><span class="x">&times;</span></div><div style="display:flex;align-items:center;gap:0.75rem;padding:1rem 1.25rem;background:var(--panel);border-bottom:1px solid var(--line)"><span style="display:flex;gap:0.25rem"><span class="th a6"></span><span class="th a3"></span></span><span class="muted">2 images</span></div><div class="db"><div style="display:flex;gap:0.5rem"><span class="inp ph" style="flex:1;padding:0.6rem 0.75rem">Create new collection...</span><span class="btn gold off">Create</span></div><span class="seclab">YOUR COLLECTIONS</span><div class="citem"><span class="th a5"></span><div><span class="nm1">Living room spring</span><small>4 items</small></div></div><div class="citem"><span class="th none">&#128193;</span><div><span class="nm1">Winter</span><small>1 item</small></div></div></div></div></div></div>
 <div><p class="cap">No collection yet</p><div class="stage"><div class="dlg" style="width:420px"><div class="dh"><span>Add to Collection</span><span class="x">&times;</span></div><div style="display:flex;align-items:center;gap:0.75rem;padding:1rem 1.25rem;background:var(--panel);border-bottom:1px solid var(--line)"><span style="display:flex;gap:0.25rem"><span class="th a6"></span><span class="th a3"></span></span><span class="muted">2 images</span></div><div class="db"><div style="display:flex;gap:0.5rem"><span class="inp ph" style="flex:1;padding:0.6rem 0.75rem">Create new collection...</span><span class="btn gold off">Create</span></div><div class="msg" style="height:90px">No collections yet. Create one above.</div></div></div></div></div>
-<div><p class="cap">Done</p><div class="stage"><div class="dlg" style="width:420px"><div class="dh"><span>Add to Collection</span><span class="x">&times;</span></div><div style="display:flex;align-items:center;gap:0.75rem;padding:1rem 1.25rem;background:var(--panel);border-bottom:1px solid var(--line)"><span style="display:flex;gap:0.25rem"><span class="th a6"></span><span class="th a3"></span></span><span class="muted">2 images</span></div><div class="db"><div style="display:flex;gap:0.5rem"><span class="inp ph" style="flex:1;padding:0.6rem 0.75rem">Create new collection...</span><span class="btn gold off">Create</span></div><span class="seclab">YOUR COLLECTIONS</span><div class="citem"><span class="th a5"></span><div><span class="nm1">Living room spring</span><small>4 items</small></div></div><div class="citem"><span class="th none">&#128193;</span><div><span class="nm1">Winter</span><small>1 items</small></div></div></div><div style="position:absolute;inset:0;background:var(--bar);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.6rem"><span style="width:64px;height:64px;border-radius:50%;background:var(--gold);color:#1a1a2e;font-size:2rem;display:flex;align-items:center;justify-content:center">&#10003;</span><b style="font-size:1.17rem">Added to collection</b><span class="muted">Living room spring</span><div style="display:flex;gap:0.75rem;margin-top:0.6rem"><span class="btn">Done</span><span class="btn gold">View Collection</span></div></div></div></div></div></div>
+<div><p class="cap">Done</p><div class="stage"><div class="dlg" style="width:420px"><div class="dh"><span>Add to Collection</span><span class="x">&times;</span></div><div style="display:flex;align-items:center;gap:0.75rem;padding:1rem 1.25rem;background:var(--panel);border-bottom:1px solid var(--line)"><span style="display:flex;gap:0.25rem"><span class="th a6"></span><span class="th a3"></span></span><span class="muted">2 images</span></div><div class="db"><div style="display:flex;gap:0.5rem"><span class="inp ph" style="flex:1;padding:0.6rem 0.75rem">Create new collection...</span><span class="btn gold off">Create</span></div><span class="seclab">YOUR COLLECTIONS</span><div class="citem"><span class="th a5"></span><div><span class="nm1">Living room spring</span><small>4 items</small></div></div><div class="citem"><span class="th none">&#128193;</span><div><span class="nm1">Winter</span><small>1 item</small></div></div></div><div style="position:absolute;inset:0;background:var(--bar);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.6rem"><span style="width:64px;height:64px;border-radius:50%;background:var(--gold);color:#1a1a2e;font-size:2rem;display:flex;align-items:center;justify-content:center">&#10003;</span><b style="font-size:1.17rem">Added to collection</b><span class="muted">Living room spring</span><div style="display:flex;gap:0.75rem;margin-top:0.6rem"><span class="btn">Done</span><span class="btn gold">View Collection</span></div></div></div></div></div></div>
 <ul class="ann">
   <li>"+ Collection" opens it. Up to 5 thumbnails show, then "+n".</li>
   <li>A click on a collection adds the images at once (<code>POST /api/collections/{id}/items</code>).</li>
@@ -246,22 +250,18 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <h2>9. The phone layout</h2>
 <div class="window phone"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="tabs top"><span class="on">Images</span><span>TV</span></div><div class="col"><div class="tabs"><span class="on">Local Images</span><span>Metropolitan Museum of Art</span><span>Collections</span></div><div class="phead"><span class="ctl"><span class="btn pri" style="padding:0.4rem 0.8rem">All</span><span class="sel">All Folders</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (1/6)</span><span class="btn line sm">Deselect All</span></div><div class="grid">
   <div><div class="icard a6 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span></div></div></div>
-</div></div><div class="abar"><div class="crop"><span class="lab"><span class="cb"></span> Re-framing</span><span>Crop: <span class="inp num">0</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev">Preview</span></div><div class="acts"><span class="btn">+ Collection</span><span class="btn">Upload (1)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
+</div></div><div class="abar"><div class="crop"><span class="lab"><span class="cb"></span> Re-framing</span><span>Crop: <span class="inp num">5</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev">Preview</span></div><div class="acts"><span class="btn">+ Collection</span><span class="btn">Upload (1)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
 <ul class="ann">
   <li>Below 768 px the split view becomes two tabs: "Images" and "TV".</li>
   <li>The grid has one column. The action bar wraps to two lines.</li>
-  <li>The crop row is wider than the screen: "%" and "Preview" are cut off.</li>
+  <li>The crop controls and "Preview" wrap to a second line.</li>
 </ul>
 </section>
 
 <section class="open-points">
-<h2>Open points (from the code, not fixed)</h2>
+<h2>Open points (from the code, not fixed yet)</h2>
 <ul class="ann">
-  <li>On a phone, "Preview" is cut off at the right edge. The crop row does not wrap (<code>src/frontend/src/components/CropSettings.vue:101-105</code>).</li>
-  <li>A failed upload shows nothing. The app writes the results to the console and clears the selection (<code>src/frontend/src/views/LocalPanel.vue:253-257</code>).</li>
-  <li>The re-framing maths uses a fixed canvas of 800 x 500, but the CSS makes the canvas narrower on a small screen (<code>src/frontend/src/components/PreviewModal.vue:126-127</code>).</li>
-  <li>The code default of <code>DEFAULT_CROP_PERCENT</code> is 0 (<code>src/api/tv.py:28</code>), but <code>CLAUDE.md</code> says 5.</li>
-  <li>The collection picker writes "1 items" (<code>src/frontend/src/components/CollectionPicker.vue:70</code>).</li>
+  <li>No open point is known.</li>
 </ul>
 </section>
 

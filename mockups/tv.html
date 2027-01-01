@@ -50,7 +50,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .tabs span { flex: 1; padding: 0.75rem; color: #888; font-size: 0.9rem; text-align: center; align-self: stretch; display: flex; align-items: center; justify-content: center; border-bottom: 2px solid transparent; }
 .tabs span.on { color: white; border-bottom-color: var(--blue); }
 .tabs.top span { font-size: 1rem; }
-.tabs.coll { padding-left: 200px; }
+.window:not(.phone) .tabs.coll { padding-left: 200px; }
 .phead { display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid var(--line); background: var(--panel); gap: 0.5rem; flex-wrap: wrap; }
 .phead .h { font-size: 1.1rem; font-weight: 700; }
 .ctl { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
@@ -93,7 +93,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .a5 { background: linear-gradient(135deg, #d9a5a0, #6b3a4b); } .a6 { background: linear-gradient(135deg, #c2b280, #4a4a2a); }
 .abar { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; background: var(--bar); border-top: 1px solid var(--line); gap: 1rem; flex-wrap: wrap; }
 .abar .acts { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.crop { display: flex; gap: 1rem; align-items: center; font-size: 0.9rem; color: #aaa; }
+.crop { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; font-size: 0.9rem; color: #aaa; }
 .crop > span { display: flex; align-items: center; gap: 0.5rem; }
 .muted { color: #888; font-size: 0.9rem; }
 /* Dialogs */
@@ -154,18 +154,21 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 </div></div><div class="abar"><span class="muted">1 selected</span><div class="acts"><span class="btn">Display</span><span class="btn dan">Delete (1)</span></div></div></div></div>
 <ul class="ann">
   <li>"Display" works only with exactly one image. It makes that image the current one.</li>
-  <li>"Delete (1)" deletes the selected images from the TV, one after the other.</li>
+  <li>"Delete (1)" asks first, in the confirm box of the browser: "Delete 1 image from the TV? This cannot be undone." Then it deletes the images one after the other.</li>
+  <li>If the TV refuses a change, a red message gives the reason.</li>
   <li>The time and "Shuffle" show only with "Slideshow" on. The times are 5, 10, 15 and 30 min, and 1 hr.</li>
   <li>Each change goes to the TV at once (<code>POST /api/tv/slideshow</code>). The controls are disabled until it answers.</li>
 </ul>
 </section>
 
-<section class="frame half" data-board="tv-no-artwork">
+<section class="frame" data-board="tv-no-artwork">
 <h2>3. No artwork, or no TV</h2>
-<div class="window panel" style="height:360px"><div class="col"><div class="phead"><span class="ctl"><span class="h">TV Artwork</span><span class="slide"><span class="lab"><span class="cb"></span> Slideshow</span></span></span><span class="btn line">Refresh</span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/0)</span></div>
-<div class="msg">No images found</div></div><div class="abar"><span class="muted">0 selected</span><div class="acts"><span class="btn off">Display</span><span class="btn dan off">Delete (0)</span></div></div></div></div>
+<div class="row"><div><p class="cap">The TV has no artwork</p><div class="window panel" style="height:360px"><div class="col"><div class="phead"><span class="ctl"><span class="h">TV Artwork</span><span class="slide"><span class="lab"><span class="cb"></span> Slideshow</span></span></span><span class="btn line">Refresh</span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/0)</span></div>
+<div class="msg">No images found</div></div><div class="abar"><span class="muted">0 selected</span><div class="acts"><span class="btn off">Display</span><span class="btn dan off">Delete (0)</span></div></div></div></div></div>
+<div><p class="cap">The TV does not answer</p><div class="window panel" style="height:360px"><div class="col"><div class="phead"><span class="ctl"><span class="h">TV Artwork</span></span><span class="btn line">Refresh</span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/0)</span></div><div class="msg" style="flex-direction:column;gap:1rem;color:#ff9999">Could not load the artwork from the TV: TV did not answer<span class="btn">Try again</span></div></div><div class="abar"><span class="muted">0 selected</span><div class="acts"><span class="btn off">Display</span><span class="btn dan off">Delete (0)</span></div></div></div></div></div></div>
 <ul class="ann">
-  <li>An empty TV and a TV that does not answer look the same (see "Open points").</li>
+  <li>With no answer from the TV, the slideshow controls are hidden and the dot in the header is red.</li>
+  <li>"Try again" and "Refresh" ask the TV again.</li>
 </ul>
 </section>
 
@@ -196,10 +199,12 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <h2>6. The header and the message</h2>
 <div class="row"><div><p class="cap">Connected</p><div class="window" style="width:620px"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i class="on"></i></span></div></div></div>
 <div><p class="cap">Not connected</p><div class="window" style="width:620px"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i></i></span></div></div></div>
-<div><p class="cap">After a connection</p><div class="stage"><span style="display:inline-block;padding:0.75rem 1.5rem;background:#2d5a3d;color:white;border-radius:8px">Connected to Living Room Frame</span></div></div></div>
+<div><p class="cap">After a connection or an upload</p><div class="stage"><span style="display:inline-block;padding:0.75rem 1.5rem;background:#2d5a3d;color:white;border-radius:8px">Connected to Living Room Frame</span></div></div>
+<div><p class="cap">After an error of the TV</p><div class="stage"><span style="display:inline-flex;gap:1rem;align-items:center;padding:0.75rem 1.5rem;background:#5a2d2d;color:white;border-radius:8px">Upload failed: No TV configured <span class="btn sm" style="background:rgba(255,255,255,0.2);font-size:13.33px">Settings</span></span></div></div></div>
 <ul class="ann">
   <li>The dot is green with a connection and red without one. The tooltip of the icon is the name of the TV.</li>
-  <li>The message shows at the bottom of the window for 4 s.</li>
+  <li>The app checks the TV at the start, when the page becomes visible again, and after each call to the TV that fails.</li>
+  <li>The message shows at the bottom of the window for 4 s, and an error for 8 s. "Settings" opens the TV connection (frame 4).</li>
 </ul>
 </section>
 
@@ -214,12 +219,9 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 </section>
 
 <section class="open-points">
-<h2>Open points (from the code, not fixed)</h2>
+<h2>Open points (from the code, not fixed yet)</h2>
 <ul class="ann">
-  <li>"Delete" asks for no confirmation (<code>src/frontend/src/views/TVPanel.vue:203-212</code>).</li>
-  <li>The panel does not check the HTTP status. If the TV does not answer, the panel shows "No images found" and the slideshow control (<code>src/frontend/src/views/TVPanel.vue:110-121</code>).</li>
-  <li>The dot in the header changes only at the start and after a connection. It stays green if the TV goes off later (<code>src/frontend/src/App.vue:110</code>).</li>
-  <li>The error message with a "Settings" button has a style and a template, but no code shows it (<code>src/frontend/src/App.vue:58-63</code>).</li>
+  <li>No open point is known.</li>
 </ul>
 </section>
 

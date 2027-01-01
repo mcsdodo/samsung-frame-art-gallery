@@ -42,17 +42,19 @@
 
           <!-- Empty collection -->
           <EmptyCollection
-            v-if="items.length === 0 && !loading"
+            v-if="isEmpty"
             @go-to-local="goToLocal"
           />
 
           <!-- Image grid -->
           <ImageGrid
-            v-else
+            v-show="!isEmpty"
             :images="items"
             :selected-ids="selectedIds"
             :loading="loading"
             :is-local="false"
+            :error="loadError"
+            @retry="loadCollectionItems"
             @toggle="toggleSelection"
             @select-all="selectAll"
             @preview="(img) => $emit('preview', img, img.type === 'local')"
@@ -77,6 +79,7 @@
                     :has-selection="selectedIds.size > 0"
                     :allow-reframe="false"
                     @change="setSettings"
+                    @preview="loadPreviews"
                   />
                   <div class="upload-buttons">
                     <button
@@ -124,16 +127,18 @@
         </div>
 
         <EmptyCollection
-          v-if="items.length === 0 && !loading"
+          v-if="isEmpty"
           @go-to-local="goToLocal"
         />
 
         <ImageGrid
-          v-else
+          v-show="!isEmpty"
           :images="items"
           :selected-ids="selectedIds"
           :loading="loading"
           :is-local="false"
+          :error="loadError"
+          @retry="loadCollectionItems"
           @toggle="toggleSelection"
           @select-all="selectAll"
           @preview="(img) => $emit('preview', img, img.type === 'local')"
@@ -164,6 +169,7 @@
               :has-selection="selectedIds.size > 0"
               :allow-reframe="false"
               @change="setSettings"
+              @preview="showMobileSettings = false; loadPreviews()"
             />
             <div class="settings-actions">
               <button
@@ -185,6 +191,16 @@
         </div>
       </Teleport>
     </template>
+
+    <PreviewModal
+      v-if="showPreview"
+      :previews="previews"
+      :crop-percent="cropPercent"
+      :matte-percent="mattePercent"
+      :loading="previewLoading"
+      @close="showPreview = false"
+      @upload="uploadFromPreview"
+    />
 
     <!-- New Collection Modal -->
     <div v-if="showNewModal" class="modal-overlay" @click.self="showNewModal = false">
@@ -223,7 +239,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, inject } from 'vue'
 import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
 import CropSettings from '../components/CropSettings.vue'
@@ -232,13 +248,17 @@ import SelectionPreview from '../components/SelectionPreview.vue'
 import EmptyCollections from '../components/EmptyCollections.vue'
 import EmptyCollection from '../components/EmptyCollection.vue'
 import CollectionBottomSheet from '../components/CollectionBottomSheet.vue'
+import PreviewModal from '../components/PreviewModal.vue'
+import { requestJson, jsonBody, uploadOutcome } from '../utils/api.js'
 
 const emit = defineEmits(['uploaded', 'preview', 'switch-tab'])
+const showToast = inject('showToast')
+const refreshTvStatus = inject('refreshTvStatus')
 
 // Responsive
-const isMobile = ref(window.innerWidth <= 768)
+const isMobile = ref(window.innerWidth < 768)
 const checkMobile = () => {
-  isMobile.value = window.innerWidth <= 768
+  isMobile.value = window.innerWidth < 768
 }
 
 onMounted(() => {
@@ -258,8 +278,11 @@ const selectedCollection = computed(() =>
 const items = ref([])
 const selectedIds = ref(new Set())
 const loading = ref(false)
+const loadError = ref(null)
 const uploading = ref(false)
 const unavailableCount = ref(0)
+// Hide the grid with v-show: MasonryWall throws if it unmounts while it redraws
+const isEmpty = computed(() => items.value.length === 0 && !loading.value && !loadError.value)
 
 const cropPercent = ref(0)
 const mattePercent = ref(10)
@@ -269,6 +292,9 @@ const newCollectionName = ref('')
 const showRenameModal = ref(false)
 const renameValue = ref('')
 const showMobileSettings = ref(false)
+const showPreview = ref(false)
+const previewLoading = ref(false)
+const previews = ref([])
 
 // Computed for selection preview
 const selectedImages = computed(() =>
@@ -298,8 +324,7 @@ const selectCollection = (id) => {
 
 const loadCollections = async () => {
   try {
-    const res = await fetch('/api/collections')
-    const data = await res.json()
+    const data = await requestJson('/api/collections')
     collections.value = data.collections || []
 
     // Auto-select first collection if none selected and collections exist
@@ -309,6 +334,7 @@ const loadCollections = async () => {
     }
   } catch (e) {
     console.error('Failed to load collections:', e)
+    showToast(`Could not load the collections: ${e.message}`, 'error')
   }
 }
 
@@ -318,12 +344,17 @@ const loadCollectionItems = async () => {
     return
   }
 
+  const id = selectedCollectionId.value
   loading.value = true
+  loadError.value = null
   selectedIds.value = new Set()
+  items.value = []
+  unavailableCount.value = 0
 
   try {
-    const res = await fetch(`/api/collections/${selectedCollectionId.value}/items`)
-    const data = await res.json()
+    const data = await requestJson(`/api/collections/${id}/items`)
+    // The user opened another collection in the meantime
+    if (id !== selectedCollectionId.value) return
 
     // Transform items for ImageGrid compatibility
     items.value = (data.items || []).map(item => {
@@ -346,8 +377,11 @@ const loadCollectionItems = async () => {
     unavailableCount.value = data.unavailable_count || 0
   } catch (e) {
     console.error('Failed to load collection items:', e)
+    if (id === selectedCollectionId.value) {
+      loadError.value = `Could not load the collection: ${e.message}`
+    }
   } finally {
-    loading.value = false
+    if (id === selectedCollectionId.value) loading.value = false
   }
 }
 
@@ -380,18 +414,17 @@ const createCollection = async () => {
   if (!name) return
 
   try {
-    const res = await fetch('/api/collections', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name })
-    })
-    const collection = await res.json()
-    await loadCollections()
-    selectedCollectionId.value = collection.id
+    const collection = await requestJson('/api/collections', jsonBody('POST', { name }))
     showNewModal.value = false
     newCollectionName.value = ''
+    // Open it at once, so that loadCollections does not open another collection
+    collections.value = [...collections.value, { ...collection, item_count: 0 }]
+    selectedCollectionId.value = collection.id
+    await loadCollections()
+    await loadCollectionItems()
   } catch (e) {
     console.error('Failed to create collection:', e)
+    showToast(`Could not create the collection: ${e.message}`, 'error')
   }
 }
 
@@ -400,15 +433,12 @@ const renameCollection = async () => {
   if (!name || !selectedCollectionId.value) return
 
   try {
-    await fetch(`/api/collections/${selectedCollectionId.value}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name })
-    })
+    await requestJson(`/api/collections/${selectedCollectionId.value}`, jsonBody('PATCH', { name }))
     await loadCollections()
     showRenameModal.value = false
   } catch (e) {
     console.error('Failed to rename collection:', e)
+    showToast(`Could not rename the collection: ${e.message}`, 'error')
   }
 }
 
@@ -417,14 +447,13 @@ const confirmDelete = async () => {
   if (!confirm(`Delete "${selectedCollection.value.name}"? This cannot be undone.`)) return
 
   try {
-    await fetch(`/api/collections/${selectedCollectionId.value}`, {
-      method: 'DELETE'
-    })
+    await requestJson(`/api/collections/${selectedCollectionId.value}`, { method: 'DELETE' })
     selectedCollectionId.value = null
     items.value = []
     await loadCollections()
   } catch (e) {
     console.error('Failed to delete collection:', e)
+    showToast(`Could not delete the collection: ${e.message}`, 'error')
   }
 }
 
@@ -439,16 +468,55 @@ const removeSelected = async () => {
     )
 
   try {
-    await fetch(`/api/collections/${selectedCollectionId.value}/items`, {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items: itemsToRemove })
-    })
+    await requestJson(
+      `/api/collections/${selectedCollectionId.value}/items`,
+      jsonBody('DELETE', { items: itemsToRemove })
+    )
     await loadCollectionItems()
     await loadCollections()
   } catch (e) {
     console.error('Failed to remove items:', e)
+    showToast(`Could not remove the images: ${e.message}`, 'error')
   }
+}
+
+// Local and Met images go to different endpoints
+const splitSelection = () => ({
+  paths: selectedImages.value.filter(i => i.type === 'local').map(i => i.path),
+  objectIds: selectedImages.value.filter(i => i.type === 'met').map(i => i.object_id)
+})
+
+const loadPreviews = async () => {
+  if (selectedIds.value.size === 0) return
+
+  showPreview.value = true
+  previewLoading.value = true
+  previews.value = []
+
+  const { paths, objectIds } = splitSelection()
+  const settings = { crop_percent: cropPercent.value, matte_percent: mattePercent.value }
+  const requests = []
+  if (paths.length > 0) {
+    requests.push(requestJson('/api/tv/preview', jsonBody('POST', { paths, ...settings })))
+  }
+  if (objectIds.length > 0) {
+    requests.push(requestJson('/api/met/preview', jsonBody('POST', { object_ids: objectIds, ...settings })))
+  }
+
+  try {
+    const results = await Promise.all(requests)
+    previews.value = results.flatMap(data => data.previews || [])
+  } catch (e) {
+    console.error('Preview failed:', e)
+    showToast(`Could not make the preview: ${e.message}`, 'error')
+  } finally {
+    previewLoading.value = false
+  }
+}
+
+const uploadFromPreview = async () => {
+  showPreview.value = false
+  await upload(false)
 }
 
 const upload = async (display) => {
@@ -456,41 +524,45 @@ const upload = async (display) => {
 
   uploading.value = true
 
-  const selected = items.value.filter(i => selectedIds.value.has(i._id))
-  const localPaths = selected.filter(i => i.type === 'local').map(i => i.path)
-  const metIds = selected.filter(i => i.type === 'met').map(i => i.object_id)
+  const { paths, objectIds } = splitSelection()
+  const settings = { crop_percent: cropPercent.value, matte_percent: mattePercent.value }
+  const results = []
 
   try {
-    if (localPaths.length > 0) {
-      await fetch('/api/tv/upload', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          paths: localPaths,
-          crop_percent: cropPercent.value,
-          matte_percent: mattePercent.value,
-          display: display && metIds.length === 0
-        })
-      })
+    if (paths.length > 0) {
+      const data = await requestJson('/api/tv/upload', jsonBody('POST', {
+        paths,
+        ...settings,
+        display: display && objectIds.length === 0
+      }))
+      results.push(...data.results)
+      // These images are on the TV, also if the next request fails
+      const failedPaths = new Set(data.results.filter(r => !r.success).map(r => r.path))
+      selectedIds.value = new Set(selectedImages.value
+        .filter(i => i.type === 'met' || failedPaths.has(i.path))
+        .map(i => i._id))
     }
 
-    if (metIds.length > 0) {
-      await fetch('/api/met/upload', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          object_ids: metIds,
-          crop_percent: cropPercent.value,
-          matte_percent: mattePercent.value,
-          display
-        })
-      })
+    if (objectIds.length > 0) {
+      const data = await requestJson('/api/met/upload', jsonBody('POST', {
+        object_ids: objectIds,
+        ...settings,
+        display
+      }))
+      results.push(...data.results)
     }
 
-    selectedIds.value = new Set()
+    const { failed, message, type } = uploadOutcome(results)
+    // Failed images stay selected, so that a new try needs one click
+    selectedIds.value = new Set(failed.map(r => (r.path ? `local:${r.path}` : `met:${r.object_id}`)))
+    showToast(message, type)
+    if (failed.length > 0) refreshTvStatus()
     emit('uploaded')
   } catch (e) {
     console.error('Upload failed:', e)
+    showToast(`Upload failed: ${e.message}`, 'error', { settings: true })
+    refreshTvStatus()
+    if (results.length > 0) emit('uploaded')
   } finally {
     uploading.value = false
   }
@@ -578,19 +650,20 @@ defineExpose({ loadCollections })
 
 /* Action bar styling for collections */
 .collections-action-bar {
-  flex-wrap: nowrap;
   padding: 1rem 1.5rem;
 }
 
 .action-bar-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.75rem;
-  flex: 1;
+  display: contents;
+}
+
+/* Row 1: the selection preview and "Remove". Row 2: the settings and the uploads. */
+.collections-action-bar :deep(.actions) {
+  display: contents;
 }
 
 .remove-btn {
+  margin-left: auto;
   padding: 0.4rem 0.75rem;
   background: transparent;
   border: 1px solid #4a3a3e;
@@ -612,9 +685,12 @@ defineExpose({ loadCollections })
 }
 
 .action-bar-controls {
+  flex-basis: 100%;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem 1rem;
 }
 
 .upload-buttons {

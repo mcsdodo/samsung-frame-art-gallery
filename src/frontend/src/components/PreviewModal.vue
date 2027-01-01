@@ -123,8 +123,18 @@ const dragStartOffsetX = ref(0)
 const dragStartOffsetY = ref(0)
 
 const TARGET_RATIO = 16 / 9
-const CANVAS_WIDTH = 800
-const CANVAS_HEIGHT = 500  // Larger than 16:9 to show context
+const CANVAS_RATIO = 800 / 500  // Taller than 16:9 to show context
+
+// The canvas is narrower than 800px on a small screen, so measure it
+const canvasWidth = ref(800)
+const canvasHeight = computed(() => canvasWidth.value / CANVAS_RATIO)
+const canvasObserver = new ResizeObserver(([entry]) => {
+  if (entry.contentRect.width > 0) canvasWidth.value = entry.contentRect.width
+})
+watch(viewportRef, (el, old) => {
+  if (old) canvasObserver.unobserve(old)
+  if (el) canvasObserver.observe(el)
+})
 
 // Calculate image dimensions for the canvas view
 const canvasImageStyle = computed(() => {
@@ -135,14 +145,14 @@ const canvasImageStyle = computed(() => {
   // Scale image to fit within canvas while showing full image
   let imgDisplayWidth, imgDisplayHeight
 
-  if (imgRatio > CANVAS_WIDTH / CANVAS_HEIGHT) {
+  if (imgRatio > canvasWidth.value / canvasHeight.value) {
     // Image is wider - fit to canvas width
-    imgDisplayWidth = CANVAS_WIDTH
-    imgDisplayHeight = CANVAS_WIDTH / imgRatio
+    imgDisplayWidth = canvasWidth.value
+    imgDisplayHeight = canvasWidth.value / imgRatio
   } else {
     // Image is taller - fit to canvas height
-    imgDisplayHeight = CANVAS_HEIGHT
-    imgDisplayWidth = CANVAS_HEIGHT * imgRatio
+    imgDisplayHeight = canvasHeight.value
+    imgDisplayWidth = canvasHeight.value * imgRatio
   }
 
   return {
@@ -159,12 +169,12 @@ const cropWindowStyle = computed(() => {
 
   // Get displayed image dimensions
   let imgDisplayWidth, imgDisplayHeight
-  if (imgRatio > CANVAS_WIDTH / CANVAS_HEIGHT) {
-    imgDisplayWidth = CANVAS_WIDTH
-    imgDisplayHeight = CANVAS_WIDTH / imgRatio
+  if (imgRatio > canvasWidth.value / canvasHeight.value) {
+    imgDisplayWidth = canvasWidth.value
+    imgDisplayHeight = canvasWidth.value / imgRatio
   } else {
-    imgDisplayHeight = CANVAS_HEIGHT
-    imgDisplayWidth = CANVAS_HEIGHT * imgRatio
+    imgDisplayHeight = canvasHeight.value
+    imgDisplayWidth = canvasHeight.value * imgRatio
   }
 
   // Calculate crop window size based on image aspect ratio
@@ -185,8 +195,8 @@ const cropWindowStyle = computed(() => {
   const maxOffsetY = imgDisplayHeight - cropHeight
 
   // Position crop window based on offset
-  const cropLeft = (CANVAS_WIDTH - imgDisplayWidth) / 2 + maxOffsetX * offsetX.value
-  const cropTop = (CANVAS_HEIGHT - imgDisplayHeight) / 2 + maxOffsetY * offsetY.value
+  const cropLeft = (canvasWidth.value - imgDisplayWidth) / 2 + maxOffsetX * offsetX.value
+  const cropTop = (canvasHeight.value - imgDisplayHeight) / 2 + maxOffsetY * offsetY.value
 
   return {
     width: `${cropWidth}px`,
@@ -267,12 +277,12 @@ const onDrag = (e) => {
 
   // Get displayed image dimensions (same calc as canvasImageStyle)
   let imgDisplayWidth, imgDisplayHeight
-  if (imgRatio > CANVAS_WIDTH / CANVAS_HEIGHT) {
-    imgDisplayWidth = CANVAS_WIDTH
-    imgDisplayHeight = CANVAS_WIDTH / imgRatio
+  if (imgRatio > canvasWidth.value / canvasHeight.value) {
+    imgDisplayWidth = canvasWidth.value
+    imgDisplayHeight = canvasWidth.value / imgRatio
   } else {
-    imgDisplayHeight = CANVAS_HEIGHT
-    imgDisplayWidth = CANVAS_HEIGHT * imgRatio
+    imgDisplayHeight = canvasHeight.value
+    imgDisplayWidth = canvasHeight.value * imgRatio
   }
 
   // Get crop window dimensions
@@ -328,6 +338,7 @@ const loadOriginalImage = async () => {
 watch(() => [props.reframeEnabled, props.selectedPaths], loadOriginalImage, { immediate: true })
 
 onUnmounted(() => {
+  canvasObserver.disconnect()
   document.removeEventListener('mousemove', onDrag)
   document.removeEventListener('mouseup', stopDrag)
   document.removeEventListener('touchmove', onDrag)
@@ -535,8 +546,9 @@ onUnmounted(() => {
 .reframe-canvas {
   position: relative;
   width: 800px;
-  height: 500px;
   max-width: 100%;
+  aspect-ratio: 800 / 500;
+  touch-action: none;
   cursor: grab;
   border-radius: 4px;
   background: #1a1a2e;
@@ -551,6 +563,7 @@ onUnmounted(() => {
 }
 
 .reframe-image {
+  flex: none;
   user-select: none;
   pointer-events: none;
   position: relative;

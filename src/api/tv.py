@@ -25,7 +25,7 @@ def require_tv_client() -> TVClient:
     return client
 
 IMAGES_DIR = Path(os.environ.get("IMAGES_DIR", "/images"))
-DEFAULT_CROP_PERCENT = int(os.environ.get("DEFAULT_CROP_PERCENT", "0"))
+DEFAULT_CROP_PERCENT = int(os.environ.get("DEFAULT_CROP_PERCENT", "5"))
 
 
 def get_safe_path(relative_path: str) -> Path:
@@ -308,13 +308,15 @@ async def upload_artwork(request: UploadRequest):
 
     # Upload sequentially (TV may not handle parallel uploads well)
     results = []
+    # Display the last image that is ready, also if a later one failed
+    last_ready = max((i for i, item in enumerate(processed_items) if "processed_data" in item), default=-1)
     for i, item in enumerate(processed_items):
         if "success" in item and not item["success"]:
             results.append(item)
             continue
 
         try:
-            display_this = request.display and i == len(processed_items) - 1
+            display_this = request.display and i == last_ready
             result = await asyncio.to_thread(
                 client.upload_artwork,
                 item["processed_data"],

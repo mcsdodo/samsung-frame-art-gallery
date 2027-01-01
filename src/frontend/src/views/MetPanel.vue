@@ -57,6 +57,8 @@
       :is-local="false"
       :has-more-external="hasMore"
       :total-count="totalCount"
+      :error="loadError"
+      @retry="loadArtwork()"
       @toggle="toggleSelection"
       @select-all="selectAll"
       @preview="(img) => $emit('preview', img)"
@@ -122,15 +124,18 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, inject } from 'vue'
 import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
 import CropSettings from '../components/CropSettings.vue'
 import PreviewModal from '../components/PreviewModal.vue'
 import ResolutionWarning from '../components/ResolutionWarning.vue'
 import CollectionPicker from '../components/CollectionPicker.vue'
+import { requestJson, jsonBody, uploadOutcome } from '../utils/api.js'
 
 const emit = defineEmits(['uploaded', 'preview'])
+const showToast = inject('showToast')
+const refreshTvStatus = inject('refreshTvStatus')
 
 // Read initial values from URL
 const getInitialParams = () => {
@@ -152,6 +157,7 @@ const highlightsOnly = ref(initialParams.highlights)
 const artwork = ref([])
 const selectedIds = ref(new Set())
 const loading = ref(false)
+const loadError = ref(null)
 const loadingMore = ref(false)
 const uploading = ref(false)
 const cropPercent = ref(0)
@@ -173,10 +179,14 @@ const showCollectionPicker = ref(false)
 
 // Computed property for collection items (Met items use object_id)
 const selectedItemsForCollection = computed(() => {
-  return Array.from(selectedIds.value).map(object_id => ({
-    type: 'met',
-    object_id
-  }))
+  return artwork.value
+    .filter(img => selectedIds.value.has(img.object_id))
+    .map(({ object_id, image_url, image_url_small }) => ({
+      type: 'met',
+      object_id,
+      image_url,
+      image_url_small
+    }))
 })
 
 // Update URL with current filter state
@@ -295,8 +305,8 @@ const loadArtwork = async (append = false) => {
       endpoint = `/api/met/highlights?page=${currentPage.value}`
     }
 
-    const res = await fetch(endpoint)
-    const data = await res.json()
+    const data = await requestJson(endpoint)
+    loadError.value = null
 
     // Transform for ImageGrid compatibility
     const newArtwork = (data.objects || []).map(obj => ({
@@ -317,6 +327,14 @@ const loadArtwork = async (append = false) => {
     totalCount.value = data.total || artwork.value.length
   } catch (e) {
     console.error('Failed to load artwork:', e)
+    if (append) {
+      // The page did not load: a new scroll must ask for the same page
+      currentPage.value--
+      showToast(`Could not load more artwork: ${e.message}`, 'error')
+    } else {
+      hasMore.value = false
+      loadError.value = `Could not load the artwork: ${e.message}`
+    }
   } finally {
     loading.value = false
     loadingMore.value = false
@@ -440,19 +458,15 @@ const loadPreviews = async () => {
   previews.value = []
 
   try {
-    const res = await fetch('/api/met/preview', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        object_ids: Array.from(selectedIds.value),
-        crop_percent: cropPercent.value,
-        matte_percent: mattePercent.value
-      })
-    })
-    const data = await res.json()
+    const data = await requestJson('/api/met/preview', jsonBody('POST', {
+      object_ids: Array.from(selectedIds.value),
+      crop_percent: cropPercent.value,
+      matte_percent: mattePercent.value
+    }))
     previews.value = data.previews || []
   } catch (e) {
     console.error('Preview failed:', e)
+    showToast(`Could not make the preview: ${e.message}`, 'error')
   } finally {
     previewLoading.value = false
   }
@@ -460,7 +474,7 @@ const loadPreviews = async () => {
 
 const uploadFromPreview = async () => {
   showPreview.value = false
-  await doUpload(false)
+  await upload(false)
 }
 
 const confirmUpload = async () => {
@@ -471,22 +485,22 @@ const confirmUpload = async () => {
 const doUpload = async (display) => {
   uploading.value = true
   try {
-    const res = await fetch('/api/met/upload', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        object_ids: Array.from(selectedIds.value),
-        crop_percent: cropPercent.value,
-        matte_percent: mattePercent.value,
-        display
-      })
-    })
-    const data = await res.json()
-    console.log('Upload results:', data)
-    selectedIds.value = new Set()
+    const data = await requestJson('/api/met/upload', jsonBody('POST', {
+      object_ids: Array.from(selectedIds.value),
+      crop_percent: cropPercent.value,
+      matte_percent: mattePercent.value,
+      display
+    }))
+    const { failed, message, type } = uploadOutcome(data.results)
+    // Failed images stay selected, so that a new try needs one click
+    selectedIds.value = new Set(failed.map(r => r.object_id))
+    showToast(message, type)
+    if (failed.length > 0) refreshTvStatus()
     emit('uploaded')
   } catch (e) {
     console.error('Upload failed:', e)
+    showToast(`Upload failed: ${e.message}`, 'error', { settings: true })
+    refreshTvStatus()
   } finally {
     uploading.value = false
   }

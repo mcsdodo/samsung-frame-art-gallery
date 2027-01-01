@@ -134,7 +134,8 @@ const displayName = computed(() => {
   if (props.image.title) {
     return props.image.title
   }
-  return props.image.content_id || 'Unknown'
+  // Local images in a collection have a file name
+  return props.image.name || props.image.content_id || 'Unknown'
 })
 
 const computedAspectRatio = computed(() => {

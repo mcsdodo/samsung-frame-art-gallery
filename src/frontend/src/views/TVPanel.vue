@@ -52,6 +52,8 @@
       :current-id="currentId"
       :loading="loading"
       :is-local="false"
+      :error="loadError"
+      @retry="loadArtwork"
       @toggle="toggleSelection"
       @select-all="selectAll"
       @preview="(img) => $emit('preview', img, false)"
@@ -81,16 +83,21 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, inject } from 'vue'
 import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
+import { requestJson, jsonBody, itemCount } from '../utils/api.js'
 
-const emit = defineEmits(['preview'])
+defineEmits(['preview'])
+const showToast = inject('showToast')
+const setTvConnected = inject('setTvConnected')
+const refreshTvStatus = inject('refreshTvStatus')
 
 const artwork = ref([])
 const currentId = ref(null)
 const selectedIds = ref(new Set())
 const loading = ref(false)
+const loadError = ref(null)
 const deleting = ref(false)
 
 // Slideshow state
@@ -103,25 +110,28 @@ const slideshowLoading = ref(false)
 const loadArtwork = async () => {
   loading.value = true
   try {
-    const [artRes, currentRes] = await Promise.all([
-      fetch('/api/tv/artwork'),
-      fetch('/api/tv/artwork/current')
+    const [artData, currentData] = await Promise.all([
+      requestJson('/api/tv/artwork'),
+      requestJson('/api/tv/artwork/current')
     ])
-    const artData = await artRes.json()
-    const currentData = await currentRes.json()
 
     artwork.value = artData.artwork || []
-    currentId.value = currentData.content_id || null
+    currentId.value = currentData?.content_id || null
     selectedIds.value = new Set()
-
-    // Check if TV is connected
+    loadError.value = null
     connected.value = true
+    setTvConnected(true)
 
     // Load slideshow status when we successfully connect
     await loadSlideshowStatus()
   } catch (e) {
     console.error('Failed to load TV artwork:', e)
+    artwork.value = []
+    currentId.value = null
+    selectedIds.value = new Set()
+    loadError.value = `Could not load the artwork from the TV: ${e.message}`
     connected.value = false
+    setTvConnected(false)
   } finally {
     loading.value = false
   }
@@ -129,8 +139,7 @@ const loadArtwork = async () => {
 
 const loadSlideshowStatus = async () => {
   try {
-    const res = await fetch('/api/tv/slideshow')
-    const data = await res.json()
+    const data = await requestJson('/api/tv/slideshow')
     if (!data.error) {
       // Parse the response - format varies by TV
       slideshowEnabled.value = data.value !== 'off' && data.value !== '0'
@@ -149,17 +158,17 @@ const loadSlideshowStatus = async () => {
 const updateSlideshow = async () => {
   slideshowLoading.value = true
   try {
-    await fetch('/api/tv/slideshow', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        enabled: slideshowEnabled.value,
-        duration: slideshowDuration.value,
-        shuffle: slideshowShuffle.value
-      })
-    })
+    await requestJson('/api/tv/slideshow', jsonBody('POST', {
+      enabled: slideshowEnabled.value,
+      duration: slideshowDuration.value,
+      shuffle: slideshowShuffle.value
+    }))
   } catch (e) {
     console.error('Failed to update slideshow:', e)
+    showToast(`Could not change the slideshow: ${e.message}`, 'error', { settings: true })
+    refreshTvStatus()
+    // Show what the TV has, not what the user asked for
+    await loadSlideshowStatus()
   } finally {
     slideshowLoading.value = false
   }
@@ -188,29 +197,36 @@ const setAsCurrent = async () => {
   if (!contentId) return
 
   try {
-    await fetch('/api/tv/artwork/current', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content_id: contentId })
-    })
+    await requestJson('/api/tv/artwork/current', jsonBody('POST', { content_id: contentId }))
     currentId.value = contentId
     selectedIds.value = new Set()
   } catch (e) {
     console.error('Failed to set current artwork:', e)
+    showToast(`Could not display the image: ${e.message}`, 'error', { settings: true })
+    refreshTvStatus()
   }
 }
 
 const deleteSelected = async () => {
-  if (selectedIds.value.size === 0) return
+  const ids = Array.from(selectedIds.value)
+  if (ids.length === 0) return
+  if (!confirm(`Delete ${itemCount(ids.length, 'image')} from the TV? This cannot be undone.`)) return
 
   deleting.value = true
+  const errors = []
   try {
-    for (const contentId of selectedIds.value) {
-      await fetch(`/api/tv/artwork/${contentId}`, { method: 'DELETE' })
+    for (const contentId of ids) {
+      try {
+        await requestJson(`/api/tv/artwork/${encodeURIComponent(contentId)}`, { method: 'DELETE' })
+      } catch (e) {
+        console.error('Failed to delete artwork:', contentId, e)
+        errors.push(e.message)
+      }
+    }
+    if (errors.length > 0) {
+      showToast(`${errors.length} of ${itemCount(ids.length, 'image')} not deleted: ${errors[0]}`, 'error', { settings: true })
     }
     await loadArtwork()
-  } catch (e) {
-    console.error('Failed to delete artwork:', e)
   } finally {
     deleting.value = false
   }

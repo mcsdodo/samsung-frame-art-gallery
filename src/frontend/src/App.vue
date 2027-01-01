@@ -55,7 +55,7 @@
     <!-- Toast Notification -->
     <div v-if="toast.show" class="toast" :class="toast.type">
       {{ toast.message }}
-      <button v-if="toast.type === 'error'" class="toast-action" @click="showTvModal = true">
+      <button v-if="toast.settings" class="toast-action" @click="showTvModal = true">
         Settings
       </button>
     </div>
@@ -63,11 +63,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, provide, onMounted, onUnmounted } from 'vue'
 import SourcePanel from './components/SourcePanel.vue'
 import TVPanel from './views/TVPanel.vue'
 import ImagePreview from './components/ImagePreview.vue'
 import TvConnectionModal from './components/TvConnectionModal.vue'
+import { requestJson } from './utils/api.js'
 
 const tvStatus = ref({ connected: false })
 const isMobile = ref(false)
@@ -77,19 +78,41 @@ const previewImage = ref(null)
 const previewIsLocal = ref(true)
 const showTvModal = ref(false)
 const tvName = ref('')
-const toast = ref({ show: false, message: '', type: 'info' })
+const toast = ref({ show: false, message: '', type: 'info', settings: false })
 const toastTimeout = ref(null)
 
-const showToast = (message, type = 'info') => {
+// settings: true adds a button that opens the TV connection dialog
+const showToast = (message, type = 'info', { settings = false } = {}) => {
   // Clear any existing timeout to prevent memory leaks
   if (toastTimeout.value) {
     clearTimeout(toastTimeout.value)
   }
-  toast.value = { show: true, message, type }
+  toast.value = { show: true, message, type, settings }
   toastTimeout.value = setTimeout(() => {
     toast.value.show = false
-  }, 4000)
+  }, type === 'error' ? 8000 : 4000)
 }
+
+const setTvConnected = (connected) => {
+  tvStatus.value = { ...tvStatus.value, connected }
+}
+
+const refreshTvStatus = async () => {
+  try {
+    tvStatus.value = await requestJson('/api/tv/status')
+  } catch (e) {
+    setTvConnected(false)
+  }
+}
+
+// The TV can go off while the page is in the background
+const onVisibilityChange = () => {
+  if (document.visibilityState === 'visible' && tvName.value) refreshTvStatus()
+}
+
+provide('showToast', showToast)
+provide('setTvConnected', setTvConnected)
+provide('refreshTvStatus', refreshTvStatus)
 
 const showPreview = (image, isLocal) => {
   previewImage.value = image
@@ -120,6 +143,7 @@ const openTvSettings = () => {
 onMounted(async () => {
   checkMobile()
   window.addEventListener('resize', checkMobile)
+  document.addEventListener('visibilitychange', onVisibilityChange)
 
   try {
     const res = await fetch('/api/tv/settings')
@@ -130,8 +154,7 @@ onMounted(async () => {
     } else {
       tvName.value = settings.selected_tv_name || ''
       // Check actual connection status
-      const statusRes = await fetch('/api/tv/status')
-      tvStatus.value = await statusRes.json()
+      await refreshTvStatus()
     }
   } catch (e) {
     console.error('Failed to get TV settings:', e)
@@ -141,6 +164,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('resize', checkMobile)
+  document.removeEventListener('visibilitychange', onVisibilityChange)
   if (toastTimeout.value) {
     clearTimeout(toastTimeout.value)
   }
@@ -265,6 +289,8 @@ onUnmounted(() => {
   position: fixed;
   bottom: 2rem;
   left: 50%;
+  width: max-content;
+  max-width: min(90vw, 600px);
   transform: translateX(-50%);
   padding: 0.75rem 1.5rem;
   background: #2a2a4e;

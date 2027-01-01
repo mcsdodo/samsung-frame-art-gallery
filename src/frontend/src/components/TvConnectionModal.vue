@@ -73,6 +73,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { requestJson } from '../utils/api.js'
 
 const emit = defineEmits(['close', 'connected'])
 
@@ -89,8 +90,7 @@ const scan = async () => {
   tvs.value = []
 
   try {
-    const res = await fetch('/api/tv/discover')
-    const data = await res.json()
+    const data = await requestJson('/api/tv/discover')
     tvs.value = data.tvs || []
 
     // Auto-select if only one TV found

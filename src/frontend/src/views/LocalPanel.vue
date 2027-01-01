@@ -18,6 +18,8 @@
       :selected-ids="selectedIds"
       :loading="loading"
       :is-local="true"
+      :error="loadError"
+      @retry="loadImages"
       @toggle="toggleSelection"
       @select-all="selectAll"
       @preview="(img) => $emit('preview', img, true)"
@@ -77,20 +79,24 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, computed } from 'vue'
+import { ref, watch, onMounted, computed, inject } from 'vue'
 import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
 import CropSettings from '../components/CropSettings.vue'
 import PreviewModal from '../components/PreviewModal.vue'
 import CollectionPicker from '../components/CollectionPicker.vue'
+import { requestJson, jsonBody, uploadOutcome } from '../utils/api.js'
 
 const emit = defineEmits(['uploaded', 'preview'])
+const showToast = inject('showToast')
+const refreshTvStatus = inject('refreshTvStatus')
 
 const images = ref([])
 const folders = ref([])
 const currentFolder = ref(null)
 const selectedIds = ref(new Set())
 const loading = ref(false)
+const loadError = ref(null)
 const uploading = ref(false)
 const cropPercent = ref(0)
 const mattePercent = ref(10)
@@ -114,12 +120,14 @@ const loadImages = async () => {
     const url = currentFolder.value
       ? `/api/images?folder=${encodeURIComponent(currentFolder.value)}`
       : '/api/images'
-    const res = await fetch(url)
-    const data = await res.json()
+    const data = await requestJson(url)
+    loadError.value = null
     images.value = data.images || []
     selectedIds.value = new Set()
   } catch (e) {
     console.error('Failed to load images:', e)
+    images.value = []
+    loadError.value = `Could not load the images: ${e.message}`
   } finally {
     loading.value = false
   }
@@ -179,21 +187,17 @@ const loadPreviews = async () => {
   previewLoading.value = true
 
   try {
-    const res = await fetch('/api/tv/preview', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        paths: Array.from(selectedIds.value),
-        crop_percent: cropPercent.value,
-        matte_percent: mattePercent.value,
-        reframe_enabled: reframeEnabled.value,
-        reframe_offsets: reframeOffsets.value
-      })
-    })
-    const data = await res.json()
+    const data = await requestJson('/api/tv/preview', jsonBody('POST', {
+      paths: Array.from(selectedIds.value),
+      crop_percent: cropPercent.value,
+      matte_percent: mattePercent.value,
+      reframe_enabled: reframeEnabled.value,
+      reframe_offsets: reframeOffsets.value
+    }))
     previews.value = data.previews || []
   } catch (e) {
     console.error('Preview failed:', e)
+    showToast(`Could not make the preview: ${e.message}`, 'error')
   } finally {
     previewLoading.value = false
   }
@@ -237,24 +241,24 @@ const upload = async (display) => {
 
   uploading.value = true
   try {
-    const res = await fetch('/api/tv/upload', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        paths: Array.from(selectedIds.value),
-        crop_percent: cropPercent.value,
-        matte_percent: mattePercent.value,
-        display,
-        reframe_enabled: reframeEnabled.value,
-        reframe_offsets: reframeOffsets.value
-      })
-    })
-    const data = await res.json()
-    console.log('Upload results:', data)
-    selectedIds.value = new Set()
+    const data = await requestJson('/api/tv/upload', jsonBody('POST', {
+      paths: Array.from(selectedIds.value),
+      crop_percent: cropPercent.value,
+      matte_percent: mattePercent.value,
+      display,
+      reframe_enabled: reframeEnabled.value,
+      reframe_offsets: reframeOffsets.value
+    }))
+    const { failed, message, type } = uploadOutcome(data.results)
+    // Failed images stay selected, so that a new try needs one click
+    selectedIds.value = new Set(failed.map(r => r.path))
+    showToast(message, type)
+    if (failed.length > 0) refreshTvStatus()
     emit('uploaded')
   } catch (e) {
     console.error('Upload failed:', e)
+    showToast(`Upload failed: ${e.message}`, 'error', { settings: true })
+    refreshTvStatus()
   } finally {
     uploading.value = false
   }

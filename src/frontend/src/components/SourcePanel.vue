@@ -118,8 +118,11 @@ watch(activeTab, (newTab) => {
   border-bottom: 2px solid #4a90d9;
 }
 
-/* When Collections tab is active, add left padding to align with sidebar */
-.source-tabs.collections-active {
-  padding-left: 200px; /* Match sidebar width */
+/* When Collections tab is active, add left padding to align with sidebar.
+   Below 768px there is no sidebar. */
+@media (min-width: 768px) {
+  .source-tabs.collections-active {
+    padding-left: 200px; /* Match sidebar width */
+  }
 }
 </style>

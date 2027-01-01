@@ -8,7 +8,7 @@
             :checked="allSelected"
             @change="$emit('select-all', $event.target.checked)"
           />
-          Select All ({{ selectedCount }}/{{ displayTotal }})
+          Select All ({{ selectedCount }}/{{ images.length }}<template v-if="hasUnloaded"> loaded, {{ totalCount }} total</template>)
         </label>
         <button
           v-if="selectedCount > 0"
@@ -23,11 +23,17 @@
 
     <div v-if="loading && images.length === 0" class="loading">Loading...</div>
 
+    <div v-else-if="error && images.length === 0" class="load-error" role="alert">
+      <p>{{ error }}</p>
+      <button @click="$emit('retry')">Try again</button>
+    </div>
+
     <div v-else-if="!loading && images.length === 0" class="empty">
       No images found
     </div>
 
-    <div v-else ref="gridRef" class="grid-container" @scroll="onScroll">
+    <!-- v-show, not v-else: MasonryWall throws if it unmounts while it redraws -->
+    <div v-show="images.length > 0" ref="gridRef" class="grid-container" @scroll="onScroll">
       <MasonryWall
         :items="visibleImages"
         :column-width="180"
@@ -71,10 +77,11 @@ const props = defineProps({
   loadingMore: { type: Boolean, default: false },
   isLocal: { type: Boolean, default: true },
   hasMoreExternal: { type: Boolean, default: false },
-  totalCount: { type: Number, default: null }
+  totalCount: { type: Number, default: null },
+  error: { type: String, default: null }
 })
 
-const emit = defineEmits(['toggle', 'select-all', 'preview', 'load-more'])
+const emit = defineEmits(['toggle', 'select-all', 'preview', 'load-more', 'retry'])
 
 const gridRef = ref(null)
 const sentinelRef = ref(null)
@@ -88,7 +95,7 @@ const visibleImages = computed(() => props.images.slice(0, displayCount.value))
 const hasMoreInternal = computed(() => displayCount.value < props.images.length)
 const hasMore = computed(() => hasMoreInternal.value || props.hasMoreExternal)
 const selectedCount = computed(() => props.selectedIds.size)
-const displayTotal = computed(() => props.totalCount ?? props.images.length)
+const hasUnloaded = computed(() => props.totalCount !== null && props.totalCount > props.images.length)
 const allSelected = computed(() =>
   props.images.length > 0 && props.selectedIds.size === props.images.length
 )
@@ -240,6 +247,28 @@ onUnmounted(() => {
   to {
     transform: rotate(360deg);
   }
+}
+
+.load-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 200px;
+  padding: 1rem;
+  color: #ff9999;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.load-error button {
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  border: none;
+  background: #3a3a5e;
+  color: white;
+  cursor: pointer;
 }
 
 .loading, .empty {

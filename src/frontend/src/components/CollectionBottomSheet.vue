@@ -38,7 +38,7 @@
                 </div>
                 <div class="item-info">
                   <span class="item-name">{{ collection.name }}</span>
-                  <span class="item-count">{{ collection.item_count }} items</span>
+                  <span class="item-count">{{ itemCount(collection.item_count, 'item') }}</span>
                 </div>
                 <span v-if="selectedId === collection.id" class="item-check">✓</span>
               </button>
@@ -69,6 +69,7 @@
 
 <script setup>
 import { ref, reactive } from 'vue'
+import { itemCount } from '../utils/api.js'
 
 const props = defineProps({
   collections: {
