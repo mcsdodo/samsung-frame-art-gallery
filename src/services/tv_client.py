@@ -21,7 +21,8 @@ PAIRING_TIMEOUT = 60  # the time to press Allow on the TV
 OPEN_PORT = 8001  # older TVs, no pairing
 SECURE_PORT = 8002  # needs a token, which the TV gives after Allow
 CLIENT_NAME = "Frame Art Gallery"  # the TV shows this name in the Allow prompt
-AUTH_ERRORS = (UnauthorizedError, ChannelTimeoutError)
+# Without a token, the TV refuses the art channel at once or stays silent, which depends on the model
+AUTH_ERRORS = (UnauthorizedError, ChannelTimeoutError, WebSocketTimeoutException)
 
 
 class NotPairedError(Exception):
@@ -36,6 +37,7 @@ class TVClient:
         self._ip = ip
         self._tv: Optional[SamsungTVWS] = None
         self._api_version: Optional[str] = None
+        self._needs_pairing = False
         self._lock = threading.Lock()
         self._thumbnail_cache = TVThumbnailCache()
 
@@ -111,10 +113,11 @@ class TVClient:
         try:
             # Checks a saved token first, and asks for a new one only if the TV rejects it
             art.pair(timeout=PAIRING_TIMEOUT)
-        except (*AUTH_ERRORS, TimeoutError, WebSocketTimeoutException) as e:
+        except (*AUTH_ERRORS, TimeoutError) as e:
             raise NotPairedError("Press Allow on the TV, then connect again") from e
         if self._has_token():
             self._token_file.chmod(0o600)
+        self._needs_pairing = False
 
     def get_api_version(self) -> str:
         """Get and cache TV API version."""
@@ -134,7 +137,18 @@ class TVClient:
             _LOGGER.warning(f"Could not determine API version: {e}, assuming new API")
             return True
 
+    def _not_paired_status(self) -> dict:
+        return {
+            "connected": False,
+            "needs_pairing": True,
+            "error": "The TV does not know this app. Connect again, and press Allow on the TV",
+            "tv_ip": self._ip,
+        }
+
     def get_status(self) -> dict:
+        if self._needs_pairing:
+            # Each new try can show a prompt on the TV
+            return self._not_paired_status()
         try:
             tv = self._get_tv()
             supported = tv.art().supported()
@@ -146,15 +160,13 @@ class TVClient:
                 "api_version": api_version,
                 "uses_ssl_thumbnails": self._is_new_api()
             }
-        except AUTH_ERRORS:
+        except AUTH_ERRORS as e:
             self._tv = None
             self._api_version = None
-            return {
-                "connected": False,
-                "needs_pairing": True,
-                "error": "The TV does not know this app. Connect again, and press Allow on the TV",
-                "tv_ip": self._ip,
-            }
+            if self._has_token() and isinstance(e, WebSocketTimeoutException):
+                return {"connected": False, "error": str(e), "tv_ip": self._ip}
+            self._needs_pairing = True
+            return self._not_paired_status()
         except Exception as e:
             self._tv = None
             self._api_version = None

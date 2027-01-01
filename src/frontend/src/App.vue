@@ -68,7 +68,7 @@ import SourcePanel from './components/SourcePanel.vue'
 import TVPanel from './views/TVPanel.vue'
 import ImagePreview from './components/ImagePreview.vue'
 import TvConnectionModal from './components/TvConnectionModal.vue'
-import { requestJson } from './utils/api.js'
+import { requestJson, jsonBody } from './utils/api.js'
 
 const tvStatus = ref({ connected: false })
 const isMobile = ref(false)
@@ -136,6 +136,21 @@ const handleTvConnected = (tv) => {
   tvPanel.value?.loadArtwork()
 }
 
+// The TV shows a prompt on the first connection. The request waits until the user answers it
+const pairTv = async (settings) => {
+  showToast('Press Allow on the TV to connect this app', 'info')
+  try {
+    await requestJson('/api/tv/settings', jsonBody('POST', {
+      ip: settings.selected_tv_ip,
+      name: settings.selected_tv_name || 'Samsung TV',
+      manual_entry: Boolean(settings.manual_entry)
+    }))
+    handleTvConnected({ name: settings.selected_tv_name || 'Samsung TV' })
+  } catch (e) {
+    showToast(e.message, 'error', { settings: true })
+  }
+}
+
 const openTvSettings = () => {
   showTvModal.value = true
 }
@@ -155,6 +170,7 @@ onMounted(async () => {
       tvName.value = settings.selected_tv_name || ''
       // Check actual connection status
       await refreshTvStatus()
+      if (tvStatus.value.needs_pairing) await pairTv(settings)
     }
   } catch (e) {
     console.error('Failed to get TV settings:', e)

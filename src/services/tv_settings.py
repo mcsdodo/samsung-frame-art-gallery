@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 from pathlib import Path
 from typing import Optional
 from dataclasses import dataclass, asdict
@@ -20,11 +21,16 @@ class TVSettings:
         return self.selected_tv_ip is not None
 
 
+def default_settings() -> TVSettings:
+    """The TV of the TV_IP variable, until the user chooses another one in the app."""
+    ip = os.environ.get("TV_IP", "").strip()
+    return TVSettings(selected_tv_ip=ip, selected_tv_name="Samsung TV") if ip else TVSettings()
+
+
 def load_settings() -> TVSettings:
     """Load TV settings from disk."""
     if not SETTINGS_FILE.exists():
-        _LOGGER.info("No TV settings file found, using defaults")
-        return TVSettings()
+        return default_settings()
 
     try:
         data = json.loads(SETTINGS_FILE.read_text())
@@ -35,7 +41,7 @@ def load_settings() -> TVSettings:
         )
     except Exception as e:
         _LOGGER.error(f"Failed to load TV settings: {e}")
-        return TVSettings()
+        return default_settings()
 
 
 def save_settings(settings: TVSettings) -> None:

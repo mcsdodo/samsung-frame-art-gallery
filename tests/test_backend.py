@@ -16,7 +16,7 @@ from PIL import Image  # noqa: E402
 
 from src.api import collections as collections_api  # noqa: E402
 from src.api import tv as tv_api  # noqa: E402
-from src.services import met_client, thumbnails  # noqa: E402
+from src.services import met_client, thumbnails, tv_settings  # noqa: E402
 from src.services.image_processor import generate_preview, process_for_tv  # noqa: E402
 from samsungframetv.exceptions import ChannelTimeoutError, UnauthorizedError  # noqa: E402
 from websocket import WebSocketTimeoutException  # noqa: E402
@@ -76,6 +76,22 @@ class TvUpload(unittest.TestCase):
         self.assertEqual(art.shown, [])
 
 
+class TvIpVariable(unittest.TestCase):
+    def test_it_is_the_default_and_a_saved_choice_wins(self):
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(tv_settings, "SETTINGS_FILE", Path(d) / "tv_settings.json"), \
+                mock.patch.dict(os.environ, {"TV_IP": "192.0.2.7"}):
+            self.assertEqual(tv_settings.load_settings().selected_tv_ip, "192.0.2.7")
+            tv_settings.save_settings(tv_settings.TVSettings("192.0.2.8", "Other"))
+            self.assertEqual(tv_settings.load_settings().selected_tv_ip, "192.0.2.8")
+
+    def test_an_empty_variable_means_no_tv(self):
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(tv_settings, "SETTINGS_FILE", Path(d) / "tv_settings.json"), \
+                mock.patch.dict(os.environ, {"TV_IP": ""}):
+            self.assertFalse(tv_settings.load_settings().configured)
+
+
 class Pairing(unittest.TestCase):
     def run_pair(self, api_error=None, pair_error=None, token=None):
         """Returns the ports that the client used for the art channel and for the pairing."""
@@ -102,7 +118,7 @@ class Pairing(unittest.TestCase):
         self.assertEqual(self.run_pair(token="t0"), (8002, True))
 
     def test_no_allow_on_the_tv(self):
-        for error in (ChannelTimeoutError({}), UnauthorizedError({}), WebSocketTimeoutException("x")):
+        for error in (ChannelTimeoutError({}), UnauthorizedError({}), WebSocketTimeoutException("x"), TimeoutError()):
             with self.subTest(error=error), self.assertRaisesRegex(tv_client_module.NotPairedError, "Press Allow"):
                 self.run_pair(api_error=ChannelTimeoutError({}), pair_error=error)
 
