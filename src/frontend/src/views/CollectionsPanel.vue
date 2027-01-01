@@ -616,6 +616,42 @@ defineExpose({ loadCollections, openCollection })
   gap: 0.5rem;
 }
 
+/* A phone in landscape, or a narrow window: about 190 to 300 px are free at the right of the sidebar */
+@media (min-width: 768px) and (max-width: 999.98px) {
+  .main-content {
+    min-width: 0;
+  }
+
+  .content-header,
+  .collections-action-bar {
+    padding: 0.75rem;
+  }
+
+  .header-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .header-actions {
+    flex: none;
+    gap: 0;
+  }
+
+  .collections-panel :deep(.select-controls),
+  .collections-action-bar :deep(.preview-thumbnails),
+  .upload-buttons {
+    flex-wrap: wrap;
+  }
+
+  .collections-panel :deep(.select-controls) {
+    gap: 0.5rem 1rem;
+  }
+
+  .collections-action-bar :deep(.selection-preview) {
+    min-width: 0;
+  }
+}
+
 /* Mobile/Original styles */
 .panel-header {
   display: flex;

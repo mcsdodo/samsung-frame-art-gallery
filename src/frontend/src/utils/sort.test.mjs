@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { sortLocal, sortTv, isSameList } from './sort.js'
+import { sortLocal, sortTv, isSameList, nextCount } from './sort.js'
 
 const names = (list) => list.map(i => i.name || i.content_id).join(' ')
 
@@ -45,4 +45,14 @@ test('the same list with some images more or less', () => {
   assert.equal(isSameList([{ ...a }, { ...b }], [a, b]), false) // another folder, or "Try again"
   assert.equal(isSameList([], [a]), false)
   assert.equal(isSameList([a], []), false)
+})
+
+test('the number of images to show after the list changed', () => {
+  const list = Array.from({ length: 96 }, (_, i) => ({ name: `${i}` }))
+  const old = list.slice(0, 48)
+  assert.equal(nextCount(48, list, old, 24), 72) // the next page of the museum, at the end of the list
+  assert.equal(nextCount(24, list, old, 24), 24) // the user is not at the end
+  assert.equal(nextCount(72, old.slice(1), old, 24), 72)
+  assert.equal(nextCount(72, list.slice(50), old, 24), 24) // another list
+  assert.equal(nextCount(72, [], old, 24), 24)
 })

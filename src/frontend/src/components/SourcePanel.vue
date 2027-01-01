@@ -107,8 +107,8 @@ watch(sourceTab, (tab) => {
 }
 
 /* When Collections tab is active, add left padding to align with sidebar.
-   Below 768px there is no sidebar. */
-@media (min-width: 768px) {
+   Below 768px there is no sidebar. Below 1000px the tabs need the full width. */
+@media (min-width: 1000px) {
   .source-tabs.collections-active {
     padding-left: 200px; /* Match sidebar width */
   }

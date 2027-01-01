@@ -29,3 +29,11 @@ export const isSameList = (next, old) => {
   const kept = old.filter(i => after.has(i))
   return kept.length > 0 && next.filter(i => before.has(i)).every((image, i) => image === kept[i])
 }
+
+// The number of images to show after the list changed. A new list starts with one batch. The same
+// list keeps its number. If all its images were visible, one more batch shows at once, because the
+// end of the list stays in view and does not ask again
+export const nextCount = (count, next, old, batch) => {
+  if (!isSameList(next, old)) return batch
+  return count >= old.length ? old.length + batch : count
+}

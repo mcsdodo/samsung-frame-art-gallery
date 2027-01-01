@@ -68,7 +68,7 @@ import { computed, ref, watch, onMounted, onUnmounted, provide } from 'vue'
 import MasonryWall from '@yeger/vue-masonry-wall'
 import ImageCard from './ImageCard.vue'
 import { isPhone } from '../composables/useScreen.js'
-import { isSameList } from '../utils/sort.js'
+import { nextCount } from '../utils/sort.js'
 
 const BATCH_SIZE = 24
 
@@ -103,11 +103,10 @@ const allSelected = computed(() =>
   props.images.length > 0 && props.selectedIds.size === props.images.length
 )
 
-// Reset display count when images change. The same list with some images more or less keeps the place
-// of the user: an upload changes the TV list, and the local list with "Hide on TV"
+// Start from the top when the list changes. The same list with some images more or less keeps the place
+// of the user: a next page of the museum, or an upload that changes the TV list or "Hide on TV"
 watch(() => props.images, (next, old) => {
-  if (props.totalCount === null && isSameList(next, old)) return
-  displayCount.value = BATCH_SIZE
+  displayCount.value = nextCount(displayCount.value, next, old, BATCH_SIZE)
 }, { deep: false })
 
 const loadMore = () => {

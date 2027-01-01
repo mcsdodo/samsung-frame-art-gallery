@@ -1,18 +1,22 @@
 // Background upload queue for all panels: one image for each request, automatic retries, and the
-// state for UploadDock.vue. A panel adds its images, and the user continues to browse.
+// state for UploadDock.vue. A panel adds its images, and the user continues to browse. The browser
+// stores the queue (queueStorage.js), and the next page continues it.
 import { reactive, computed } from 'vue'
 import { requestJson, jsonBody } from '../utils/api.js'
+import { createQueueStorage } from './queueStorage.js'
 
 // The waits before the automatic retries. The TV often recovers from a timeout within seconds
 export const RETRY_DELAYS_MS = [3000, 8000]
 export const MAX_TRIES = RETRY_DELAYS_MS.length + 1
+
+const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 
 const NO_ANSWER =
   'No answer from the server. The image can be on the TV: refresh the TV list before you send it again'
 
 // Sends one image. Returns { contentId }, or { error, retry }.
 // retry: the server is sure that a new try cannot put the image on the TV twice
-export async function sendJob({ endpoint, body }, request = requestJson) {
+export async function sendJob({ endpoint, body }, request = requestJson, wait = sleep) {
   try {
     const data = await request(endpoint, jsonBody('POST', body))
     const result = data?.results?.[0]
@@ -22,6 +26,8 @@ export async function sendJob({ endpoint, body }, request = requestJson) {
   } catch (e) {
     // The connection or a proxy can stop while the server still sends the image
     const lost = !e.status || e.status === 502 || e.status === 504
+    // A page that closes also stops the request. Then the next image must not start
+    if (lost) await wait(1000)
     return { error: lost ? NO_ANSWER : e.message, retry: false }
   }
 }
@@ -32,18 +38,32 @@ const displayOnTv = (contentId) =>
 export function createUploadQueue({
   send = sendJob,
   display = displayOnTv,
-  wait = (ms) => new Promise(resolve => setTimeout(resolve, ms))
+  wait = sleep,
+  storage = { save: () => true, takeOver: async () => {} },
+  now = Date.now
 } = {}) {
   const state = reactive({ items: [] })
   const handlers = { finished: () => {}, displayFailed: () => {} }
   let nextId = 1
   let running = false
 
+  const waitsForDisplay = ({ id, display, last, shown }) =>
+    display && last.position !== shown && !state.items.some(i => i.batch.id === id && i.status === 'pending')
+
+  // Call this after each change, and before an image goes out: the next page must know that
+  // the image can be on the TV
+  const save = () => {
+    const open = state.items.some(i => i.status !== 'done' || waitsForDisplay(i.batch))
+    if (!storage.save(open ? state.items : null)) state.items = [] // another page has these images now
+  }
+
   const upload = async (item) => {
-    item.status = 'uploading'
     item.error = ''
     for (;;) {
+      item.status = 'uploading'
       item.attempt++
+      save()
+      if (!state.items.includes(item)) return
       const { contentId, error, retry } = await send(item)
       if (!error) {
         item.status = 'done'
@@ -59,31 +79,33 @@ export function createUploadQueue({
         return
       }
       item.status = 'retrying'
+      save()
       await wait(delay)
-      item.status = 'uploading'
     }
   }
 
   // After the last image of a batch: show the last one that arrived
   const showLast = async (batch) => {
-    if (!batch.display || batch.last === batch.shown) return
-    if (state.items.some(i => i.batch.id === batch.id && i.status === 'pending')) return
-    batch.shown = batch.last
+    const { position, contentId } = batch.last
     try {
-      await display(batch.last.contentId)
+      await display(contentId)
     } catch (e) {
       handlers.displayFailed(e.message)
     }
+    batch.shown = position
   }
 
   const run = async () => {
     if (running) return
     running = true
     try {
-      let item
-      while ((item = state.items.find(i => i.status === 'pending'))) {
-        await upload(item)
-        await showLast(item.batch)
+      for (;;) {
+        const batch = state.items.map(i => i.batch).find(waitsForDisplay)
+        const item = state.items.find(i => i.status === 'pending')
+        if (batch) await showLast(batch)
+        else if (item) await upload(item)
+        else break
+        save()
       }
     } finally {
       running = false
@@ -95,27 +117,46 @@ export function createUploadQueue({
   // display: show the last image that arrived on the TV
   const enqueue = (jobs, { display: show = false } = {}) => {
     if (jobs.length === 0) return
+    save() // if another page has the old images, they go before the new ones come
     if (!running) state.items = state.items.filter(i => i.status !== 'done')
-    const nothing = { position: -1 }
-    const batch = { id: nextId, display: show, last: nothing, shown: nothing }
+    // last: the last image that arrived. shown: the position of the image that the TV shows
+    const batch = { id: nextId, display: show, last: { position: -1 }, shown: -1 }
     jobs.forEach((job, position) => {
       // status: pending, uploading, retrying (waits for the next try), done or failed
-      state.items.push({ ...job, id: nextId++, batch, position, status: 'pending', attempt: 0, error: '' })
+      state.items.push({ ...job, id: nextId++, batch, position, status: 'pending', attempt: 0, error: '', time: now() })
     })
+    save()
     run()
   }
 
   // Without an id: all failed images
   const retry = (id) => {
+    save()
     for (const item of state.items) {
       if (item.status === 'failed' && (id === undefined || item.id === id)) {
-        Object.assign(item, { status: 'pending', attempt: 0, error: '' })
+        Object.assign(item, { status: 'pending', attempt: 0, error: '', time: now() })
       }
     }
+    save()
     run()
   }
 
-  const drop = (test) => { state.items = state.items.filter(i => !test(i)) }
+  const drop = (test) => {
+    state.items = state.items.filter(i => !test(i))
+    save()
+  }
+
+  // Continues the queues of pages that closed. Their images come before the images of this page
+  const restore = () => storage.takeOver((items) => {
+    const batches = new Map() // the items of a batch share one object again
+    const old = items.map((item) => {
+      if (!batches.has(item.batch.id)) batches.set(item.batch.id, { ...item.batch, id: nextId++ })
+      return { ...item, id: nextId++, batch: batches.get(item.batch.id) }
+    })
+    state.items = [...old, ...state.items]
+    save()
+    run()
+  })
 
   const counts = computed(() => {
     const counts = { pending: 0, active: 0, done: 0, failed: 0, total: state.items.length }
@@ -126,13 +167,8 @@ export function createUploadQueue({
   return {
     state,
     counts,
-    // For "beforeunload": the browser asks the user before it closes a page that still uploads
-    warnBeforeUnload: (event) => {
-      if (counts.value.pending + counts.value.active === 0) return
-      event.preventDefault()
-      event.returnValue = true // older browsers
-    },
     enqueue,
+    restore,
     retry,
     remove: (id) => drop(i => i.id === id && i.status === 'pending'),
     // The image that is in progress continues
@@ -143,7 +179,7 @@ export function createUploadQueue({
   }
 }
 
-export const uploadQueue = createUploadQueue()
+export const uploadQueue = createUploadQueue({ storage: createQueueStorage() })
 
 // The jobs copy the settings, so that a later change does not apply to them
 export const localJob = ({ path, name }, settings) => ({

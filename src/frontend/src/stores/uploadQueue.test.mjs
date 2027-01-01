@@ -165,7 +165,9 @@ test('sendJob: a lost connection is not safe to repeat', async () => {
   const fail = (error) => async () => { throw error }
   const http = (status) => Object.assign(new Error(`e${status}`), { status })
   for (const error of [new TypeError('Failed to fetch'), http(504), http(502)]) {
-    const result = await sendJob({}, fail(error))
+    const waits = []
+    const result = await sendJob({}, fail(error), async (ms) => { waits.push(ms) })
+    assert.deepEqual(waits, [1000]) // a page that closes must not start the next image
     assert.match(result.error, /can be on the TV/)
     assert.equal(result.retry, false)
   }
@@ -184,18 +186,4 @@ test('the jobs have one image, and a copy of the settings', () => {
   assert.deepEqual(met, {
     name: '7', thumb: '/t', endpoint: '/api/met/upload', body: { object_ids: [7], crop_percent: 5, matte_percent: 10 }
   })
-})
-
-test('the browser warns only while the queue works', async () => {
-  const { queue, add } = setup({ bad: [UNSURE] })
-  const warned = () => {
-    const event = { prevented: false, preventDefault() { this.prevented = true } }
-    queue.warnBeforeUnload(event)
-    return event.prevented && event.returnValue === true
-  }
-  assert.equal(warned(), false)
-  const end = add(['bad', 'a'])
-  assert.equal(warned(), true)
-  await end
-  assert.equal(warned(), false) // a failed image does not count
 })

@@ -427,7 +427,9 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <li>"Retry" sends one image again, and "Retry failed (2)" sends all the failed images again.</li>
   <li>The &times; of a row removes an image that waits. "Cancel queued" removes all of them. The image in progress continues.</li>
   <li>The &times; of the header shows when the queue ends. It closes the progress. The next upload removes the finished images from the list, but the failed images stay.</li>
-  <li>If the user closes or reloads the page while the queue works, the browser asks first. Some browsers, for example on an iPhone, do not ask.</li>
+  <li>The browser stores the queue for 24 hours. If the page closes or loads again, the next page shows the progress again and continues with the images that wait.</li>
+  <li>The app does not send the image that was in transfer at that time again by itself. It shows as failed, with "Retry" and the text "The page closed during the upload. The image can be on the TV: refresh the TV list before you send it again".</li>
+  <li>If two pages are open, each page shows and sends only its own queue. Another page does not continue it until the first page closes and a page opens again.</li>
   <li>"Upload &amp; Display" shows the last image that arrived, also if a later one failed (<code>POST /api/tv/artwork/current</code>). If the TV refuses this, a red message says so, and the image stays on the TV.</li>
   <li>When the queue ends, also after errors, the TV list and the "On TV" marks load again. The lists keep the place of the user.</li>
 </ul>
@@ -458,8 +460,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <section class="open-points">
 <h2>Open points (from the code, not fixed yet)</h2>
 <ul class="ann">
-  <li>The queue is only in the page. If the page closes or loads again, the images that wait are lost (<code>src/frontend/src/stores/uploadQueue.js:37</code>).</li>
-  <li>"Retry failed (2)" also sends the images that the TV did not confirm. Such an image can then be on the TV twice (<code>src/frontend/src/stores/uploadQueue.js:109</code>).</li>
+  <li>"Retry failed (2)" also sends the images that the TV did not confirm. Such an image can then be on the TV twice (<code>src/frontend/src/stores/uploadQueue.js:136</code>).</li>
   <li>On a phone with a width of 360 px, the folder list shows only "All Fol" (<code>src/frontend/src/views/LocalPanel.vue:465</code>).</li>
 </ul>
 </section>

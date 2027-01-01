@@ -177,7 +177,9 @@ All uploads go into one queue, one image at a time. The progress shows at the bo
 - If the TV did not confirm an image, the app does not try again by itself. The image can be on the TV. Refresh the TV list before you click "Retry".
 - "Cancel queued" removes the images that wait. The image in progress continues.
 - "Upload & Display" shows the last image that arrived.
-- The queue is in the page. Keep the page open until the uploads are complete. The browser asks before it closes the page, but some browsers, for example on an iPhone, do not ask.
+- The browser stores the queue for 24 hours. If the page closes or reloads, open the app again in the same browser: the images that wait continue.
+- The app does not send the image that was in transfer at that time again by itself, because it can be on the TV. It shows as failed, with "Retry".
+- If the app is open in two tabs, only one of them sends a queue. This is safest with HTTPS or on `localhost`, where the browser has locks. With plain HTTP, the tabs ask each other, so a stored queue starts after about one second.
 
 ### Met Museum Tab
 

@@ -210,7 +210,6 @@ const closeInstall = () => {
 onMounted(async () => {
   dockObserver.observe(dock.value)
   document.addEventListener('visibilitychange', onVisibilityChange)
-  window.addEventListener('beforeunload', uploadQueue.warnBeforeUnload)
 
   try {
     const res = await fetch('/api/tv/settings')
@@ -229,13 +228,13 @@ onMounted(async () => {
     showTvModal.value = true
   } finally {
     tvChecked.value = true
+    uploadQueue.restore() // after the pairing: the uploads need the TV
   }
 })
 
 onUnmounted(() => {
   dockObserver.disconnect()
   document.removeEventListener('visibilitychange', onVisibilityChange)
-  window.removeEventListener('beforeunload', uploadQueue.warnBeforeUnload)
   if (toastTimeout.value) {
     clearTimeout(toastTimeout.value)
   }

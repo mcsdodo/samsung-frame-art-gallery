@@ -34,7 +34,7 @@ Also, for the deployment:
 15. **PNG files.** Done: the image folder shows PNG files too, as the README says.
 
 16. **Pull requests #4 and #5.** Their useful commits are on `master` with their authors (#4 in full, four commits of #5). Our changes go on top. What stays from them, in the current look of the app:
-   - **Upload queue** (`stores/uploadQueue.js`, `UploadDock.vue`): each upload from Local, The Met and Collections goes into one queue, and the user continues to browse. One image for each request, progress, two automatic retries, "Retry", "Retry failed (n)", remove, cancel the rest. It works on the phone too. No automatic retry if the TV did not confirm an image: it can be on the TV, and a retry would send it twice. "Upload & Display" shows the last image that arrived, also if a later one failed.
+   - **Upload queue** (`stores/uploadQueue.js`, `UploadDock.vue`): each upload from Local, The Met and Collections goes into one queue, and the user continues to browse. One image for each request, progress, two automatic retries, "Retry", "Retry failed (n)", remove, cancel the rest. It works on the phone too. No automatic retry if the TV did not confirm an image: it can be on the TV, and a retry would send it twice. "Upload & Display" shows the last image that arrived, also if a later one failed. The browser stores the queue for 24 hours, and a page that opens later continues it. The image that was in transfer shows as failed.
    - **Sort** Local images by newest, oldest or name, and TV artwork by newest or oldest. The browser remembers the choice.
    - **"Hide on TV (n)"** on Local.
    - **`src/backfill_uploads.py`**: finds the source of older pictures on the TV.
