@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame Art Gallery mockup: Metropolitan Museum of Art</title>
+<style>
+/* ===== Shared mockup CSS (copy this block to every mockup file) =====
+   The values copy the scoped styles of src/frontend/src. The app has only a dark theme. */
+:root { --page-bg: #e9edf0; --page-ink: #22303c; --page-muted: #5d6b75; --link: #2f6fb3; --prop: #c8620a; --prop-bg: #fdf0e1;
+  --gold: #D4A574; --bar: #1a1a2e; --panel: #12121f; --line: #2a2a4e; --field: #3a3a5e; --blue: #4a90d9; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page-bg); color: var(--page-ink); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 16px; }
+code { font-size: 0.9em; }
+a { color: var(--link); }
+header.page { padding: 24px 24px 8px; max-width: 1448px; margin: 0 auto; }
+header.page h1 { margin: 0 0 4px; font-size: 1.5rem; }
+header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-height: 1.45; }
+.pagenav { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.9rem; margin-top: 8px; }
+.pagenav .here { font-weight: 700; }
+.frames { display: flex; flex-direction: column; gap: 40px; padding: 16px 24px 48px; max-width: 1448px; margin: 0 auto; }
+.frame { display: flex; flex-direction: column; gap: 10px; }
+.frame.half { max-width: 700px; }
+.frame > h2 { margin: 0; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--page-muted); }
+.ann { font-size: 0.9rem; line-height: 1.45; color: var(--page-muted); margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; max-width: 95ch; }
+.ann li::marker { color: var(--link); }
+.ann b, .ann code { color: var(--page-ink); }
+.ann li.prop::marker, .ann li.prop b { color: var(--prop); }
+.open { border: 2px dashed var(--prop); border-radius: 8px; padding: 6px 8px; }
+.open > .tag, .tag.prop { display: inline-block; font-size: 0.72rem; font-weight: 700; color: var(--prop); background: var(--prop-bg); text-transform: uppercase; letter-spacing: 0.05em; padding: 1px 6px; border-radius: 4px; }
+.open-points { border: 1px solid #c9d2d8; border-radius: 8px; padding: 12px 16px; background: #fff; }
+.open-points h2 { margin: 0 0 6px; font-size: 1rem; }
+.row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.cap { margin: 0 0 6px; font-size: 0.85rem; color: var(--page-muted); }
+/* App window: the desktop split view, one panel, or a phone */
+.window { background: #0f0f1a; color: #e0e0e0; position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
+.window.pc { width: 1400px; height: 820px; }
+.window.panel { width: 700px; height: 560px; }
+.window.phone { width: 390px; height: 780px; border-radius: 18px; }
+.apphdr { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; background: var(--bar); color: white; }
+.apphdr .t { font-size: 1.5rem; font-weight: 700; }
+.tvbtn { position: relative; padding: 0.5rem; font-size: 1.5rem; line-height: 1.2; }
+.tvbtn i { position: absolute; bottom: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #ff4444; }
+.tvbtn i.on { background: #44ff44; }
+.split { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1px 1fr; grid-template-rows: auto auto 1fr auto; }
+.split > .side { display: grid; grid-template-rows: subgrid; grid-row: 1 / -1; min-height: 0; min-width: 0; overflow: hidden; }
+.split > .vline { grid-row: 1 / -1; background: var(--line); }
+.col { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.tabs { display: flex; background: var(--bar); border-bottom: 1px solid var(--line); }
+.tabs span { flex: 1; padding: 0.75rem; color: #888; font-size: 0.9rem; text-align: center; align-self: stretch; display: flex; align-items: center; justify-content: center; border-bottom: 2px solid transparent; }
+.tabs span.on { color: white; border-bottom-color: var(--blue); }
+.tabs.top span { font-size: 1rem; }
+.tabs.coll { padding-left: 200px; }
+.phead { display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid var(--line); background: var(--panel); gap: 0.5rem; flex-wrap: wrap; }
+.phead .h { font-size: 1.1rem; font-weight: 700; }
+.ctl { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.slide { display: flex; align-items: center; gap: 1rem; font-size: 0.85rem; color: #ccc; margin-left: 1rem; }
+.lab { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; color: #ccc; white-space: nowrap; }
+.btn, .sel, .inp { font: 13.33px Arial, sans-serif; border-radius: 4px; display: inline-block; white-space: nowrap; }
+.btn { padding: 0.5rem 1rem; font-weight: 500; color: white; background: var(--field); }
+.btn.pri { background: var(--blue); }
+.btn.dan { background: #d94a4a; }
+.btn.gold { background: var(--gold); color: #1a1a2e; font-weight: 600; text-align: center; }
+.btn.line { background: transparent; border: 1px solid var(--field); color: #aaa; padding: 0.4rem 0.8rem; }
+.btn.sm { padding: 0.25rem 0.5rem; font-size: 0.8rem; }
+.btn.prev { padding: 0.4rem 0.8rem; font-size: 0.9rem; }
+.btn.off { opacity: 0.5; }
+.sel { padding: 0.45rem; border: 1px solid var(--field); background: var(--line); color: white; }
+.sel::after { content: " \25BE"; }
+.inp { padding: 0.45rem 0.6rem; border: 1px solid var(--field); background: var(--line); color: white; }
+.inp.ph { color: #757575; }
+.inp.num { width: 70px; }
+.inp.search { width: 180px; display: flex; justify-content: space-between; }
+.cb { display: inline-block; width: 16px; height: 16px; border-radius: 3px; background: #fff; border: 1px solid #767676; color: white; font: 700 12px/14px Arial, sans-serif; text-align: center; flex: none; }
+.cb.on { background: #0075ff; border-color: #0075ff; }
+.ghead { display: flex; align-items: center; gap: 1rem; padding: 0.5rem 1rem; background: var(--bar); border-bottom: 1px solid var(--line); min-height: 36px; }
+.ghead .all { display: flex; align-items: center; gap: 0.5rem; }
+.gbox { background: var(--panel); display: flex; flex-direction: column; min-height: 0; overflow: hidden; flex: 1; }
+.grid { padding: 1rem; flex: 1; min-height: 0; overflow: hidden; display: flex; gap: 16px; align-items: flex-start; }
+.grid > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.msg { display: flex; align-items: center; justify-content: center; height: 200px; color: #888; }
+.more { display: flex; align-items: center; justify-content: center; gap: 0.75rem; color: #888; padding: 1rem; }
+.spin { width: 24px; height: 24px; border: 3px solid #333; border-top-color: var(--blue); border-radius: 50%; flex: none; }
+.spin.big { width: 40px; height: 40px; margin: 0 auto 1rem; }
+.icard { position: relative; border-radius: 8px; overflow: hidden; border: 3px solid var(--line); }
+.icard.sel1 { border-color: var(--blue); }
+.icard.now { border-color: #44ff44; }
+.icard .cb { position: absolute; top: 8px; left: 8px; width: 20px; height: 20px; line-height: 18px; }
+.icard .nm { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; background: linear-gradient(transparent, rgba(0,0,0,0.8)); }
+.icard .nm b { background: #44ff44; color: black; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; }
+.a1 { background: linear-gradient(135deg, #7a5c9e, #2b3a67); } .a2 { background: linear-gradient(135deg, #c98f4e, #5b2e1f); }
+.a3 { background: linear-gradient(135deg, #4f8a6b, #1d3b2f); } .a4 { background: linear-gradient(135deg, #9db4c0, #3b5266); }
+.a5 { background: linear-gradient(135deg, #d9a5a0, #6b3a4b); } .a6 { background: linear-gradient(135deg, #c2b280, #4a4a2a); }
+.abar { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; background: var(--bar); border-top: 1px solid var(--line); gap: 1rem; flex-wrap: wrap; }
+.abar .acts { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.crop { display: flex; gap: 1rem; align-items: center; font-size: 0.9rem; color: #aaa; }
+.crop > span { display: flex; align-items: center; gap: 0.5rem; }
+.muted { color: #888; font-size: 0.9rem; }
+/* Dialogs */
+.over { position: absolute; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; }
+.stage { display: flex; justify-content: center; background: #07070d; padding: 24px; border-radius: 6px; }
+.dlg { background: var(--bar); color: #e0e0e0; border-radius: 12px; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+.dlg .dh { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); font-size: 1.1rem; font-weight: 700; }
+.dlg .x { color: #888; font-size: 1.5rem; line-height: 1; font-weight: 400; }
+.dlg .db { padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.dlg .df { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 1rem 1.25rem; border-top: 1px solid var(--line); }
+.sheet { position: absolute; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: flex-end; }
+.sheet > div { width: 100%; background: var(--bar); border-radius: 16px 16px 0 0; padding: 0 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.handle { width: 40px; height: 4px; background: var(--field); border-radius: 2px; margin: 0.75rem auto; }
+.citem { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: #1e1e32; border-radius: 8px; border-left: 3px solid transparent; color: white; font-size: 0.9rem; }
+.citem.on { background: #262640; border-left-color: var(--gold); }
+.citem small { display: block; color: #888; font-size: 0.75rem; }
+.citem .nm1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.citem > div:nth-child(2) { flex: 1; min-width: 0; }
+.th { width: 40px; height: 40px; border-radius: 4px; flex: none; display: flex; align-items: center; justify-content: center; }
+.th.none { background: var(--line); opacity: 0.7; }
+.seclab { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; color: #666; }
+/* ===== End of the shared CSS ===== */
+</style>
+</head>
+<body>
+<header class="page">
+<h1>Metropolitan Museum of Art (current state)</h1>
+<p>The Met tab: browse, search and upload public domain art. It shares the preview, the full image and the collection picker with <a href="local.html">Local</a>.</p>
+<p>The data is invented, and the pictures are plain gradients. The source is <code>mockups/met.html</code>.</p>
+<p>An orange dashed box with the tag "Proposal (task NN)" marks a change that is not built yet. This page has no open proposal.</p>
+<div class="pagenav"><a href="index.html">All mockups</a> <a href="local.html">Local</a> <span class="here">Met</span> <a href="collections.html">Collections</a> <a href="tv.html">TV</a></div>
+</header>
+
+<div class="frames">
+
+<section class="frame" data-board="met-browse">
+<h2>1. Browse</h2>
+<div class="window pc"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i class="on"></i></span></div>
+<div class="split"><div class="side"><div class="tabs"><span>Local Images</span><span class="on">Metropolitan Museum of Art</span><span>Collections</span></div><div class="phead"><span class="ctl"><span class="inp search ph">Search artwork...</span><span class="sel">Paintings</span><span class="sel">All Departments</span><span class="lab"><span class="cb on">&#10003;</span> Highlights</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/212)</span></div>
+<div class="grid">
+  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span></div></div></div>
+  <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
+  <div><div class="icard a6" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>Woman in a Garden</span></div></div><div class="icard a3" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>Winter Street</span></div></div></div>
+</div></div><div class="abar"><div class="crop"><span>Crop: <span class="inp num">0</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev off">Preview</span></div><div class="acts"><span class="btn off">+ Collection</span><span class="btn off">Upload (0)</span><span class="btn pri off">Upload &amp; Display</span></div></div></div>
+<div class="vline"></div>
+<div class="side"><div class="tabs"><span>&nbsp;</span></div>
+<div class="phead"><span class="ctl"><span class="h">TV Artwork</span><span class="slide"><span class="lab"><span class="cb"></span> Slideshow</span></span></span><span class="btn line">Refresh</span></div>
+<div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/6)</span></div>
+<div class="grid">
+  <div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0020</span></div></div><div class="icard a6" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0023</span></div></div></div>
+  <div><div class="icard a4 now" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0021</span><b>NOW</b></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0024</span></div></div></div>
+  <div><div class="icard a5" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0022</span></div></div><div class="icard a2" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0025</span></div></div></div>
+</div></div>
+<div class="abar"><span class="muted">0 selected</span><div class="acts"><span class="btn off">Display</span><span class="btn dan off">Delete (0)</span></div></div></div></div></div>
+<ul class="ann">
+  <li>The start state is "Paintings", "All Departments" and "Highlights" on.</li>
+  <li>The media are Paintings, Sculpture, Photographs, Drawings, Prints, Ceramics, Textiles, Furniture and "All Media". The departments come from <code>GET /api/met/departments</code>.</li>
+  <li>The endpoint depends on the filters: <code>/api/met/medium/{medium}</code>, then <code>/api/met/objects</code> with only a department, then <code>/api/met/highlights</code> with no filter.</li>
+  <li>A filter change goes into the URL, clears the selection and loads page 1.</li>
+  <li>The card shows the title. The count is the total of the museum result, not only the loaded cards.</li>
+  <li>This tab has no "Re-framing".</li>
+</ul>
+</section>
+
+<section class="frame half" data-board="met-search">
+<h2>2. Search, and a selection</h2>
+<div class="window panel" style="height:560px"><div class="col"><div class="phead"><span class="ctl"><span class="inp search"><span>harbour</span><span>&times;</span></span><span class="sel">All Media</span><span class="sel">All Departments</span><span class="lab"><span class="cb"></span> Highlights</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (2/38)</span><span class="btn line sm">Deselect All</span></div>
+<div class="grid">
+  <div><div class="icard a4 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a1 sel1" style="aspect-ratio:16/9"><span class="cb on">&#10003;</span><div class="nm"><span>River Bridge</span></div></div></div>
+  <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
+  <div><div class="icard a6" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>Woman in a Garden</span></div></div><div class="icard a3" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>Winter Street</span></div></div></div>
+</div></div><div class="abar"><div class="crop"><span>Crop: <span class="inp num">0</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev">Preview</span></div><div class="acts"><span class="btn">+ Collection</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
+<ul class="ann">
+  <li>The search starts 500 ms after the last key, or at once with Enter. It calls <code>GET /api/met/search</code> with the filters.</li>
+  <li>The &times; shows only with text. It clears the search and goes back to browse.</li>
+  <li>The search text is in the URL as <code>?q=</code>, so a link opens the same result.</li>
+</ul>
+</section>
+
+<section class="frame half" data-board="met-loading-more">
+<h2>3. Load more</h2>
+<div class="window panel" style="height:420px"><div class="col"><div class="phead"><span class="ctl"><span class="inp search ph">Search artwork...</span><span class="sel">Paintings</span><span class="sel">All Departments</span><span class="lab"><span class="cb on">&#10003;</span> Highlights</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/212)</span></div><div style="height:190px;overflow:hidden"><div class="grid">
+  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span></div></div></div>
+  <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
+  <div><div class="icard a6" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>Woman in a Garden</span></div></div><div class="icard a3" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>Winter Street</span></div></div></div>
+</div></div><div class="more"><span class="spin"></span>Loading more...</div></div></div></div>
+<ul class="ann">
+  <li>A scroll near the end first shows the loaded images, 24 at a time. Then it loads the next page from the museum.</li>
+</ul>
+</section>
+
+<section class="frame half" data-board="met-low-resolution">
+<h2>4. Low resolution warning</h2>
+<div class="stage"><div class="dlg" style="width:500px;border-radius:8px;padding:1.5rem;gap:1rem"><b style="color:#ffaa00;font-size:1.17rem">Low Resolution Warning</b><span style="color:#aaa;line-height:1.2">The following images may be smaller than your TV's 4K resolution (3840 &times; 2160) and could appear pixelated:</span><div><div style="display:flex;justify-content:space-between;padding:0.5rem;border-bottom:1px solid var(--line)"><b style="color:white">Red Hills</b><span style="color:#ff6666;font-family:monospace">3000 &times; 2000</span></div><div style="display:flex;justify-content:space-between;padding:0.5rem;border-bottom:1px solid var(--line)"><b style="color:white">River Bridge</b><span style="color:#ff6666;font-family:monospace">Resolution unknown</span></div></div><div style="display:flex;justify-content:flex-end;gap:1rem"><span class="btn">Cancel</span><span class="btn pri">Upload Anyway</span></div></div></div>
+<ul class="ann">
+  <li>It opens from "Upload" and "Upload &amp; Display" if a selected image is smaller than 3840 x 2160 in width or in height.</li>
+  <li>If a size is unknown, the app loads the full image first to measure it. If that fails, the row says "Resolution unknown".</li>
+  <li>"Upload Anyway" continues with <code>POST /api/met/upload</code>. "Cancel" keeps the selection.</li>
+</ul>
+</section>
+
+<section class="frame half" data-board="met-collection-picker">
+<h2>5. Add to a collection</h2>
+<div class="stage"><div class="dlg" style="width:420px"><div class="dh"><span>Add to Collection</span><span class="x">&times;</span></div><div style="display:flex;align-items:center;gap:0.75rem;padding:1rem 1.25rem;background:var(--panel);border-bottom:1px solid var(--line)"><span style="display:flex;gap:0.25rem"><span class="th" style="background:var(--line);border:1px solid #ccc"></span><span class="th" style="background:var(--line);border:1px solid #ccc"></span></span><span class="muted">2 images</span></div><div class="db"><div style="display:flex;gap:0.5rem"><span class="inp ph" style="flex:1;padding:0.6rem 0.75rem">Create new collection...</span><span class="btn gold off">Create</span></div><span class="seclab">YOUR COLLECTIONS</span><div class="citem"><span class="th a5"></span><div><span class="nm1">Living room spring</span><small>4 items</small></div></div><div class="citem"><span class="th none">&#128193;</span><div><span class="nm1">Winter</span><small>1 items</small></div></div></div></div></div>
+<ul class="ann">
+  <li>The same dialog as in Local, but the thumbnails at the top are broken images (see "Open points").</li>
+</ul>
+</section>
+
+<section class="frame half" data-board="met-phone">
+<h2>6. The phone layout</h2>
+<div class="window phone"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="tabs top"><span class="on">Images</span><span>TV</span></div><div class="col"><div class="tabs"><span>Local Images</span><span class="on">Metropolitan Museum of Art</span><span>Collections</span></div><div class="phead" style="flex-direction:column;align-items:stretch"><span class="ctl" style="flex-wrap:nowrap;width:100%"><span class="inp ph" style="flex:1;min-width:0;overflow:hidden">Search artwork...</span><span class="sel" style="width:88px;flex:none;overflow:hidden">Paintings</span><span class="sel" style="width:88px;flex:none;overflow:hidden">All Departments</span><span class="lab"><span class="cb on">&#10003;</span> Highlights</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/212)</span></div><div class="grid">
+  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div></div>
+</div></div><div class="abar"><div class="crop"><span>Crop: <span class="inp num">0</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev off">Preview</span></div><div class="acts"><span class="btn off">+ Collection</span><span class="btn off">Upload (0)</span><span class="btn pri off">Upload &amp; Display</span></div></div></div></div>
+<ul class="ann">
+  <li>At 600 px or less, the search and the filters share one line. They shrink, so their text is cut.</li>
+  <li>"Preview" is cut off at the right edge, as in Local.</li>
+</ul>
+</section>
+
+<section class="open-points">
+<h2>Open points (from the code, not fixed)</h2>
+<ul class="ann">
+  <li>The picker shows broken thumbnails for Met images. The tab passes only the object id (<code>src/frontend/src/views/MetPanel.vue:175-180</code>), and the picker needs an image URL (<code>src/frontend/src/components/CollectionPicker.vue:123-124</code>).</li>
+  <li>"Upload All" in the preview dialog skips the low resolution warning (<code>src/frontend/src/views/MetPanel.vue:461-464</code>).</li>
+  <li>"Select All" selects only the loaded images, but the label shows the total of the museum result.</li>
+  <li>A failed load shows "No images found", not an error (<code>src/frontend/src/views/MetPanel.vue:318-320</code>).</li>
+</ul>
+</section>
+
+</div>
+</body>
+</html>

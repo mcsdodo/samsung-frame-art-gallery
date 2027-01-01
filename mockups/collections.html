@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame Art Gallery mockup: Collections</title>
+<style>
+/* ===== Shared mockup CSS (copy this block to every mockup file) =====
+   The values copy the scoped styles of src/frontend/src. The app has only a dark theme. */
+:root { --page-bg: #e9edf0; --page-ink: #22303c; --page-muted: #5d6b75; --link: #2f6fb3; --prop: #c8620a; --prop-bg: #fdf0e1;
+  --gold: #D4A574; --bar: #1a1a2e; --panel: #12121f; --line: #2a2a4e; --field: #3a3a5e; --blue: #4a90d9; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page-bg); color: var(--page-ink); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 16px; }
+code { font-size: 0.9em; }
+a { color: var(--link); }
+header.page { padding: 24px 24px 8px; max-width: 1448px; margin: 0 auto; }
+header.page h1 { margin: 0 0 4px; font-size: 1.5rem; }
+header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-height: 1.45; }
+.pagenav { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.9rem; margin-top: 8px; }
+.pagenav .here { font-weight: 700; }
+.frames { display: flex; flex-direction: column; gap: 40px; padding: 16px 24px 48px; max-width: 1448px; margin: 0 auto; }
+.frame { display: flex; flex-direction: column; gap: 10px; }
+.frame.half { max-width: 700px; }
+.frame > h2 { margin: 0; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--page-muted); }
+.ann { font-size: 0.9rem; line-height: 1.45; color: var(--page-muted); margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; max-width: 95ch; }
+.ann li::marker { color: var(--link); }
+.ann b, .ann code { color: var(--page-ink); }
+.ann li.prop::marker, .ann li.prop b { color: var(--prop); }
+.open { border: 2px dashed var(--prop); border-radius: 8px; padding: 6px 8px; }
+.open > .tag, .tag.prop { display: inline-block; font-size: 0.72rem; font-weight: 700; color: var(--prop); background: var(--prop-bg); text-transform: uppercase; letter-spacing: 0.05em; padding: 1px 6px; border-radius: 4px; }
+.open-points { border: 1px solid #c9d2d8; border-radius: 8px; padding: 12px 16px; background: #fff; }
+.open-points h2 { margin: 0 0 6px; font-size: 1rem; }
+.row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.cap { margin: 0 0 6px; font-size: 0.85rem; color: var(--page-muted); }
+/* App window: the desktop split view, one panel, or a phone */
+.window { background: #0f0f1a; color: #e0e0e0; position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
+.window.pc { width: 1400px; height: 820px; }
+.window.panel { width: 700px; height: 560px; }
+.window.phone { width: 390px; height: 780px; border-radius: 18px; }
+.apphdr { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; background: var(--bar); color: white; }
+.apphdr .t { font-size: 1.5rem; font-weight: 700; }
+.tvbtn { position: relative; padding: 0.5rem; font-size: 1.5rem; line-height: 1.2; }
+.tvbtn i { position: absolute; bottom: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #ff4444; }
+.tvbtn i.on { background: #44ff44; }
+.split { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1px 1fr; grid-template-rows: auto auto 1fr auto; }
+.split > .side { display: grid; grid-template-rows: subgrid; grid-row: 1 / -1; min-height: 0; min-width: 0; overflow: hidden; }
+.split > .vline { grid-row: 1 / -1; background: var(--line); }
+.col { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.tabs { display: flex; background: var(--bar); border-bottom: 1px solid var(--line); }
+.tabs span { flex: 1; padding: 0.75rem; color: #888; font-size: 0.9rem; text-align: center; align-self: stretch; display: flex; align-items: center; justify-content: center; border-bottom: 2px solid transparent; }
+.tabs span.on { color: white; border-bottom-color: var(--blue); }
+.tabs.top span { font-size: 1rem; }
+.tabs.coll { padding-left: 200px; }
+.phead { display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid var(--line); background: var(--panel); gap: 0.5rem; flex-wrap: wrap; }
+.phead .h { font-size: 1.1rem; font-weight: 700; }
+.ctl { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.slide { display: flex; align-items: center; gap: 1rem; font-size: 0.85rem; color: #ccc; margin-left: 1rem; }
+.lab { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; color: #ccc; white-space: nowrap; }
+.btn, .sel, .inp { font: 13.33px Arial, sans-serif; border-radius: 4px; display: inline-block; white-space: nowrap; }
+.btn { padding: 0.5rem 1rem; font-weight: 500; color: white; background: var(--field); }
+.btn.pri { background: var(--blue); }
+.btn.dan { background: #d94a4a; }
+.btn.gold { background: var(--gold); color: #1a1a2e; font-weight: 600; text-align: center; }
+.btn.line { background: transparent; border: 1px solid var(--field); color: #aaa; padding: 0.4rem 0.8rem; }
+.btn.sm { padding: 0.25rem 0.5rem; font-size: 0.8rem; }
+.btn.prev { padding: 0.4rem 0.8rem; font-size: 0.9rem; }
+.btn.off { opacity: 0.5; }
+.sel { padding: 0.45rem; border: 1px solid var(--field); background: var(--line); color: white; }
+.sel::after { content: " \25BE"; }
+.inp { padding: 0.45rem 0.6rem; border: 1px solid var(--field); background: var(--line); color: white; }
+.inp.ph { color: #757575; }
+.inp.num { width: 70px; }
+.inp.search { width: 180px; display: flex; justify-content: space-between; }
+.cb { display: inline-block; width: 16px; height: 16px; border-radius: 3px; background: #fff; border: 1px solid #767676; color: white; font: 700 12px/14px Arial, sans-serif; text-align: center; flex: none; }
+.cb.on { background: #0075ff; border-color: #0075ff; }
+.ghead { display: flex; align-items: center; gap: 1rem; padding: 0.5rem 1rem; background: var(--bar); border-bottom: 1px solid var(--line); min-height: 36px; }
+.ghead .all { display: flex; align-items: center; gap: 0.5rem; }
+.gbox { background: var(--panel); display: flex; flex-direction: column; min-height: 0; overflow: hidden; flex: 1; }
+.grid { padding: 1rem; flex: 1; min-height: 0; overflow: hidden; display: flex; gap: 16px; align-items: flex-start; }
+.grid > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.msg { display: flex; align-items: center; justify-content: center; height: 200px; color: #888; }
+.more { display: flex; align-items: center; justify-content: center; gap: 0.75rem; color: #888; padding: 1rem; }
+.spin { width: 24px; height: 24px; border: 3px solid #333; border-top-color: var(--blue); border-radius: 50%; flex: none; }
+.spin.big { width: 40px; height: 40px; margin: 0 auto 1rem; }
+.icard { position: relative; border-radius: 8px; overflow: hidden; border: 3px solid var(--line); }
+.icard.sel1 { border-color: var(--blue); }
+.icard.now { border-color: #44ff44; }
+.icard .cb { position: absolute; top: 8px; left: 8px; width: 20px; height: 20px; line-height: 18px; }
+.icard .nm { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; background: linear-gradient(transparent, rgba(0,0,0,0.8)); }
+.icard .nm b { background: #44ff44; color: black; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; }
+.a1 { background: linear-gradient(135deg, #7a5c9e, #2b3a67); } .a2 { background: linear-gradient(135deg, #c98f4e, #5b2e1f); }
+.a3 { background: linear-gradient(135deg, #4f8a6b, #1d3b2f); } .a4 { background: linear-gradient(135deg, #9db4c0, #3b5266); }
+.a5 { background: linear-gradient(135deg, #d9a5a0, #6b3a4b); } .a6 { background: linear-gradient(135deg, #c2b280, #4a4a2a); }
+.abar { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; background: var(--bar); border-top: 1px solid var(--line); gap: 1rem; flex-wrap: wrap; }
+.abar .acts { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.crop { display: flex; gap: 1rem; align-items: center; font-size: 0.9rem; color: #aaa; }
+.crop > span { display: flex; align-items: center; gap: 0.5rem; }
+.muted { color: #888; font-size: 0.9rem; }
+/* Dialogs */
+.over { position: absolute; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; }
+.stage { display: flex; justify-content: center; background: #07070d; padding: 24px; border-radius: 6px; }
+.dlg { background: var(--bar); color: #e0e0e0; border-radius: 12px; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+.dlg .dh { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); font-size: 1.1rem; font-weight: 700; }
+.dlg .x { color: #888; font-size: 1.5rem; line-height: 1; font-weight: 400; }
+.dlg .db { padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.dlg .df { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 1rem 1.25rem; border-top: 1px solid var(--line); }
+.sheet { position: absolute; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: flex-end; }
+.sheet > div { width: 100%; background: var(--bar); border-radius: 16px 16px 0 0; padding: 0 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.handle { width: 40px; height: 4px; background: var(--field); border-radius: 2px; margin: 0.75rem auto; }
+.citem { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: #1e1e32; border-radius: 8px; border-left: 3px solid transparent; color: white; font-size: 0.9rem; }
+.citem.on { background: #262640; border-left-color: var(--gold); }
+.citem small { display: block; color: #888; font-size: 0.75rem; }
+.citem .nm1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.citem > div:nth-child(2) { flex: 1; min-width: 0; }
+.th { width: 40px; height: 40px; border-radius: 4px; flex: none; display: flex; align-items: center; justify-content: center; }
+.th.none { background: var(--line); opacity: 0.7; }
+.seclab { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; color: #666; }
+/* ===== End of the shared CSS ===== */
+</style>
+</head>
+<body>
+<header class="page">
+<h1>Collections (current state)</h1>
+<p>Named groups of local and Met images that go to the TV together.</p>
+<p>The data is invented, and the pictures are plain gradients. The source is <code>mockups/collections.html</code>.</p>
+<p>An orange dashed box with the tag "Proposal (task NN)" marks a change that is not built yet. This page has no open proposal.</p>
+<div class="pagenav"><a href="index.html">All mockups</a> <a href="local.html">Local</a> <a href="met.html">Met</a> <span class="here">Collections</span> <a href="tv.html">TV</a></div>
+</header>
+
+<div class="frames">
+
+<section class="frame" data-board="collections-split-view">
+<h2>1. A collection with a selection</h2>
+<div class="window pc"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i class="on"></i></span></div>
+<div class="split"><div class="side"><div class="tabs coll"><span>Local Images</span><span>Metropolitan Museum of Art</span><span class="on">Collections</span></div><div style="grid-row:2 / -1;display:flex;min-height:0;overflow:hidden;flex:1"><div style="width:200px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column"><div style="padding:1rem;border-bottom:1px solid var(--line)"><span class="seclab">COLLECTIONS</span></div><span class="btn gold" style="margin:0.75rem;padding:0.6rem 1rem;font-size:0.9rem">+ New</span><div style="padding:0.5rem;display:flex;flex-direction:column;gap:0.5rem"><div class="citem on"><span class="th a5"></span><div><span class="nm1">Living room spring</span><small>4 items</small></div></div><div class="citem"><span class="th none">&#128193;</span><div><span class="nm1">Winter</span><small>1 item</small></div></div></div></div><div style="flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden"><div style="display:flex;justify-content:space-between;padding:1rem 1.5rem;background:var(--panel);border-bottom:1px solid var(--line)"><div><div style="font-size:1.5rem;font-weight:600">Living room spring</div><span style="font-size:0.85rem;color:#888">4 items &middot; Created Dec 1</span></div><span style="opacity:0.6;display:flex;gap:1.2rem;padding-top:0.4rem"><span>&#9999;&#65039;</span><span>&#128465;&#65039;</span></span></div><div style="padding:0.5rem 1rem;background:#3a2a2e;color:#ff9999;font-size:0.85rem;text-align:center">1 image(s) unavailable</div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (2/4)</span><span class="btn line sm">Deselect All</span></div>
+<div class="grid">
+  <div><div class="icard a6 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>Unknown</span></div></div><div class="icard a2 sel1" style="aspect-ratio:4/5"><span class="cb on">&#10003;</span><div class="nm"><span>Woman in a Garden</span></div></div></div>
+  <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a4" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>Unknown</span></div></div></div>
+</div></div><div class="abar" style="flex-wrap:nowrap;padding:1rem 1.5rem"><div style="display:flex;flex-direction:column;gap:0.5rem;padding:0.75rem;background:#1e1e32;border-radius:8px;min-width:200px;font-size:0.85rem;color:white"><span>2 images selected</span><span style="display:flex;gap:0.25rem"><span class="th a6" style="width:36px;height:36px"></span><span class="th a2" style="width:36px;height:36px"></span></span></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.75rem;flex:1"><span class="btn" style="background:transparent;border:1px solid #4a3a3e;color:#ff9999">Remove from Collection</span><div style="display:flex;align-items:center;gap:1rem"><div class="crop"><span>Crop: <span class="inp num">0</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev">Preview</span></div><span style="display:flex;gap:0.5rem"><span class="btn">Upload to TV</span><span class="btn pri">Upload &amp; Display</span></span></div></div></div></div></div></div>
+<div class="vline"></div>
+<div class="side"><div class="tabs"><span>&nbsp;</span></div>
+<div class="phead"><span class="ctl"><span class="h">TV Artwork</span><span class="slide"><span class="lab"><span class="cb"></span> Slideshow</span></span></span><span class="btn line">Refresh</span></div>
+<div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/6)</span></div>
+<div class="grid">
+  <div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0020</span></div></div><div class="icard a6" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0023</span></div></div></div>
+  <div><div class="icard a4 now" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0021</span><b>NOW</b></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0024</span></div></div></div>
+  <div><div class="icard a5" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0022</span></div></div><div class="icard a2" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0025</span></div></div></div>
+</div></div>
+<div class="abar"><span class="muted">0 selected</span><div class="acts"><span class="btn off">Display</span><span class="btn dan off">Delete (0)</span></div></div></div></div></div>
+<ul class="ann">
+  <li>The sidebar lists the collections (<code>GET /api/collections</code>). The app opens the first one.</li>
+  <li>The tabs start to the right of the sidebar, so the names have less space.</li>
+  <li>The red bar shows if an image of the collection no longer exists. It gives the count.</li>
+  <li>The pencil opens the rename dialog, and the bin deletes the collection. Both are pale until the pointer is on the header.</li>
+  <li>The selection preview shows up to 5 thumbnails, then "+n".</li>
+  <li>"Remove from Collection" removes the selected images from the collection at once. The image files stay.</li>
+  <li>At 1400 px the action bar is wider than the panel: "Preview", "Upload to TV" and "Upload &amp; Display" are cut off (see "Open points").</li>
+</ul>
+</section>
+
+<section class="frame" data-board="collections-action-bar">
+<h2>2. The full action bar</h2>
+<div class="window" style="width:900px"><div class="abar" style="flex-wrap:nowrap;padding:1rem 1.5rem"><div style="display:flex;flex-direction:column;gap:0.5rem;padding:0.75rem;background:#1e1e32;border-radius:8px;min-width:200px;font-size:0.85rem;color:white"><span>2 images selected</span><span style="display:flex;gap:0.25rem"><span class="th a6" style="width:36px;height:36px"></span><span class="th a2" style="width:36px;height:36px"></span></span></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.75rem;flex:1"><span class="btn" style="background:transparent;border:1px solid #4a3a3e;color:#ff9999">Remove from Collection</span><div style="display:flex;align-items:center;gap:1rem"><div class="crop"><span>Crop: <span class="inp num">0</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev">Preview</span></div><span style="display:flex;gap:0.5rem"><span class="btn">Upload to TV</span><span class="btn pri">Upload &amp; Display</span></span></div></div></div></div>
+<ul class="ann">
+  <li>All the controls show only if the window is wide enough.</li>
+  <li>"Upload to TV" and "Upload &amp; Display" send the local images with <code>POST /api/tv/upload</code> and the Met images with <code>POST /api/met/upload</code>.</li>
+  <li>With both types, the TV shows the last Met image.</li>
+</ul>
+</section>
+
+<section class="frame half" data-board="collections-none">
+<h2>3. No collections</h2>
+<div class="window panel" style="height:560px"><div class="col"><div class="tabs coll"><span>Local Images</span><span>Metropolitan Museum of Art</span><span class="on">Collections</span></div><div style="grid-row:2 / -1;display:flex;min-height:0;overflow:hidden;flex:1"><div style="width:200px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column"><div style="padding:1rem;border-bottom:1px solid var(--line)"><span class="seclab">COLLECTIONS</span></div><span class="btn gold" style="margin:0.75rem;padding:0.6rem 1rem;font-size:0.9rem">+ New</span><div style="padding:0.5rem;display:flex;flex-direction:column;gap:0.5rem"></div></div><div style="flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden"><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem"><div style="font-size:2rem;margin-bottom:1.5rem;color:var(--gold)">&#128444;&#65039; &rarr; &#128193; &rarr; &#128250;</div><div style="font-size:1.4rem;font-weight:700;color:white;margin-bottom:0.5rem">Curate your favorite artwork</div><div style="color:#888;max-width:300px;line-height:1.5;margin-bottom:1.5rem">Collect images from Local or Met Museum, then upload them to your TV in one go.</div><span class="btn gold">+ Create First Collection</span></div></div></div></div></div>
+<ul class="ann">
+  <li>"+ Create First Collection" and "+ New" open the same dialog (frame 5).</li>
+</ul>
+</section>
+
+<section class="frame half" data-board="collections-empty">
+<h2>4. An empty collection</h2>
+<div class="window panel" style="height:560px"><div class="col"><div class="tabs coll"><span>Local Images</span><span>Metropolitan Museum of Art</span><span class="on">Collections</span></div><div style="grid-row:2 / -1;display:flex;min-height:0;overflow:hidden;flex:1"><div style="width:200px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column"><div style="padding:1rem;border-bottom:1px solid var(--line)"><span class="seclab">COLLECTIONS</span></div><span class="btn gold" style="margin:0.75rem;padding:0.6rem 1rem;font-size:0.9rem">+ New</span><div style="padding:0.5rem;display:flex;flex-direction:column;gap:0.5rem"><div class="citem"><span class="th a5"></span><div><span class="nm1">Living room spring</span><small>4 items</small></div></div><div class="citem on"><span class="th none">&#128193;</span><div><span class="nm1">Winter</span><small>0 items</small></div></div></div></div><div style="flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden"><div style="display:flex;justify-content:space-between;padding:1rem 1.5rem;background:var(--panel);border-bottom:1px solid var(--line)"><div><div style="font-size:1.5rem;font-weight:600">Winter</div><span style="font-size:0.85rem;color:#888">0 items &middot; Created Dec 20</span></div><span style="opacity:0.6;display:flex;gap:1.2rem;padding-top:0.4rem"><span>&#9999;&#65039;</span><span>&#128465;&#65039;</span></span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem"><div style="font-size:2rem;margin-bottom:1.5rem;color:var(--gold)"><span style="font-size:4rem;opacity:0.5">&#128194;</span></div><div style="font-size:1.4rem;font-weight:700;color:white;margin-bottom:0.5rem">This collection is empty</div><div style="color:#888;max-width:300px;line-height:1.5;margin-bottom:1.5rem">Go to Local or Met Museum tab and click '+ Collection' to add artwork here.</div><span class="btn">Go to Local Images</span></div></div></div></div></div>
+<ul class="ann">
+  <li>"Go to Local Images" opens the Local tab with a page reload.</li>
+</ul>
+</section>
+
+<section class="frame" data-board="collections-dialogs">
+<h2>5. New, rename and delete</h2>
+<div class="row"><div><p class="cap">"+ New"</p><div class="stage"><div class="dlg" style="width:400px;border-radius:8px;padding:1.5rem;gap:1rem"><b style="font-size:1.17rem">New Collection</b><span class="inp ph" style="padding:0.75rem">Collection name</span><div style="display:flex;justify-content:flex-end;gap:0.5rem"><span class="btn">Cancel</span><span class="btn pri off">Create</span></div></div></div></div>
+<div><p class="cap">Pencil</p><div class="stage"><div class="dlg" style="width:400px;border-radius:8px;padding:1.5rem;gap:1rem"><b style="font-size:1.17rem">Rename Collection</b><span class="inp" style="padding:0.75rem">Living room spring</span><div style="display:flex;justify-content:flex-end;gap:0.5rem"><span class="btn">Cancel</span><span class="btn pri">Rename</span></div></div></div></div>
+<div><p class="cap">Bin: the confirm box of the browser</p><div class="stage"><div style="width:380px;background:#fff;color:#222;border-radius:8px;padding:1.25rem;font-size:0.9rem">Delete "Living room spring"? This cannot be undone.<div style="display:flex;justify-content:flex-end;gap:0.5rem;margin-top:1rem"><span class="btn pri">OK</span><span class="btn">Cancel</span></div></div></div></div></div>
+<ul class="ann">
+  <li>Enter does the same as the blue button. An empty name disables it.</li>
+  <li>After a delete, the app opens the first collection that is left.</li>
+</ul>
+</section>
+
+<section class="frame" data-board="collections-phone">
+<h2>6. The phone layout</h2>
+<div class="row"><div><p class="cap">A collection</p><div class="window phone"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="tabs top"><span class="on">Images</span><span>TV</span></div><div class="col"><div class="tabs coll"><span>Local Images</span><span>Metropolitan Museum of Art</span><span class="on">Collections</span></div><div style="display:flex;justify-content:space-between;padding:0.75rem 1rem;background:var(--bar);border-bottom:1px solid var(--line);font-size:13.33px;color:white"><span>Living room spring</span><span style="color:var(--gold)">&#9650;</span></div><div style="padding:0.5rem 1rem;background:#3a2a2e;color:#ff9999;font-size:0.85rem;text-align:center">1 image(s) unavailable</div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (1/4)</span><span class="btn line sm">Deselect All</span></div><div class="grid">
+  <div><div class="icard a6 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>Unknown</span></div></div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div></div>
+</div></div><div class="abar" style="flex-wrap:nowrap;gap:0.75rem"><span class="muted" style="flex:1">1 selected</span><span style="background:var(--line);padding:0.5rem;border-radius:6px">&#9881;&#65039;</span><span class="btn gold" style="padding:0.6rem 1rem">Upload &amp; Display</span></div></div></div></div>
+<div><p class="cap">The collection list</p><div class="window phone"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="tabs top"><span class="on">Images</span><span>TV</span></div><div class="col"><div class="tabs coll"><span>Local Images</span><span>Metropolitan Museum of Art</span><span class="on">Collections</span></div><div style="display:flex;justify-content:space-between;padding:0.75rem 1rem;background:var(--bar);border-bottom:1px solid var(--line);font-size:13.33px;color:white"><span>Living room spring</span><span style="color:var(--gold)">&#9650;</span></div><div style="padding:0.5rem 1rem;background:#3a2a2e;color:#ff9999;font-size:0.85rem;text-align:center">1 image(s) unavailable</div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (1/4)</span><span class="btn line sm">Deselect All</span></div><div class="grid">
+  <div><div class="icard a6 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>Unknown</span></div></div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div></div>
+</div></div><div class="abar" style="flex-wrap:nowrap;gap:0.75rem"><span class="muted" style="flex:1">1 selected</span><span style="background:var(--line);padding:0.5rem;border-radius:6px">&#9881;&#65039;</span><span class="btn gold" style="padding:0.6rem 1rem">Upload &amp; Display</span></div></div><div class="sheet"><div><div class="handle"></div><b style="color:#666;letter-spacing:0.05em">YOUR COLLECTIONS</b><div class="citem on"><span class="th a5"></span><div><span class="nm1">Living room spring</span><small>4 items</small></div></div><div class="citem"><span class="th none">&#128193;</span><div><span class="nm1">Winter</span><small>1 items</small></div></div><span class="btn gold" style="padding:0.75rem">+ Create New Collection</span></div></div></div></div>
+<div><p class="cap">Long press on a row: the menu</p><div class="window phone"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="tabs top"><span class="on">Images</span><span>TV</span></div><div class="col"><div class="tabs coll"><span>Local Images</span><span>Metropolitan Museum of Art</span><span class="on">Collections</span></div><div style="display:flex;justify-content:space-between;padding:0.75rem 1rem;background:var(--bar);border-bottom:1px solid var(--line);font-size:13.33px;color:white"><span>Living room spring</span><span style="color:var(--gold)">&#9650;</span></div><div style="padding:0.5rem 1rem;background:#3a2a2e;color:#ff9999;font-size:0.85rem;text-align:center">1 image(s) unavailable</div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (1/4)</span><span class="btn line sm">Deselect All</span></div><div class="grid">
+  <div><div class="icard a6 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>Unknown</span></div></div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div></div>
+</div></div><div class="abar" style="flex-wrap:nowrap;gap:0.75rem"><span class="muted" style="flex:1">1 selected</span><span style="background:var(--line);padding:0.5rem;border-radius:6px">&#9881;&#65039;</span><span class="btn gold" style="padding:0.6rem 1rem">Upload &amp; Display</span></div></div><div class="sheet"><div><div class="handle"></div><b style="color:#666;letter-spacing:0.05em">YOUR COLLECTIONS</b><div class="citem on"><span class="th a5"></span><div><span class="nm1">Living room spring</span><small>4 items</small></div></div><div class="citem"><span class="th none">&#128193;</span><div><span class="nm1">Winter</span><small>1 items</small></div></div><span class="btn gold" style="padding:0.75rem">+ Create New Collection</span></div></div><div style="position:absolute;right:30px;bottom:150px;background:var(--line);border-radius:8px;padding:0.5rem 0;box-shadow:0 4px 20px rgba(0,0,0,0.4);font-size:13.33px"><div style="padding:0.75rem 1.25rem;color:white">Rename</div><div style="padding:0.75rem 1.25rem;color:#ff6b6b">Delete</div></div></div></div></div>
+<ul class="ann">
+  <li>At 768 px or less, a bar with the name replaces the sidebar. A tap on it opens the list from the bottom.</li>
+  <li>A context menu event on a row (a long press on most phones) opens "Rename" and "Delete".</li>
+  <li>The tabs keep the 200 px space of the sidebar, so "Collections" is off the screen (see "Open points").</li>
+</ul>
+</section>
+
+<section class="frame half" data-board="collections-phone-settings">
+<h2>7. The phone settings</h2>
+<div class="window phone"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="tabs top"><span class="on">Images</span><span>TV</span></div><div class="col"><div class="tabs coll"><span>Local Images</span><span>Metropolitan Museum of Art</span><span class="on">Collections</span></div><div style="display:flex;justify-content:space-between;padding:0.75rem 1rem;background:var(--bar);border-bottom:1px solid var(--line);font-size:13.33px;color:white"><span>Living room spring</span><span style="color:var(--gold)">&#9650;</span></div><div style="padding:0.5rem 1rem;background:#3a2a2e;color:#ff9999;font-size:0.85rem;text-align:center">1 image(s) unavailable</div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (1/4)</span><span class="btn line sm">Deselect All</span></div><div class="grid">
+  <div><div class="icard a6 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>Unknown</span></div></div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div></div>
+</div></div><div class="abar" style="flex-wrap:nowrap;gap:0.75rem"><span class="muted" style="flex:1">1 selected</span><span style="background:var(--line);padding:0.5rem;border-radius:6px">&#9881;&#65039;</span><span class="btn gold" style="padding:0.6rem 1rem">Upload &amp; Display</span></div></div><div class="sheet"><div><div class="handle"></div><div class="crop"><span>Crop: <span class="inp num">0</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev">Preview</span></div><span class="btn" style="background:#4a2a2e;color:#ff9999;text-align:center;padding:0.75rem;margin-top:0.75rem">Remove from Collection</span><span class="btn" style="text-align:center;padding:0.75rem">Upload to TV</span></div></div></div>
+<ul class="ann">
+  <li>The gear opens it. The footer has only "Upload &amp; Display". The other actions are here.</li>
+  <li>"Remove from Collection" and "Upload to TV" also close it.</li>
+</ul>
+</section>
+
+<section class="open-points">
+<h2>Open points (from the code, not fixed)</h2>
+<ul class="ann">
+  <li>On a PC, the action bar does not wrap and the panel cuts it. At 1400 px the two upload buttons are not visible, so nobody can click them (<code>src/frontend/src/views/CollectionsPanel.vue:580-583</code>).</li>
+  <li>On a phone, the 200 px tab padding has no media query, so the active tab is off the screen (<code>src/frontend/src/components/SourcePanel.vue:121-123</code>).</li>
+  <li>A local image shows the name "Unknown". The grid gets <code>is-local="false"</code>, and the card then looks only for a title or a content id (<code>src/frontend/src/components/ImageCard.vue:129-138</code>).</li>
+  <li>"Preview" does nothing. The panel does not listen to the <code>preview</code> event (<code>src/frontend/src/views/CollectionsPanel.vue:76-80</code>).</li>
+  <li>After "Create", the new collection can show the images of the collection that was open before. The app sets the id but does not load the items (<code>src/frontend/src/views/CollectionsPanel.vue:389-390</code>).</li>
+</ul>
+</section>
+
+</div>
+</body>
+</html>

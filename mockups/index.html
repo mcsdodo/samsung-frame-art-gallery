@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame Art Gallery: UI mockups</title>
+<style>
+body { margin: 0; background: #e9edf0; color: #22303c; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.45; }
+main { max-width: 980px; margin: 0 auto; padding: 24px; }
+p, span { color: #5d6b75; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.card { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 8px; background: #fff; border: 1px solid #c9d2d8; text-decoration: none; }
+.card b { color: #2f6fb3; }
+</style>
+</head>
+<body>
+<main>
+<h1>Frame Art Gallery: UI mockups</h1>
+<p>Each panel of the app as frames, one frame for each state, with notes under each frame. The data is invented.</p>
+<p>A change that the user will see is drawn here first, marked "Proposal (task NN)", before the code. The workflow is in <code>mockups/README.md</code>.</p>
+<div class="grid">
+<a class="card" href="local.html"><b>Local Images</b><span>The split view, the image grid, the preview and re-framing dialogs, and the collection picker.</span></a>
+<a class="card" href="met.html"><b>Metropolitan Museum of Art</b><span>Browse, search, filters, and the low resolution warning.</span></a>
+<a class="card" href="collections.html"><b>Collections</b><span>The sidebar, the collection view, the dialogs, and the phone sheets.</span></a>
+<a class="card" href="tv.html"><b>TV</b><span>The artwork on the TV, the slideshow, and the TV connection.</span></a>
+</div>
+</main>
+</body>
+</html>

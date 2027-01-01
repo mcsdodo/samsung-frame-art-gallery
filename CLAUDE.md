@@ -12,6 +12,22 @@ Web application for managing artwork on Samsung Frame TVs. Features local image 
 
 Tasks, plans, and design documents are ALL stored in the `_tasks/` folder. Do NOT create `docs/`, `plans/`, or similar directories. **In plan mode, save the plan file to `_tasks/` instead of `.claude/plans/`.**
 
+## UI Changes: Mockup First
+
+**If the user will see the change, draw it in the mockup file of the panel and get approval before the plan and the code.** Use the `mockup` skill ([SKILL.md](.claude/skills/mockup-skill/SKILL.md)).
+
+1. Brainstorm the change.
+2. Draw it in [mockups/](mockups/README.md), marked "Proposal (task NN)". Publish the canvas. Get the approval of the user.
+3. Add a `## Design` section to the task file in `_tasks/` that links the approved frames. Then write the plan.
+4. Write the code.
+5. After the merge, remove the proposal mark, and make the frames match the code.
+
+Before you say that a UI task is done:
+- Run `bash scripts/mockup-drift.sh`. It lists the commits that changed a screen after its mockup file. If a listed commit changed what the user sees, update the mockup. If not, say so.
+- Run `grep -n "Proposal (task NN)" mockups/*.html` with the task number. After the merge it must find nothing.
+
+The HTML files are the source. The private claude.ai canvas is generated from them by `scripts/mockups-to-canvas.mjs`: never edit it directly. Its link is only in the gitignored `.claude/settings.local.json` (env `FRAME_GALLERY_MOCKUPS_ARTIFACT`), because this repo is public. Never rename the `data-board` of a frame.
+
 ## Project Structure
 
 ```
@@ -41,6 +57,8 @@ Tasks, plans, and design documents are ALL stored in the `_tasks/` folder. Do NO
 │   └── Dockerfile              # Multi-stage build
 ├── docker-compose.yml
 ├── requirements.txt
+├── mockups/                    # UI mockups: one HTML file per panel, and the registry
+├── scripts/                    # Mockup canvas generator and drift check
 └── _tasks/                     # Design docs, plans, implementation notes
 ```
 
