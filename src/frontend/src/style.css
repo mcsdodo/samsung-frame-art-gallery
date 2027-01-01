@@ -1,3 +1,31 @@
+/* The names that the upload queue uses, with the colours of the app */
+:root {
+  --bg: #0f0f1a;
+  --surface: #12121f;
+  --surface-2: #1a1a2e;
+  --surface-3: #2a2a4e;
+  --surface-hover: #3a3a5e;
+  --border: #2a2a4e;
+  --border-strong: #3a3a5e;
+  --text: #e0e0e0;
+  --text-muted: #aaa;
+  --text-faint: #888;
+  --accent: #4a90d9;
+  --accent-soft: rgba(74, 144, 217, 0.2);
+  --accent-text: #9cc4ee;
+  --success: #44ff44;
+  --success-soft: #2d5a3d;
+  --warning: #fbbf24;
+  --danger: #d94a4a;
+  --danger-soft: #5a2d2d;
+  --danger-text: #ffb3b3;
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --actionbar-h: 64px;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -15,4 +43,35 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+}
+
+.btn,
+.icon-btn {
+  border: none;
+  border-radius: 4px;
+  background: #3a3a5e;
+  color: white;
+  cursor: pointer;
+}
+
+.btn {
+  padding: 0.5rem 1rem;
+}
+
+.btn-sm {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8rem;
+}
+
+.btn-ghost,
+.icon-btn {
+  background: transparent;
+  color: #aaa;
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
 }
