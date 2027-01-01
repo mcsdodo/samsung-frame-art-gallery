@@ -6,12 +6,14 @@ from io import BytesIO
 from pathlib import Path
 from PIL import Image, ImageOps
 
+from src.services.data_store import write_file
 from src.services.image_processor import to_rgb
 from src.services.local_images import list_images
 
 logger = logging.getLogger(__name__)
 
 THUMBNAIL_SIZE = (200, 200)
+PREVIEW_SIZE = 1200  # the browser asks for it in the previews
 CACHE_DIR = Path(os.environ.get("THUMBNAILS_DIR", "/thumbnails"))
 MAX_WORKERS = 4
 CACHE_VERSION = "v2"  # v2: EXIF orientation. Change it when the cached content changes
@@ -77,9 +79,9 @@ def generate_thumbnail(image_path: Path, size: int = 200) -> bytes:
     if cache_path.exists():
         return cache_path.read_bytes()
 
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
-
     with Image.open(image_path) as img:
+        # JPEG only: decode a smaller picture, which is much faster. It stays larger than the thumbnail
+        img.draft(None, (size * 2, size * 2))
         img = to_rgb(ImageOps.exif_transpose(img))
         img.thumbnail((size, size), Image.Resampling.LANCZOS)
 
@@ -87,7 +89,7 @@ def generate_thumbnail(image_path: Path, size: int = 200) -> bytes:
         img.save(buffer, format="JPEG", quality=85)
         thumbnail_data = buffer.getvalue()
 
-    cache_path.write_bytes(thumbnail_data)
+    write_file(cache_path, thumbnail_data)  # another request can read it at the same time
     return thumbnail_data
 
 
@@ -124,7 +126,7 @@ def cleanup_orphaned_thumbnails() -> int:
     if not CACHE_DIR.exists():
         return 0
 
-    valid_thumb_keys = get_valid_cache_keys()
+    valid_thumb_keys = get_valid_cache_keys() | get_valid_cache_keys(PREVIEW_SIZE)
     valid_dims_keys = get_valid_dims_keys()
     removed = 0
 

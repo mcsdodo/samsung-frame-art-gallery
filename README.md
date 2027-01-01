@@ -14,9 +14,10 @@ A self-hosted web application for managing artwork on Samsung Frame TVs. Browse 
 
 ### TV Integration
 - **Auto TV Discovery** - Automatically finds Samsung Frame TVs on your network, also from a Docker bridge network
-- **Batch Upload** - Upload multiple images to your TV at once
+- **Upload Queue** - Send many images and continue to browse. The queue shows the progress, and it has a "Retry" for each image that failed
 - **Art Management** - View, display, and delete artwork on your TV
 - **Names and Marks** - The TV list shows the name of each picture that the app sent, and the source pictures show "On TV"
+- **Sort and Hide** - Sort the local images and the TV artwork, and hide the local images that are already on the TV
 - **Live Preview** - See exactly how your images will look before uploading
 
 ### Image Processing
@@ -164,7 +165,19 @@ services:
 4. Click "Preview" to see how images will look on the TV
 5. Click "Upload" or "Upload & Display"
 
+"Hide on TV" hides the images that are already on the TV. The list next to it sorts by the newest file, the oldest file, or the name. The browser remembers both.
+
 On a phone, tap "+ From phone" to add JPEG or PNG photos (at most 50 MB for each photo). They go to the folder "From phone". The crop, matte and "Re-framing" controls are in the preview.
+
+### Upload Queue
+
+All uploads go into one queue, one image at a time. The progress shows at the bottom of the TV panel, or above the navigation on a phone.
+
+- If the server is sure that the picture is not on the TV, the app tries again by itself, up to two times.
+- If the TV did not confirm an image, the app does not try again by itself. The image can be on the TV. Refresh the TV list before you click "Retry".
+- "Cancel queued" removes the images that wait. The image in progress continues.
+- "Upload & Display" shows the last image that arrived.
+- The queue is in the page. Keep the page open until the uploads are complete. The browser asks before it closes the page, but some browsers, for example on an iPhone, do not ask.
 
 ### Met Museum Tab
 
@@ -176,8 +189,20 @@ On a phone, tap "+ From phone" to add JPEG or PNG photos (at most 50 MB for each
 ### TV Panel
 
 1. View all artwork currently stored on your TV
-2. Click any artwork to display it
+2. Select one picture and click "Display" to show it
 3. Delete artwork you no longer want
+4. Sort the artwork by "Newest first" or "Oldest first"
+
+### Names for Older Pictures
+
+The app has no name and no "On TV" mark for pictures that an older version sent. A script compares the thumbnails of these pictures with your local images:
+
+```bash
+docker-compose exec app python -m src.backfill_uploads          # only shows the matches
+docker-compose exec app python -m src.backfill_uploads --apply  # stores them
+```
+
+Do not upload pictures while it runs with `--apply`.
 
 ### Install on a Phone
 
@@ -222,6 +247,7 @@ cd src/frontend && npm test              # needs Node 21 or newer
 samsung-frame-art-gallery/
 ├── src/
 │   ├── main.py                 # FastAPI application entry point
+│   ├── backfill_uploads.py     # Finds the source of older pictures on the TV
 │   ├── api/
 │   │   ├── images.py           # Local image endpoints
 │   │   ├── tv.py               # TV control & upload endpoints
@@ -243,6 +269,7 @@ samsung-frame-art-gallery/
 │       ├── public/             # Web app manifest and icons
 │       ├── src/
 │       │   ├── composables/    # Back button, screen size, selection, installation
+│       │   ├── stores/         # Upload queue
 │       │   ├── utils/          # Pure logic with unit tests
 │       │   ├── views/
 │       │   │   ├── LocalPanel.vue
@@ -260,9 +287,9 @@ samsung-frame-art-gallery/
 
 ### Tech Stack
 
-- **Backend:** FastAPI, Python 3.11+, Pillow, httpx
+- **Backend:** FastAPI, Python 3.11+, Pillow
 - **Frontend:** Vue 3.4, Vite 5
-- **TV Communication:** [samsung-tv-ws-api](https://github.com/NickWaterton/samsung-tv-ws-api)
+- **TV Communication:** [samsungframetv](https://pypi.org/project/samsungframetv/), the PyPI package of [samsung-tv-ws-api](https://github.com/NickWaterton/samsung-tv-ws-api)
 - **External APIs:** [Met Museum Collection API](https://metmuseum.github.io/)
 - **Infrastructure:** Docker, Docker Compose
 
@@ -343,6 +370,7 @@ Tested with Samsung Frame TVs. Should work with any Samsung TV that supports Art
 
 ### Upload fails
 
+- Open the upload progress. Each image that failed shows its reason
 - Verify the TV is in Art Mode (not regular TV mode)
 - Check that image format is supported (JPEG, PNG)
 - Ensure sufficient storage space on TV
@@ -376,6 +404,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## Acknowledgments
 
+- [ryankaz](https://github.com/ryankaz) - the move to the new Met Museum search, with its tests ([#4](https://github.com/mcsdodo/samsung-frame-art-gallery/pull/4))
+- [siddharthjaswal](https://github.com/siddharthjaswal) - the upload queue, the sort order, "Hide on TV", the script for older pictures, and the TV library from PyPI ([#5](https://github.com/mcsdodo/samsung-frame-art-gallery/pull/5))
 - [samsung-tv-ws-api](https://github.com/NickWaterton/samsung-tv-ws-api) - Samsung TV WebSocket API library
 - [The Metropolitan Museum of Art Collection API](https://metmuseum.github.io/) - Public domain artwork access
 - Samsung for creating the Frame TV with Art Mode

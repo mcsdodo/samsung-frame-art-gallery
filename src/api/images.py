@@ -23,10 +23,12 @@ def get_safe_path(relative_path: str) -> Path:
 
 def image_item(relative_path: str, path: Path, on_tv: set[str]) -> dict:
     width, height = get_image_dimensions(path)
+    stat = path.stat()
     return {
         "path": relative_path,
         "name": path.name,
-        "size": path.stat().st_size,
+        "size": stat.st_size,
+        "mtime": stat.st_mtime,
         "width": width,
         "height": height,
         "on_tv": relative_path in on_tv
@@ -45,7 +47,12 @@ def list_images(folder: str = Query(None)):
         found = local_images.list_images(folder)
 
     on_tv = keys_on_tv("local")
-    images = [image_item(name, path, on_tv) for name, path in found]
+    images = []
+    for name, path in found:
+        try:
+            images.append(image_item(name, path, on_tv))
+        except OSError:
+            pass  # another computer removed the file after the search
     images.sort(key=lambda x: x["name"].lower())
     return {"images": images, "folder": folder, "count": len(images)}
 

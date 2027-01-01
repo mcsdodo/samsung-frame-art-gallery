@@ -136,8 +136,9 @@ async def delete_existing_collection(collection_id: str):
     raise HTTPException(status_code=404, detail="Collection not found")
 
 
+# Without "async" it runs in a thread: a slow network folder must not stop the other requests
 @router.get("/{collection_id}/items")
-async def get_collection_items(collection_id: str):
+def get_collection_items(collection_id: str):
     """Get collection with resolved item details."""
     data = load_collections()
     collection = get_collection_by_id(data, collection_id)
@@ -173,7 +174,7 @@ async def get_collection_items(collection_id: str):
         elif item.type == "met" and item.object_id:
             # Resolve Met object
             try:
-                obj = await asyncio.to_thread(met_client.get_object, item.object_id)
+                obj = met_client.get_object(item.object_id)
             except MetRateLimitError:
                 obj = None
             if obj and (obj.get("primaryImage") or obj.get("primaryImageSmall")):

@@ -13,20 +13,17 @@
 
     <LocalPanel
       v-show="sourceTab === 'local'"
-      @uploaded="$emit('uploaded')"
       @preview="(img) => $emit('preview', img, true)"
     />
 
     <MetPanel
       v-show="sourceTab === 'met'"
-      @uploaded="$emit('uploaded')"
       @preview="(img) => $emit('preview', img, false)"
     />
 
     <CollectionsPanel
       ref="collectionsPanel"
       v-show="sourceTab === 'collections'"
-      @uploaded="$emit('uploaded')"
       @preview="(img, isLocal) => $emit('preview', img, isLocal)"
     />
   </div>
@@ -40,7 +37,7 @@ import CollectionsPanel from '../views/CollectionsPanel.vue'
 import { place, sourceTab, goTo } from '../composables/useBack.js'
 import { isPhone } from '../composables/useScreen.js'
 
-defineEmits(['uploaded', 'preview'])
+defineEmits(['preview'])
 
 const collectionsPanel = ref(null)
 

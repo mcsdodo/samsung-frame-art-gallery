@@ -434,4 +434,16 @@ onMounted(() => {
   color: #ff6b6b;
   font-size: 0.9rem;
 }
+
+@media (max-width: 767.98px) {
+  .close-btn {
+    width: 44px;
+    height: 44px;
+    margin: -8px -12px -8px 0;
+  }
+
+  .rescan-btn {
+    min-height: 44px;
+  }
+}
 </style>

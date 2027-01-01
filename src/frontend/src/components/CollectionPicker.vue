@@ -476,4 +476,18 @@ onMounted(loadCollections)
 .fade-leave-to {
   opacity: 0;
 }
+
+@media (max-width: 767.98px) {
+  .close-btn {
+    width: 44px;
+    height: 44px;
+    margin: -8px -12px -8px 0;
+  }
+
+  .new-collection input,
+  .new-collection button,
+  .success-actions button {
+    min-height: 44px;
+  }
+}
 </style>

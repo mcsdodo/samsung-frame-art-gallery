@@ -34,6 +34,7 @@ The HTML files are the source. The private claude.ai canvas is generated from th
 /
 ├── src/
 │   ├── main.py                 # FastAPI app entry point, lifespan management
+│   ├── backfill_uploads.py     # Command: finds the source of older pictures on the TV
 │   ├── api/
 │   │   ├── images.py           # /api/images/* endpoints
 │   │   ├── tv.py               # /api/tv/* endpoints
@@ -57,7 +58,8 @@ The HTML files are the source. The private claude.ai canvas is generated from th
 │       ├── src/
 │       │   ├── App.vue         # Root component
 │       │   ├── components/     # Reusable UI components
-│       │   ├── composables/    # Shared state: Back, screen, selection, processing, TV marks, install
+│       │   ├── composables/    # Shared state: Back, screen, selection, processing, TV marks, install, stored choices
+│       │   ├── stores/         # Upload queue
 │       │   ├── utils/          # Pure logic with unit tests (*.test.mjs)
 │       │   └── views/          # Page-level components (LocalPanel, MetPanel, CollectionsPanel, TVPanel)
 │       └── package.json
@@ -73,9 +75,9 @@ The HTML files are the source. The private claude.ai canvas is generated from th
 
 ## Tech Stack
 
-- **Backend:** FastAPI 0.109+, Python 3.11, Pillow, httpx, uvicorn
+- **Backend:** FastAPI 0.109+, Python 3.11, Pillow, uvicorn
 - **Frontend:** Vue 3.4, Vite 5
-- **TV API:** samsung-tv-ws-api (WebSocket-based), module `samsungframetv`, pinned to a commit in `requirements.txt`
+- **TV API:** samsung-tv-ws-api (WebSocket-based), PyPI package and module `samsungframetv`, with a fixed version in `requirements.txt`
 - **External API:** Met Museum Collection API
 - **Container:** Docker with multi-stage build
 
@@ -152,8 +154,8 @@ npm run build
 4. **Thumbnail caching** - MD5 hash-based filenames, supports variable sizes
 5. **Preview caching** - Cache key includes crop/matte/reframe params
 6. **API version detection** - Auto-detects TV v3.x vs v4.x+ for thumbnail fetching
-7. **Data folder** - `/app/data` holds `tv_settings.json`, `tv_token_<ip>` (secret), `tv_uploads.json`, `collections.json` and `From phone/`. Write JSON with `write_json()` in `data_store.py`
-8. **Frontend API calls** - Use `requestJson()` in `src/frontend/src/utils/api.js`: a plain `fetch` does not fail on an HTTP error. The upload endpoints answer 200 with one result per image, so check them with `uploadOutcome()`
+7. **Data folder** - `/app/data` holds `tv_settings.json`, `tv_token_<ip>` (secret), `tv_uploads.json`, `collections.json` and `From phone/`. Write JSON with `write_json()` in `data_store.py`. If `collections.json` is damaged, the app keeps the good collections, and a copy in `collections.damaged.json`
+8. **Frontend API calls** - Use `requestJson()` in `src/frontend/src/utils/api.js`: a plain `fetch` does not fail on an HTTP error. The upload endpoints answer 200 with one result per image: `sendJob()` in `stores/uploadQueue.js` checks it
 9. **Messages** - `App.vue` provides `showToast`, `setTvConnected` and `refreshTvStatus`. Get them with `inject()`
 10. **TV library results** - `upload()` returns the content id as text, or `None` if the TV did not confirm. The slideshow status has the minutes in `value` and the type `slideshow` or `shuffleslideshow`. Read the library source before an upgrade: the module had another name before 4.x
 11. **Met API** - Search uses `/v1.1/search` with `limit` and `offset` (maximum 10,000 together). The museum retired the `/v1/search` address in October 2026. It answers 403 after many object requests, and its objects have no image size
@@ -165,9 +167,14 @@ npm run build
 17. **Preview geometry** - `utils/geometry.js` (phone preview) and `_crop_image`, `_add_matte`, `_reframe_image` in `image_processor.py` must give the same result. Change them together
 18. **Local paths** - Resolve each local path with `local_images.py`. It checks that the path stays in an image folder. "From phone" is a reserved first folder name
 19. **Names and "On TV" marks** - `tv_uploads.py` stores them for each TV IP address. `on_tv` uses the last known list and never calls the TV. After a change on the TV, call `tvChanged()`
-20. **Pairing** - Newer TVs need a token, which the TV gives after "Allow". Start the secure port without a token only in `TVClient.pair()`: each other call would show the question on the TV
+20. **Pairing** - Newer TVs need a token, which the TV gives after "Allow". Start the secure port without a token only in `TVClient.pair()`: each other call would show the question on the TV. `POST /api/tv/settings` pairs and checks a new client first, and makes it the current one with `TVClient.use()` only after that
 21. **TV search in Docker** - Multicast does not leave a bridge network. `discover_tvs(hints)` also asks each address of the /24 networks of the saved TV and of the browser on port 8001
 22. **Installation** - No service worker. Android gives `beforeinstallprompt` only on HTTPS (or localhost). iPhone never gives it, so the sheet shows the steps
+23. **Upload queue** - Each panel gives its images to `uploadQueue.enqueue()` in `src/frontend/src/stores/uploadQueue.js`, with one image for each request. `UploadDock.vue` shows the progress. `App.vue` sets `--dock-space`: a new list that scrolls must add it to its bottom padding, as `ImageGrid.vue` does. The queue tries again by itself only if the result has `retry: true`. The server sets it only if a new try cannot put the picture on the TV twice (`UploadError` in `tv_client.py`). Never set it for an upload that the TV did not confirm
+24. **Display after an upload** - The queue does not send `display` with an upload. After the last image of a batch, it calls `POST /api/tv/artwork/current` for the last image that arrived. So an error of the display never sends a picture again
+25. **Stored choices** - Use `useStored(key, choices)` for a choice that the browser remembers. The first choice is the default. The sort orders are in `utils/sort.js`
+26. **Slow image folder** - Never read the image folder in an `async` handler: one slow file stops all requests, also the health check. Use a handler without `async`, or `asyncio.to_thread()`
+27. **Place in a list** - `ImageGrid.vue` keeps the scroll position if a new list has the same objects in the same order (`isSameList`). Keep the object of each picture when you load a list again, as `TVPanel.vue` does
 
 ## Common Tasks
 

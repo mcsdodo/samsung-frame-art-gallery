@@ -266,4 +266,34 @@ const onDrag = (e) => {
 .settings p {
   font-size: 15px;
 }
+
+/* A turned phone: the picture is at the left, and the controls are at the right */
+@media (max-width: 767.98px) and (max-height: 640px) and (orientation: landscape) {
+  .phone-preview {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 280px;
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+
+  .preview-header {
+    grid-column: 1 / -1;
+  }
+
+  .wall {
+    grid-row: 2 / 4;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+  }
+
+  .tv-frame {
+    width: 100%;
+    /* The height of the screen without the header and the padding of the wall */
+    max-width: calc((100dvh - 89px - env(safe-area-inset-top)) * 16 / 9);
+  }
+
+  .settings {
+    padding: 8px 16px;
+  }
+}
 </style>

@@ -71,4 +71,10 @@ p {
 .cta-btn:hover {
   background: var(--collection-accent-hover);
 }
+
+@media (max-width: 767.98px) {
+  .cta-btn {
+    min-height: 44px;
+  }
+}
 </style>

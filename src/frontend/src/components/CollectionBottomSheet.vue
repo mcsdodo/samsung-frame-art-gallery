@@ -287,6 +287,7 @@ const handleDelete = () => {
 
 .create-btn {
   width: 100%;
+  min-height: 44px;
   padding: 0.75rem;
   background: var(--collection-accent);
   color: #1a1a2e;
@@ -316,6 +317,7 @@ const handleDelete = () => {
 .context-menu button {
   display: block;
   width: 100%;
+  min-height: 44px;
   padding: 0.75rem 1.25rem;
   background: none;
   border: none;

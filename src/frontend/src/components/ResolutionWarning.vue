@@ -124,4 +124,10 @@ const formatResolution = (img) => {
   background: #4a90d9;
   color: white;
 }
+
+@media (max-width: 767.98px) {
+  .actions button {
+    min-height: 44px;
+  }
+}
 </style>

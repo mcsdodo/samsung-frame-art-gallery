@@ -1,11 +1,14 @@
 import logging
+import re
 import threading
 import time
 from typing import Optional
 from pathlib import Path
 from samsungframetv import SamsungTVWS
 from samsungframetv.art import SamsungTVArt
-from samsungframetv.exceptions import ChannelTimeoutError, UnauthorizedError
+from samsungframetv.exceptions import (
+    ArtError, ArtTemporarilyUnavailableError, ArtTimeoutError, ChannelTimeoutError, UnauthorizedError
+)
 from websocket import WebSocketTimeoutException
 
 from src.services import tv_uploads
@@ -30,9 +33,18 @@ class NotPairedError(Exception):
     """The TV accepts only a client that the user allowed on the TV."""
 
 
+class UploadError(RuntimeError):
+    """The TV did not take the picture. retry: a new try cannot put the picture on the TV twice."""
+
+    def __init__(self, message: str, retry: bool = False):
+        super().__init__(message)
+        self.retry = retry
+
+
 class TVClient:
     _instance: Optional["TVClient"] = None
     _current_ip: Optional[str] = None
+    _upload_lock = threading.Lock()  # for all clients: the TV gets one picture at a time
 
     def __init__(self, ip: str):
         self._ip = ip
@@ -53,16 +65,21 @@ class TVClient:
 
         Thread-safe: Acquires instance lock before clearing old TV connection.
         """
-        if cls._instance is not None and cls._current_ip != ip:
-            _LOGGER.info(f"Switching TV from {cls._current_ip} to {ip}")
+        return cls.use(cls(ip))
+
+    @classmethod
+    def use(cls, client: "TVClient") -> "TVClient":
+        """Make this client the current one."""
+        if cls._instance is not None and cls._current_ip != client.ip:
+            _LOGGER.info(f"Switching TV from {cls._current_ip} to {client.ip}")
             with cls._instance._lock:
                 cls._instance._tv = None
                 cls._instance._thumbnail_cache.clear()
 
-        cls._instance = cls(ip)
-        cls._current_ip = ip
-        _LOGGER.info(f"TVClient configured for {ip}")
-        return cls._instance
+        cls._instance = client
+        cls._current_ip = client.ip
+        _LOGGER.info(f"TVClient configured for {client.ip}")
+        return client
 
     @classmethod
     def initialize_from_settings(cls) -> Optional["TVClient"]:
@@ -79,7 +96,8 @@ class TVClient:
 
     @property
     def _token_file(self) -> Path:
-        return SETTINGS_FILE.parent / f"tv_token_{self._ip.replace(':', '_')}"
+        # The address is a part of the file name, so it must not hold a path
+        return SETTINGS_FILE.parent / f"tv_token_{re.sub(r'[^0-9A-Za-z.-]', '_', self._ip)}"
 
     def _has_token(self) -> bool:
         return self._token_file.is_file() and self._token_file.stat().st_size > 0
@@ -105,8 +123,6 @@ class TVClient:
                 return  # an older TV, which needs no token
             except AUTH_ERRORS:
                 _LOGGER.info(f"{self._ip} needs a token")
-        self._tv = None
-        self._api_version = None
         self._token_file.parent.mkdir(parents=True, exist_ok=True)
         art = SamsungTVArt(
             self._ip, port=SECURE_PORT, token_file=str(self._token_file), timeout=TV_TIMEOUT, name=CLIENT_NAME
@@ -118,6 +134,9 @@ class TVClient:
             raise NotPairedError("Press Allow on the TV, then connect again") from e
         if self._has_token():
             self._token_file.chmod(0o600)
+        # After the wait: another request can make a connection without the token in that time
+        self._tv = None
+        self._api_version = None
         self._needs_pairing = False
 
     def get_api_version(self) -> str:
@@ -214,14 +233,35 @@ class TVClient:
         return True
 
     def upload_artwork(self, image_data: bytes, display: bool = False, origin: Optional[tv_uploads.Origin] = None) -> dict:
+        with self._upload_lock:
+            return self._upload(image_data, display, origin)
+
+    def _upload(self, image_data: bytes, display: bool, origin: Optional[tv_uploads.Origin]) -> dict:
         tv = self._get_tv()
-        # Always use no matte - we add our own white matte server-side
-        # The library returns the content id as text, or None if the TV did not confirm in time
-        content_id = tv.art().upload(image_data, matte="none", portrait_matte="none")
+        art = tv.art()
+        try:
+            art.open()
+        except (UnauthorizedError, ChannelTimeoutError):
+            raise  # the TV wants the user to press Allow
+        except Exception as e:
+            raise UploadError(f"The TV did not answer: {e}", retry=True) from e
+
+        content_id = error = None
+        try:
+            # Always use no matte - we add our own white matte server-side
+            # The library returns the content id as text, or None if the TV did not confirm in time
+            content_id = art.upload(image_data, matte="none", portrait_matte="none")
+        except (ArtTimeoutError, ArtTemporarilyUnavailableError) as e:
+            raise UploadError(str(e), retry=True) from e  # before the picture, or the TV refused it
+        except ArtError:
+            raise  # the TV refused the picture
+        except Exception as e:
+            _LOGGER.warning(f"The upload stopped: {e!r}")
+            error = e  # the connection broke, maybe after the last byte
         if not content_id:
-            raise RuntimeError(
+            raise UploadError(
                 "The TV did not confirm the image. It can still appear: refresh the TV list before you send it again"
-            )
+            ) from error
         if origin:
             # Before the display: the picture is on the TV, also if the display fails
             tv_uploads.add(self._ip, content_id, origin)

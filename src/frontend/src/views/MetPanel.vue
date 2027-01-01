@@ -127,7 +127,7 @@
 
     <ResolutionWarning
       v-if="showResolutionWarning"
-      :images="lowResImages"
+      :images="pendingUpload.lowRes"
       @confirm="confirmUpload"
       @cancel="showResolutionWarning = false"
     />
@@ -157,11 +157,11 @@ import { isPhone } from '../composables/useScreen.js'
 import { useSelection } from '../composables/useSelection.js'
 import { useTvMarks } from '../composables/useTvMarks.js'
 import { filtersFor, readUrl, urlParams } from '../utils/metFilters.js'
-import { requestJson, jsonBody, uploadOutcome, itemCount } from '../utils/api.js'
+import { uploadQueue, metJob } from '../stores/uploadQueue.js'
+import { requestJson, jsonBody, itemCount } from '../utils/api.js'
 
-const emit = defineEmits(['uploaded', 'preview'])
+defineEmits(['preview'])
 const showToast = inject('showToast')
-const refreshTvStatus = inject('refreshTvStatus')
 
 const initial = readUrl(window.location.search)
 
@@ -174,7 +174,7 @@ const selectedIds = ref(new Set())
 const loading = ref(false)
 const loadError = ref(null)
 const loadingMore = ref(false)
-const uploading = ref(false)
+const uploading = ref(false) // the app reads the size of the images before the upload
 const currentPage = ref(1)
 const hasMore = ref(false)
 const totalCount = ref(0)
@@ -212,18 +212,11 @@ const selectedPictures = computed(() =>
 )
 
 const showResolutionWarning = ref(false)
-const pendingUpload = ref({ display: false })
+const pendingUpload = ref(null) // { images, jobs, display, lowRes }
 
 // TV resolution threshold
 const TV_WIDTH = 3840
 const TV_HEIGHT = 2160
-
-const lowResImages = computed(() => {
-  return artwork.value.filter(img =>
-    selectedIds.value.has(img.object_id) &&
-    (img.width < TV_WIDTH || img.height < TV_HEIGHT)
-  )
-})
 
 const loadDepartments = async () => {
   try {
@@ -400,12 +393,8 @@ const getImageDimensions = (url) => {
 }
 
 // Fetch real dimensions for images with unknown resolution
-const fetchMissingDimensions = async () => {
-  const selectedArtwork = artwork.value.filter(img =>
-    selectedIds.value.has(img.object_id)
-  )
-
-  for (const img of selectedArtwork) {
+const fetchMissingDimensions = async (images) => {
+  for (const img of images) {
     if (!img.width || !img.height) {
       const dims = await getImageDimensions(img.image_url)
       img.width = dims.width
@@ -415,53 +404,40 @@ const fetchMissingDimensions = async () => {
 }
 
 const upload = async (display) => {
-  if (selectedIds.value.size === 0) return
+  if (uploading.value || selectedIds.value.size === 0) return
 
-  // Fetch real dimensions for images with unknown resolution
-  await fetchMissingDimensions()
+  // The selection and the settings can change before the queue gets the images
+  const byId = new Map(artwork.value.map(img => [img.object_id, img]))
+  const images = Array.from(selectedIds.value).map(id => byId.get(id))
+  const jobs = images.map(img => metJob(img, {
+    crop_percent: cropPercent.value,
+    matte_percent: mattePercent.value
+  }))
 
-  // Check for low resolution images
-  if (lowResImages.value.length > 0) {
-    pendingUpload.value = { display }
-    showResolutionWarning.value = true
-    return
-  }
-
-  await doUpload(display)
-}
-
-const uploadFromPreview = async (display) => {
-  showPreview.value = false
-  await upload(display)
-}
-
-const confirmUpload = async () => {
-  showResolutionWarning.value = false
-  await doUpload(pendingUpload.value.display)
-}
-
-const doUpload = async (display) => {
   uploading.value = true
   try {
-    const data = await requestJson('/api/met/upload', jsonBody('POST', {
-      object_ids: Array.from(selectedIds.value),
-      crop_percent: cropPercent.value,
-      matte_percent: mattePercent.value,
-      display
-    }))
-    const { failed, message, type } = uploadOutcome(data.results)
-    // Failed images stay selected, so that a new try needs one click
-    selectedIds.value = new Set(failed.map(r => r.object_id))
-    showToast(message, type)
-    if (failed.length > 0) refreshTvStatus()
-    emit('uploaded')
-  } catch (e) {
-    console.error('Upload failed:', e)
-    showToast(`Upload failed: ${e.message}`, 'error', { settings: true })
-    refreshTvStatus()
+    await fetchMissingDimensions(images)
   } finally {
     uploading.value = false
   }
+
+  const lowRes = images.filter(img => img.width < TV_WIDTH || img.height < TV_HEIGHT)
+  pendingUpload.value = { images, jobs, display, lowRes }
+  if (lowRes.length > 0) showResolutionWarning.value = true
+  else confirmUpload()
+}
+
+const uploadFromPreview = (display) => {
+  showPreview.value = false
+  upload(display)
+}
+
+const confirmUpload = () => {
+  const { images, jobs, display } = pendingUpload.value
+  showResolutionWarning.value = false
+  uploadQueue.enqueue(jobs, { display })
+  const sent = new Set(images.map(img => img.object_id))
+  selectedIds.value = new Set([...selectedIds.value].filter(id => !sent.has(id)))
 }
 
 const onAddedToCollection = (collection) => {

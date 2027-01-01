@@ -96,14 +96,14 @@
                 <div class="upload-buttons">
                   <button
                     class="secondary"
-                    :disabled="selectedIds.size === 0 || uploading"
+                    :disabled="selectedIds.size === 0"
                     @click="upload(false)"
                   >
                     Upload to TV
                   </button>
                   <button
                     class="primary"
-                    :disabled="selectedIds.size === 0 || uploading"
+                    :disabled="selectedIds.size === 0"
                     @click="upload(true)"
                   >
                     Upload & Display
@@ -117,7 +117,6 @@
         <SelectionActions
           v-if="isPhone && selectedIds.size > 0"
           :count="selectedIds.size"
-          :uploading="uploading"
           @preview="openPreview"
           @upload="upload"
         />
@@ -130,7 +129,6 @@
       v-model:crop="cropPercent"
       v-model:matte="mattePercent"
       :pictures="selectedPictures"
-      :uploading="uploading"
       @close="showPreview = false"
       @upload="uploadFromPreview"
     />
@@ -198,11 +196,11 @@ import { useProcessing } from '../composables/useProcessing.js'
 import { isPhone } from '../composables/useScreen.js'
 import { useSelection } from '../composables/useSelection.js'
 import { useTvMarks } from '../composables/useTvMarks.js'
-import { requestJson, jsonBody, uploadOutcome } from '../utils/api.js'
+import { uploadQueue, localJob, metJob } from '../stores/uploadQueue.js'
+import { requestJson, jsonBody } from '../utils/api.js'
 
-const emit = defineEmits(['uploaded', 'preview', 'switch-tab'])
+defineEmits(['preview'])
 const showToast = inject('showToast')
-const refreshTvStatus = inject('refreshTvStatus')
 
 const collections = ref([])
 const selectedCollectionId = ref(null)
@@ -214,7 +212,6 @@ const items = ref([])
 const selectedIds = ref(new Set())
 const loading = ref(false)
 const loadError = ref(null)
-const uploading = ref(false)
 const unavailableCount = ref(0)
 // Hide the grid with v-show: MasonryWall throws if it unmounts while it redraws
 const isEmpty = computed(() => items.value.length === 0 && !loading.value && !loadError.value)
@@ -438,58 +435,18 @@ const {
   return results.flatMap(data => data.previews || [])
 })
 
-const uploadFromPreview = async (display) => {
+const uploadFromPreview = (display) => {
   showPreview.value = false
-  await upload(display)
+  upload(display)
 }
 
-const upload = async (display) => {
-  if (selectedIds.value.size === 0) return
-
-  uploading.value = true
-
-  const { paths, objectIds } = splitSelection()
+const upload = (display) => {
   const settings = { crop_percent: cropPercent.value, matte_percent: mattePercent.value }
-  const results = []
-
-  try {
-    if (paths.length > 0) {
-      const data = await requestJson('/api/tv/upload', jsonBody('POST', {
-        paths,
-        ...settings,
-        display: display && objectIds.length === 0
-      }))
-      results.push(...data.results)
-      // These images are on the TV, also if the next request fails
-      const failedPaths = new Set(data.results.filter(r => !r.success).map(r => r.path))
-      selectedIds.value = new Set(selectedImages.value
-        .filter(i => i.type === 'met' || failedPaths.has(i.path))
-        .map(i => i._id))
-    }
-
-    if (objectIds.length > 0) {
-      const data = await requestJson('/api/met/upload', jsonBody('POST', {
-        object_ids: objectIds,
-        ...settings,
-        display
-      }))
-      results.push(...data.results)
-    }
-
-    const { failed, message, type } = uploadOutcome(results)
-    // Failed images stay selected, so that a new try needs one click
-    selectedIds.value = new Set(failed.map(r => (r.path ? `local:${r.path}` : `met:${r.object_id}`)))
-    showToast(message, type)
-    if (failed.length > 0) refreshTvStatus()
-    emit('uploaded')
-  } catch (e) {
-    console.error('Upload failed:', e)
-    showToast(`Upload failed: ${e.message}`, 'error', { settings: true })
-    refreshTvStatus()
-    if (results.length > 0) emit('uploaded')
-  } finally {
-    uploading.value = false
-  }
+  uploadQueue.enqueue(
+    selectedImages.value.map(i => (i.type === 'local' ? localJob : metJob)(i, settings)),
+    { display }
+  )
+  selectedIds.value = new Set()
 }
 
 watch(showRenameModal, (show) => {
@@ -541,6 +498,23 @@ defineExpose({ loadCollections, openCollection })
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+}
+
+/* A phone in landscape: see App.vue. Here the part at the right of the sidebar scrolls */
+@media (min-width: 768px) and (max-height: 500px) {
+  .main-content {
+    overflow-y: auto;
+  }
+
+  .main-content > * {
+    flex-shrink: 0;
+  }
+
+  /* A fixed height: the list must scroll itself to load more */
+  .image-grid-container {
+    flex: none;
+    height: 240px;
+  }
 }
 
 .content-header {
@@ -782,4 +756,10 @@ defineExpose({ loadCollections, openCollection })
   cursor: not-allowed;
 }
 
+@media (max-width: 767.98px) {
+  .modal input,
+  .modal-actions button {
+    min-height: 44px;
+  }
+}
 </style>

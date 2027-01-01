@@ -1,6 +1,6 @@
 # 20 - Phone first
 
-Status: In progress
+Status: Done
 
 The app is used mainly from a phone. The user approved all changes below, with one rule: do not change the design only to change it. The colours, the button names and the PC layout stay. A prototype of the phone screens was approved by the user.
 
@@ -49,6 +49,7 @@ Also, for the deployment:
 - `GET /api/met/search`, `/api/met/highlights`: each object gets `on_tv: bool`. Collection items get it too.
 - `GET /api/tv/artwork`: each item gets `name: string | null` (null: not sent from this app).
 - `on_tv` uses the last known list of the TV. It never makes the source lists wait for the TV.
+- `POST /api/tv/upload`, `/api/met/upload`: a result that failed can have `retry: bool`. It is true only if a new try cannot put the picture on the TV twice.
 - `GET /api/health`: `{"status": "ok"}`.
 
 ## Design
@@ -67,6 +68,8 @@ The approved prototype, drawn as frames in [mockups/](../mockups/README.md). The
 | 9 Museum search | `met-search`, `met-phone` |
 | 10 Photos | `local-phone-photos` |
 | 12 Pairing | `tv-connect`, `tv-header-toast` |
+| 16 Upload queue | `local-upload-queue` |
+| 16 Sort and "Hide on TV" | `local-sort-hide`, `local-phone`, `tv-artwork`, `tv-phone` |
 
 Files: [local.html](../mockups/local.html), [met.html](../mockups/met.html), [collections.html](../mockups/collections.html), [tv.html](../mockups/tv.html).
 

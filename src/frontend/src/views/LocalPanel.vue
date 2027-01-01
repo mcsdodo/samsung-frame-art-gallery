@@ -15,6 +15,13 @@
       <button v-if="isPhone" class="add-photos" :disabled="addingPhotos" @click="photoInput.click()">
         {{ addingPhotos ? 'Adding...' : '+ From phone' }}
       </button>
+      <div class="list-settings">
+        <label class="hide-on-tv">
+          <input v-model="hideOnTv" type="checkbox" true-value="on" false-value="off" />
+          <span>Hide on TV ({{ onTvCount }})</span>
+        </label>
+        <SortSelect v-model="sortOrder" :orders="SORT_ORDERS" />
+      </div>
       <!-- Always here: the phone can turn while its photo list is open -->
       <input
         ref="photoInput"
@@ -27,7 +34,7 @@
     </div>
 
     <ImageGrid
-      :images="images"
+      :images="shownImages"
       :selected-ids="selectedIds"
       :loading="loading"
       :is-local="true"
@@ -41,7 +48,6 @@
     <SelectionActions
       v-if="isPhone && selectedIds.size > 0"
       :count="selectedIds.size"
-      :uploading="uploading"
       @preview="openPreview"
       @upload="upload"
     />
@@ -64,14 +70,14 @@
       </button>
       <button
         class="secondary"
-        :disabled="selectedIds.size === 0 || uploading"
+        :disabled="selectedIds.size === 0"
         @click="upload(false)"
       >
         Upload ({{ selectedIds.size }})
       </button>
       <button
         class="primary"
-        :disabled="selectedIds.size === 0 || uploading"
+        :disabled="selectedIds.size === 0"
         @click="upload(true)"
       >
         Upload & Display
@@ -86,7 +92,6 @@
       v-model:reframe="reframeEnabled"
       v-model:offsets="reframeOffsets"
       :pictures="selectedPictures"
-      :uploading="uploading"
       allow-reframe
       @close="showPreview = false"
       @upload="uploadFromPreview"
@@ -122,18 +127,22 @@ import CropSettings from '../components/CropSettings.vue'
 import PreviewModal from '../components/PreviewModal.vue'
 import PhonePreview from '../components/PhonePreview.vue'
 import SelectionActions from '../components/SelectionActions.vue'
+import SortSelect from '../components/SortSelect.vue'
 import CollectionPicker from '../components/CollectionPicker.vue'
 import { useProcessing } from '../composables/useProcessing.js'
 import { isPhone } from '../composables/useScreen.js'
 import { useSelection } from '../composables/useSelection.js'
+import { useStored } from '../composables/useStored.js'
 import { useTvMarks } from '../composables/useTvMarks.js'
-import { requestJson, jsonBody, uploadOutcome, photosOutcome } from '../utils/api.js'
+import { uploadQueue, localJob } from '../stores/uploadQueue.js'
+import { requestJson, jsonBody, photosOutcome } from '../utils/api.js'
+import { sortLocal } from '../utils/sort.js'
 
 const PHONE_FOLDER = 'From phone'
+const SORT_ORDERS = ['newest', 'oldest', 'name']
 
-const emit = defineEmits(['uploaded', 'preview'])
+defineEmits(['preview'])
 const showToast = inject('showToast')
-const refreshTvStatus = inject('refreshTvStatus')
 
 const images = ref([])
 const folders = ref([])
@@ -141,10 +150,25 @@ const currentFolder = ref(null)
 const selectedIds = ref(new Set())
 const loading = ref(false)
 const loadError = ref(null)
-const uploading = ref(false)
 const showCollectionPicker = ref(false)
 const photoInput = ref(null)
 const addingPhotos = ref(false)
+
+const sortOrder = useStored('local-sort', SORT_ORDERS)
+const hideOnTv = useStored('local-hide-on-tv', ['off', 'on'])
+
+const onTvCount = computed(() => images.value.filter(i => i.on_tv).length)
+const shownImages = computed(() => {
+  const list = hideOnTv.value === 'on' ? images.value.filter(i => !i.on_tv) : images.value
+  return sortLocal(list, sortOrder.value)
+})
+
+// The user cannot see that a hidden image is selected
+watch(shownImages, (shown) => {
+  const paths = new Set(shown.map(i => i.path))
+  const visible = [...selectedIds.value].filter(path => paths.has(path))
+  if (visible.length < selectedIds.value.size) selectedIds.value = new Set(visible)
+})
 
 const selectedItemsForCollection = computed(() => {
   return Array.from(selectedIds.value).map(path => ({
@@ -232,7 +256,7 @@ const toggleSelection = (image) => {
 
 const selectAll = (checked) => {
   if (checked) {
-    selectedIds.value = new Set(images.value.map(i => i.path))
+    selectedIds.value = new Set(shownImages.value.map(i => i.path))
   } else {
     selectedIds.value = new Set()
   }
@@ -294,37 +318,23 @@ const fetchPreviewWithOffset = async (path, offsetX, offsetY) => {
   }
 }
 
-const uploadFromPreview = async (display) => {
+const uploadFromPreview = (display) => {
   showPreview.value = false
-  await upload(display)
+  upload(display)
 }
 
-const upload = async (display) => {
-  if (selectedIds.value.size === 0) return
-
-  uploading.value = true
-  try {
-    const data = await requestJson('/api/tv/upload', jsonBody('POST', {
-      paths: Array.from(selectedIds.value),
+const upload = (display) => {
+  const names = new Map(images.value.map(i => [i.path, i.name]))
+  uploadQueue.enqueue(Array.from(selectedIds.value).map(path => {
+    const offset = reframeOffsets.value[path]
+    return localJob({ path, name: names.get(path) }, {
       crop_percent: cropPercent.value,
       matte_percent: mattePercent.value,
-      display,
       reframe_enabled: reframeEnabled.value,
-      reframe_offsets: reframeOffsets.value
-    }))
-    const { failed, message, type } = uploadOutcome(data.results)
-    // Failed images stay selected, so that a new try needs one click
-    selectedIds.value = new Set(failed.map(r => r.path))
-    showToast(message, type)
-    if (failed.length > 0) refreshTvStatus()
-    emit('uploaded')
-  } catch (e) {
-    console.error('Upload failed:', e)
-    showToast(`Upload failed: ${e.message}`, 'error', { settings: true })
-    refreshTvStatus()
-  } finally {
-    uploading.value = false
-  }
+      reframe_offsets: offset ? { [path]: { ...offset } } : {}
+    })
+  }), { display })
+  selectedIds.value = new Set()
 }
 
 const onAddedToCollection = (collection) => {
@@ -353,11 +363,30 @@ onMounted(() => {
   padding: 1rem;
   border-bottom: 1px solid #2a2a4e;
   background: #12121f;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
 }
 
-.panel-header h2 {
-  font-size: 1.1rem;
-  margin: 0;
+.list-settings {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.hide-on-tv {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: #ccc;
+  cursor: pointer;
+}
+
+.hide-on-tv input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
 }
 
 .folder-select {
@@ -389,10 +418,43 @@ onMounted(() => {
   color: white;
 }
 
+/* One row, if half of the window has the room for it */
+@media (min-width: 1000px) {
+  .crop-settings {
+    flex-wrap: nowrap;
+  }
+}
+
+@media (max-height: 500px) {
+  .panel-header {
+    padding-block: 0.5rem;
+  }
+}
+
 @media (max-width: 767.98px) {
   .panel-header {
     gap: 8px;
     padding: 8px 12px;
+    flex-wrap: nowrap;
+  }
+
+  .list-settings {
+    flex: none;
+    gap: 8px;
+  }
+
+  /* Two lines, so that the header has one row */
+  .hide-on-tv {
+    width: 78px;
+    height: 44px;
+    gap: 6px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .hide-on-tv input {
+    width: 18px;
+    height: 18px;
   }
 
   .folder-select {
@@ -410,7 +472,7 @@ onMounted(() => {
   .add-photos {
     flex: none;
     height: 44px;
-    padding: 0 14px;
+    padding: 0 10px;
     border: none;
     border-radius: 4px;
     background: #3a3a5e;

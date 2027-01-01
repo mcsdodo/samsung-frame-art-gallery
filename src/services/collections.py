@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Literal, Optional
 from dataclasses import dataclass, asdict, field
 
-from src.services.data_store import DATA_DIR, write_json
+from src.services.data_store import DATA_DIR, write_file, write_json
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,38 +47,43 @@ def _generate_id() -> str:
     return secrets.token_hex(3)
 
 
+def _read_collection(c: dict) -> Collection:
+    items = [
+        CollectionItem(
+            type=item["type"],
+            path=item.get("path"),
+            object_id=item.get("object_id"),
+            added_at=item.get("added_at", "")
+        )
+        for item in c.get("items", [])
+    ]
+    return Collection(id=c["id"], name=c["name"], created_at=c.get("created_at", ""), items=items)
+
+
 def load_collections() -> CollectionsData:
     """Load collections from disk."""
     if not COLLECTIONS_FILE.exists():
         _LOGGER.info("No collections file found, using empty list")
         return CollectionsData()
 
+    # A file that the app cannot read now is an error, not an empty list: the next change would replace it
+    text = COLLECTIONS_FILE.read_bytes()
     try:
-        data = json.loads(COLLECTIONS_FILE.read_text())
-        collections = []
+        data = json.loads(text)
+        result, damaged = CollectionsData(version=data.get("version", 1)), []
         for c in data.get("collections", []):
-            items = [
-                CollectionItem(
-                    type=item["type"],
-                    path=item.get("path"),
-                    object_id=item.get("object_id"),
-                    added_at=item.get("added_at", "")
-                )
-                for item in c.get("items", [])
-            ]
-            collections.append(Collection(
-                id=c["id"],
-                name=c["name"],
-                created_at=c.get("created_at", ""),
-                items=items
-            ))
-        return CollectionsData(
-            version=data.get("version", 1),
-            collections=collections
-        )
+            try:
+                result.collections.append(_read_collection(c))
+            except Exception as e:
+                damaged.append(repr(e))
     except Exception as e:
-        _LOGGER.error(f"Failed to load collections: {e}")
-        return CollectionsData()
+        result, damaged = CollectionsData(), [repr(e)]
+    if damaged:
+        # The next change saves only the good collections
+        copy = COLLECTIONS_FILE.with_suffix(".damaged.json")
+        _LOGGER.error(f"Failed to load collections, see {copy}: {', '.join(damaged)}")
+        write_file(copy, text)
+    return result
 
 
 def save_collections(data: CollectionsData) -> None:

@@ -45,7 +45,7 @@ export function useProcessing(selectedIds, fetchPreviews) {
     if (showPreview.value && !phone) loadPreviews()
   })
 
-  // An upload that was in progress can end while the preview is open
+  // "Hide on TV" can remove the last selected picture while the preview is open
   watch(selectedIds, (ids) => {
     if (ids.size === 0) showPreview.value = false
   })

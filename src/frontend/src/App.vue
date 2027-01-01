@@ -1,5 +1,5 @@
 <template>
-  <div class="app">
+  <div class="app" :style="isPhone ? dockSpace : null">
     <header v-if="phoneSelection" class="header selection-header">
       <button class="deselect" aria-label="Deselect All" @click="phoneSelection.clear()">&times;</button>
       <h1>{{ phoneSelection.count.value }} selected</h1>
@@ -24,16 +24,20 @@
       <SourcePanel
         v-show="!isPhone || place !== 'tv'"
         class="panel"
-        @uploaded="refreshTV"
         @preview="showPreview"
       />
       <div v-show="!isPhone" class="divider"></div>
       <TVPanel
         v-show="!isPhone || place === 'tv'"
         ref="tvPanel"
-        class="panel"
+        class="panel tv"
+        :style="isPhone ? null : dockSpace"
         @preview="showPreview"
       />
+      <!-- At the bottom of the TV list, or above the bar at the bottom of the phone -->
+      <div ref="dock" class="dock-place">
+        <UploadDock />
+      </div>
     </main>
 
     <BottomNav v-if="isPhone && !phoneSelection" />
@@ -80,10 +84,12 @@ import ImagePreview from './components/ImagePreview.vue'
 import TvConnectionModal from './components/TvConnectionModal.vue'
 import BottomNav from './components/BottomNav.vue'
 import InstallSheet from './components/InstallSheet.vue'
+import UploadDock from './components/UploadDock.vue'
 import { PLACES, place, dialogOpen } from './composables/useBack.js'
 import { isPhone } from './composables/useScreen.js'
 import { phoneSelection } from './composables/useSelection.js'
 import { tvChanged } from './composables/useTvMarks.js'
+import { uploadQueue } from './stores/uploadQueue.js'
 import { way, answered, saveAnswer, install } from './composables/useInstall.js'
 import { requestJson, jsonBody } from './utils/api.js'
 import { shouldOffer } from './utils/install.js'
@@ -144,6 +150,19 @@ const refreshTV = () => {
   tvPanel.value?.loadArtwork()
 }
 
+uploadQueue.listen({
+  // Also after an error: a picture that the TV did not confirm can be there
+  finished: refreshTV,
+  displayFailed: (message) => showToast(`Could not display the image: ${message}`, 'error')
+})
+
+// The lists of pictures end above the upload progress, so that it does not hide the last row
+const dock = ref(null)
+const dockSpace = ref(null)
+const dockObserver = new ResizeObserver(([{ target }]) => {
+  dockSpace.value = target.offsetHeight > 0 ? { '--dock-space': `${target.offsetHeight + 16}px` } : null
+})
+
 const handleTvConnected = (tv) => {
   showTvModal.value = false
   tvName.value = tv.name
@@ -189,7 +208,9 @@ const closeInstall = () => {
 }
 
 onMounted(async () => {
+  dockObserver.observe(dock.value)
   document.addEventListener('visibilitychange', onVisibilityChange)
+  window.addEventListener('beforeunload', uploadQueue.warnBeforeUnload)
 
   try {
     const res = await fetch('/api/tv/settings')
@@ -212,7 +233,9 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  dockObserver.disconnect()
   document.removeEventListener('visibilitychange', onVisibilityChange)
+  window.removeEventListener('beforeunload', uploadQueue.warnBeforeUnload)
   if (toastTimeout.value) {
     clearTimeout(toastTimeout.value)
   }
@@ -298,11 +321,57 @@ onUnmounted(() => {
 }
 
 .panel {
+  grid-column: 1;
   display: grid;
   grid-template-rows: subgrid;
   grid-row: 1 / -1; /* Span all 4 rows */
   overflow: hidden;
   min-height: 0;
+}
+
+.panel.tv {
+  grid-column: 3;
+}
+
+.dock-place {
+  grid-area: 3 / 3;
+  place-self: end;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 100% - 32px);
+  min-height: 0; /* the list must not make the row higher */
+  max-height: calc(100% - 16px);
+  margin: 0 16px 16px;
+}
+
+/* A phone in landscape has almost no room in that row. The title bar is free between its two ends */
+@media (min-width: 768px) and (max-height: 500px) {
+  /* The bars use all the height. The page scrolls, so that the pictures have a height too */
+  .main {
+    grid-template-rows: auto auto minmax(240px, 1fr) auto;
+    overflow-y: auto;
+  }
+
+  .dock-place {
+    position: fixed;
+    top: 12px;
+    right: calc(76px + env(safe-area-inset-right));
+    width: 320px;
+    max-height: calc(100dvh - 24px);
+    margin: 0;
+  }
+}
+
+.main.mobile .dock-place {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left));
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(70px + env(safe-area-inset-bottom));
+  width: auto;
+  max-height: 50dvh;
+  margin: 0;
+  justify-self: stretch;
 }
 
 .main.mobile .panel {
@@ -312,6 +381,7 @@ onUnmounted(() => {
 }
 
 .divider {
+  grid-column: 2;
   grid-row: 1 / -1; /* Span all rows */
   background: #2a2a4e;
 }
@@ -402,9 +472,9 @@ onUnmounted(() => {
     max-width: 112px;
   }
 
-  /* Above the navigation */
+  /* Above the navigation and the upload progress */
   .toast {
-    bottom: calc(74px + env(safe-area-inset-bottom));
+    bottom: calc(74px + env(safe-area-inset-bottom) + var(--dock-space, 0px));
   }
 }
 

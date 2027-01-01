@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from typing import Optional
 import os
 import asyncio
+import ipaddress
 import time
 import base64
 
@@ -88,9 +89,14 @@ async def get_tv_settings():
 @router.post("/settings")
 async def set_tv_settings(request: TVSettingsRequest):
     """Save TV settings and reconfigure client."""
-    # Try to connect to verify TV is reachable
     try:
-        client = TVClient.configure(request.ip)
+        ipaddress.IPv4Address(request.ip)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Please enter a valid IP address")
+
+    # Try to connect to verify TV is reachable. The app keeps the current TV until this one answers
+    try:
+        client = TVClient(request.ip)
         # A TV that does not know this app shows a prompt, and this waits for Allow
         await asyncio.to_thread(client.pair)
         status = await asyncio.to_thread(client.get_status)
@@ -105,6 +111,7 @@ async def set_tv_settings(request: TVSettingsRequest):
         raise HTTPException(status_code=400, detail=f"Could not connect to TV: {e}")
 
     # Save settings
+    TVClient.use(client)
     settings = TVSettings(
         selected_tv_ip=request.ip,
         selected_tv_name=request.name,
@@ -213,7 +220,8 @@ async def preview_processed(request: PreviewRequest):
     """Generate preview of processed images (cropped + matted)."""
     cache = get_preview_cache()
 
-    async def process_single_preview(path: str):
+    # In a thread: a slow network folder must not stop the other requests
+    def process_single_preview(path: str):
         try:
             image_path = resolve_image(path)
             if not image_path.exists():
@@ -239,8 +247,7 @@ async def preview_processed(request: PreviewRequest):
                 }
 
             image_data = image_path.read_bytes()
-            original, processed = await asyncio.to_thread(
-                generate_preview,
+            original, processed = generate_preview(
                 image_data,
                 request.crop_percent,
                 request.matte_percent,
@@ -266,7 +273,7 @@ async def preview_processed(request: PreviewRequest):
             return None  # Skip failed previews silently
 
     # Process all previews in parallel
-    results = await asyncio.gather(*[process_single_preview(p) for p in request.paths])
+    results = await asyncio.gather(*[asyncio.to_thread(process_single_preview, p) for p in request.paths])
     previews = [p for p in results if p is not None]
 
     return {"previews": previews}
@@ -276,7 +283,8 @@ async def preview_processed(request: PreviewRequest):
 async def upload_artwork(request: UploadRequest):
     client = require_tv_client()
 
-    async def read_and_process(path: str):
+    # In a thread, like the preview
+    def read_and_process(path: str):
         """Read and process image in parallel, return processed data and metadata."""
         try:
             image_path = resolve_image(path)
@@ -289,8 +297,7 @@ async def upload_artwork(request: UploadRequest):
             offset_y = offset.get("y", 0.5)
 
             image_data = image_path.read_bytes()
-            processed_data = await asyncio.to_thread(
-                process_for_tv,
+            processed_data = process_for_tv(
                 image_data,
                 request.crop_percent,
                 request.matte_percent,
@@ -308,7 +315,7 @@ async def upload_artwork(request: UploadRequest):
             return {"path": path, "success": False, "error": str(e)}
 
     # Process all images in parallel
-    processed_items = await asyncio.gather(*[read_and_process(p) for p in request.paths])
+    processed_items = await asyncio.gather(*[asyncio.to_thread(read_and_process, p) for p in request.paths])
 
     # Upload sequentially (TV may not handle parallel uploads well)
     results = []
@@ -329,7 +336,10 @@ async def upload_artwork(request: UploadRequest):
             )
             results.append({"path": item["path"], "success": True, "result": result})
         except Exception as e:
-            results.append({"path": item["path"], "success": False, "error": str(e)})
+            # retry: the app can send it again by itself
+            results.append({
+                "path": item["path"], "success": False, "error": str(e), "retry": getattr(e, "retry", False)
+            })
 
     return {"results": results}
 

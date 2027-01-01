@@ -156,7 +156,12 @@ async def upload_met_artwork(request: MetUploadRequest):
             if not image_url:
                 return {"object_id": object_id, "success": False, "error": "No image available"}
 
-            image_data = await asyncio.to_thread(met_client.fetch_image, image_url)
+            try:
+                image_data = await asyncio.to_thread(met_client.fetch_image, image_url)
+            except Exception as e:
+                # retry: the app can send it again by itself
+                error = f"Could not load the image from the museum: {e}"
+                return {"object_id": object_id, "success": False, "error": error, "retry": True}
             processed_data = await asyncio.to_thread(
                 process_for_tv, image_data, request.crop_percent, request.matte_percent
             )
@@ -197,6 +202,8 @@ async def upload_met_artwork(request: MetUploadRequest):
                 "title": item["title"]
             })
         except Exception as e:
-            results.append({"object_id": item["object_id"], "success": False, "error": str(e)})
+            results.append({
+                "object_id": item["object_id"], "success": False, "error": str(e), "retry": getattr(e, "retry", False)
+            })
 
     return {"results": results}

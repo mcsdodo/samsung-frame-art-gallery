@@ -68,6 +68,7 @@ import { computed, ref, watch, onMounted, onUnmounted, provide } from 'vue'
 import MasonryWall from '@yeger/vue-masonry-wall'
 import ImageCard from './ImageCard.vue'
 import { isPhone } from '../composables/useScreen.js'
+import { isSameList } from '../utils/sort.js'
 
 const BATCH_SIZE = 24
 
@@ -102,8 +103,10 @@ const allSelected = computed(() =>
   props.images.length > 0 && props.selectedIds.size === props.images.length
 )
 
-// Reset display count when images change
-watch(() => props.images, () => {
+// Reset display count when images change. The same list with some images more or less keeps the place
+// of the user: an upload changes the TV list, and the local list with "Hide on TV"
+watch(() => props.images, (next, old) => {
+  if (props.totalCount === null && isSameList(next, old)) return
   displayCount.value = BATCH_SIZE
 }, { deep: false })
 
@@ -215,6 +218,7 @@ onUnmounted(() => {
 
 .grid-container {
   padding: 1rem;
+  padding-bottom: calc(1rem + var(--dock-space, 0px)); /* see App.vue */
   overflow-y: auto;
   flex: 1;
   min-height: 0;
@@ -227,6 +231,7 @@ onUnmounted(() => {
 
   .grid-container {
     padding: 12px;
+    padding-bottom: calc(12px + var(--dock-space, 0px));
   }
 }
 

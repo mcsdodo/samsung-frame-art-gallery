@@ -56,6 +56,8 @@ def process_for_tv(
 
 def to_rgb(img: Image.Image) -> Image.Image:
     """Convert to RGB if necessary (handle RGBA, palette, etc.). Transparent parts become white."""
+    if img.mode.startswith('I'):  # 16-bit grey: convert() cuts all values above 255
+        img = img.point(lambda value: value / 256).convert('L')
     if img.mode in ('RGBA', 'P', 'LA'):
         background = Image.new('RGB', img.size, (255, 255, 255))
         if img.mode == 'P':
@@ -176,9 +178,7 @@ def generate_preview(
         Tuple of (original_thumbnail, processed_thumbnail) as JPEG bytes
     """
     # Original thumbnail
-    original = _open_upright(image_data)
-    if original.mode not in ('RGB', 'L'):
-        original = original.convert('RGB')
+    original = to_rgb(_open_upright(image_data))
     original.thumbnail((400, 400), Image.Resampling.LANCZOS)
 
     orig_output = io.BytesIO()

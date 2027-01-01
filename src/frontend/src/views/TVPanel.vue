@@ -36,14 +36,17 @@
           </template>
         </div>
       </div>
-      <button class="refresh-btn" @click="loadArtwork" :disabled="loading">
-        Refresh
-      </button>
+      <div class="list-settings">
+        <SortSelect v-model="sortOrder" :orders="SORT_ORDERS" />
+        <button class="refresh-btn" @click="loadArtwork" :disabled="loading">
+          Refresh
+        </button>
+      </div>
     </div>
 
     <!-- Row 3: Image grid -->
     <ImageGrid
-      :images="artwork"
+      :images="shownArtwork"
       :selected-ids="selectedIds"
       :current-id="currentId"
       :loading="loading"
@@ -90,10 +93,15 @@
 import { ref, computed, onMounted, inject } from 'vue'
 import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
+import SortSelect from '../components/SortSelect.vue'
 import { isPhone } from '../composables/useScreen.js'
 import { useSelection } from '../composables/useSelection.js'
+import { useStored } from '../composables/useStored.js'
 import { tvChanged } from '../composables/useTvMarks.js'
 import { requestJson, jsonBody, itemCount } from '../utils/api.js'
+import { sortTv } from '../utils/sort.js'
+
+const SORT_ORDERS = ['newest', 'oldest']
 
 defineEmits(['preview'])
 const showToast = inject('showToast')
@@ -106,6 +114,8 @@ const selectedIds = ref(new Set())
 const loading = ref(false)
 const loadError = ref(null)
 const deleting = ref(false)
+const sortOrder = useStored('tv-sort', SORT_ORDERS)
+const shownArtwork = computed(() => sortTv(artwork.value, sortOrder.value))
 
 // Slideshow state
 const connected = ref(false)
@@ -133,9 +143,13 @@ const loadArtwork = async () => {
       requestJson('/api/tv/artwork/current')
     ])
 
-    artwork.value = artData.artwork || []
+    // The same object for the same picture, so that the grid keeps the place of the user
+    const known = new Map(artwork.value.map(a => [a.content_id, a]))
+    artwork.value = (artData.artwork || []).map(a => Object.assign(known.get(a.content_id) ?? {}, a))
     currentId.value = currentData?.content_id || null
-    selectedIds.value = new Set()
+    // The upload queue also loads the list, while the user selects pictures here
+    const ids = new Set(artwork.value.map(a => a.content_id))
+    selectedIds.value = new Set([...selectedIds.value].filter(id => ids.has(id)))
     loadError.value = null
     connected.value = true
     setTvConnected(true)
@@ -247,6 +261,7 @@ const deleteSelected = async () => {
     if (errors.length > 0) {
       showToast(`${errors.length} of ${itemCount(ids.length, 'image')} not deleted: ${errors[0]}`, 'error', { settings: true })
     }
+    selectedIds.value = new Set()
     await loadArtwork()
   } finally {
     deleting.value = false
@@ -328,6 +343,18 @@ defineExpose({ loadArtwork })
   cursor: not-allowed;
 }
 
+.list-settings {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (min-width: 768px) {
+  .list-settings :deep(select) {
+    padding: 0.25rem 0.4rem;
+  }
+}
+
 .refresh-btn {
   padding: 0.4rem 0.8rem;
   border-radius: 4px;
@@ -373,13 +400,36 @@ defineExpose({ loadArtwork })
   }
 
   .slideshow-inline {
-    gap: 12px;
+    gap: 8px;
+  }
+
+  .toggle-label {
+    gap: 4px;
+  }
+
+  .refresh-btn {
+    padding: 0 8px;
   }
 
   .toggle-label,
   .duration-select,
   .refresh-btn {
     min-height: 44px;
+  }
+}
+
+@media (max-width: 374.98px) {
+  .slideshow-inline,
+  .duration-select {
+    font-size: 12px;
+  }
+
+  .slideshow-inline {
+    gap: 6px;
+  }
+
+  .duration-select {
+    padding: 0 2px;
   }
 }
 </style>
