@@ -2,14 +2,30 @@ import logging
 import threading
 import time
 from typing import Optional
+from pathlib import Path
 from samsungframetv import SamsungTVWS
+from samsungframetv.art import SamsungTVArt
+from samsungframetv.exceptions import ChannelTimeoutError, UnauthorizedError
+from websocket import WebSocketTimeoutException
 
 from src.services.tv_thumbnail_cache import TVThumbnailCache
-from src.services.tv_settings import load_settings
+from src.services.tv_settings import SETTINGS_FILE, load_settings
 
 _LOGGER = logging.getLogger(__name__)
 
+# The library writes each new token to the log
+logging.getLogger("samsungframetv.connection").setLevel(logging.WARNING)
+
 TV_TIMEOUT = 30
+PAIRING_TIMEOUT = 60  # the time to press Allow on the TV
+OPEN_PORT = 8001  # older TVs, no pairing
+SECURE_PORT = 8002  # needs a token, which the TV gives after Allow
+CLIENT_NAME = "Frame Art Gallery"  # the TV shows this name in the Allow prompt
+AUTH_ERRORS = (UnauthorizedError, ChannelTimeoutError)
+
+
+class NotPairedError(Exception):
+    """The TV accepts only a client that the user allowed on the TV."""
 
 
 class TVClient:
@@ -58,10 +74,47 @@ class TVClient:
     def ip(self) -> str:
         return self._ip
 
+    @property
+    def _token_file(self) -> Path:
+        return SETTINGS_FILE.parent / f"tv_token_{self._ip.replace(':', '_')}"
+
+    def _has_token(self) -> bool:
+        return self._token_file.is_file() and self._token_file.stat().st_size > 0
+
     def _get_tv(self) -> SamsungTVWS:
         if self._tv is None:
-            self._tv = SamsungTVWS(self._ip, timeout=TV_TIMEOUT)
+            # Never start the secure port without a token here: the TV would show an Allow prompt
+            secure = self._has_token()
+            self._tv = SamsungTVWS(
+                self._ip,
+                port=SECURE_PORT if secure else OPEN_PORT,
+                token_file=str(self._token_file) if secure else None,
+                timeout=TV_TIMEOUT,
+                name=CLIENT_NAME,
+            )
         return self._tv
+
+    def pair(self) -> None:
+        """Make sure that the TV accepts this app. Can wait for the user to press Allow on the TV."""
+        if not self._has_token():
+            try:
+                self.get_api_version()
+                return  # an older TV, which needs no token
+            except AUTH_ERRORS:
+                _LOGGER.info(f"{self._ip} needs a token")
+        self._tv = None
+        self._api_version = None
+        self._token_file.parent.mkdir(parents=True, exist_ok=True)
+        art = SamsungTVArt(
+            self._ip, port=SECURE_PORT, token_file=str(self._token_file), timeout=TV_TIMEOUT, name=CLIENT_NAME
+        )
+        try:
+            # Checks a saved token first, and asks for a new one only if the TV rejects it
+            art.pair(timeout=PAIRING_TIMEOUT)
+        except (*AUTH_ERRORS, TimeoutError, WebSocketTimeoutException) as e:
+            raise NotPairedError("Press Allow on the TV, then connect again") from e
+        if self._has_token():
+            self._token_file.chmod(0o600)
 
     def get_api_version(self) -> str:
         """Get and cache TV API version."""
@@ -92,6 +145,15 @@ class TVClient:
                 "tv_ip": self._ip,
                 "api_version": api_version,
                 "uses_ssl_thumbnails": self._is_new_api()
+            }
+        except AUTH_ERRORS:
+            self._tv = None
+            self._api_version = None
+            return {
+                "connected": False,
+                "needs_pairing": True,
+                "error": "The TV does not know this app. Connect again, and press Allow on the TV",
+                "tv_ip": self._ip,
             }
         except Exception as e:
             self._tv = None

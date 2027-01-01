@@ -98,6 +98,8 @@ async def set_tv_settings(request: TVSettingsRequest):
     # Try to connect to verify TV is reachable
     try:
         client = TVClient.configure(request.ip)
+        # A TV that does not know this app shows a prompt, and this waits for Allow
+        await asyncio.to_thread(client.pair)
         status = await asyncio.to_thread(client.get_status)
         if not status.get("connected"):
             raise HTTPException(

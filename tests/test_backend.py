@@ -18,6 +18,9 @@ from src.api import collections as collections_api  # noqa: E402
 from src.api import tv as tv_api  # noqa: E402
 from src.services import met_client, thumbnails  # noqa: E402
 from src.services.image_processor import generate_preview, process_for_tv  # noqa: E402
+from samsungframetv.exceptions import ChannelTimeoutError, UnauthorizedError  # noqa: E402
+from websocket import WebSocketTimeoutException  # noqa: E402
+from src.services import tv_client as tv_client_module  # noqa: E402
 from src.services.tv_client import TVClient  # noqa: E402
 
 
@@ -71,6 +74,46 @@ class TvUpload(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "did not confirm"):
             client.upload_artwork(b"x", display=True)
         self.assertEqual(art.shown, [])
+
+
+class Pairing(unittest.TestCase):
+    def run_pair(self, api_error=None, pair_error=None, token=None):
+        """Returns the ports that the client used for the art channel and for the pairing."""
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(tv_client_module, "SETTINGS_FILE", Path(d) / "tv_settings.json"), \
+                mock.patch.object(tv_client_module, "SamsungTVWS") as tv, \
+                mock.patch.object(tv_client_module, "SamsungTVArt") as art:
+            client = TVClient("192.0.2.1")
+            if token:
+                client._token_file.write_text(token)
+            tv.return_value.art.return_value.get_api_version.side_effect = api_error or ["4.3.4"]
+            art.return_value.pair.side_effect = pair_error or (lambda timeout: client._token_file.write_text("t1"))
+            client.pair()
+            client._get_tv()
+            return tv.call_args.kwargs["port"], art.called
+
+    def test_an_older_tv_stays_on_the_open_port(self):
+        self.assertEqual(self.run_pair(), (8001, False))
+
+    def test_a_tv_with_tokens_uses_the_secure_port(self):
+        self.assertEqual(self.run_pair(api_error=ChannelTimeoutError({})), (8002, True))
+
+    def test_a_saved_token_is_checked(self):
+        self.assertEqual(self.run_pair(token="t0"), (8002, True))
+
+    def test_no_allow_on_the_tv(self):
+        for error in (ChannelTimeoutError({}), UnauthorizedError({}), WebSocketTimeoutException("x")):
+            with self.subTest(error=error), self.assertRaisesRegex(tv_client_module.NotPairedError, "Press Allow"):
+                self.run_pair(api_error=ChannelTimeoutError({}), pair_error=error)
+
+    def test_the_status_says_that_the_pairing_is_missing(self):
+        client = TVClient("192.0.2.1")
+        art = mock.Mock()
+        art.get_api_version.side_effect = ChannelTimeoutError({})
+        client._tv = mock.Mock(art=lambda: art)
+        status = client.get_status()
+        self.assertFalse(status["connected"])
+        self.assertTrue(status["needs_pairing"])
 
 
 class DisplayLastReady(unittest.TestCase):
