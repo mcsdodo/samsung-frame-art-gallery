@@ -46,6 +46,24 @@ def wide_gamut_profile():
     return bytes(data)
 
 
+def linear_grey_profile():
+    """A grey profile with the gamma 1: the value 64 is as bright as 137 in sRGB."""
+    text = b"Linear grey\0"
+    tags = {
+        b"desc": b"desc" + bytes(4) + struct.pack(">I", len(text)) + text + bytes(78),
+        b"wtpt": b"XYZ " + bytes(4) + struct.pack(">3i", 63190, 65536, 54061),
+        b"kTRC": b"curv" + bytes(4) + struct.pack(">IH", 1, 256) + bytes(2),
+    }
+    table, body = struct.pack(">I", len(tags)), b""
+    for name, data in tags.items():
+        data += bytes(-len(data) % 4)
+        table += name + struct.pack(">II", 128 + 4 + 12 * len(tags) + len(body), len(data))
+        body += data
+    header = struct.pack(">I4s4s4s4s4s12x4s28x3i48x", 128 + len(table) + len(body), bytes(4), b"\2\x10\0\0", b"mntr",
+                         b"GRAY", b"XYZ ", b"acsp", 63190, 65536, 54061)
+    return header + table + body
+
+
 class CutoutTest(unittest.TestCase):
     def tv(self, data, cutout=None, **kwargs):
         img = Image.open(io.BytesIO(process_for_tv(data, cutout and Cutout(*cutout), **kwargs).data))
@@ -237,6 +255,18 @@ class TvImage(CutoutTest):
                 pixel = tv.getpixel((300, 200))
                 self.assertTrue(all(abs(a - b) < 40 for a, b in zip(pixel, colour)), pixel)
                 self.assertNotIn("icc_profile", tv.info)
+
+    def test_a_grey_profile(self):
+        grey = Image.new("L", (640, 360), 64)
+        solid, clear = (Image.merge("LA", (grey, Image.new("L", grey.size, alpha))) for alpha in (255, 0))
+        for name, img, options, value in (
+            ("L", grey, {}, 137), ("LA", solid, {}, 137), ("LA, not visible", clear, {}, 255),
+            ("L with a transparent value", grey, {"transparency": 10}, 137),
+            ("16 bit", Image.new("I;16", grey.size, 64 * 257), {}, 137),
+        ):
+            with self.subTest(name):
+                data = saved(img, "PNG", icc_profile=linear_grey_profile(), **options)
+                self.assertColour(self.tv(data), (.5, .5), (value,) * 3, 2)
 
     def test_the_thumbnail_has_the_colours_of_the_tv(self):
         with tempfile.TemporaryDirectory() as folder:

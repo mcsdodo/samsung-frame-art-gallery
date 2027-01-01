@@ -28,10 +28,10 @@ Frames 4, 5, 6 and 11 of [mockups/local.html](../mockups/local.html), frame 4 of
 - No white line by accident: in each direction the picture covers the frame, or all of it is in the frame. Past this limit the picture follows the finger only a little, and then it goes back. The centre snaps lightly in a drag, and the zoom snaps to the size of a button.
 - The frame on the screen keeps its size and place, and the picture moves under it, like the crop tool of a phone. So the cutout is always as large as the screen allows.
 - Three buttons: "Fill screen", "Whole picture", "With border". The active one shows.
-- Several pictures: a strip with thumbnails, and a swipe-free "Next". Each picture has its own cutout. "Use for all" applies the chosen button (not the exact place) to all, and names it: `"Fill screen" for all 3`. It is off while the cutout is not the one of a button.
+- Several pictures: a strip with thumbnails, and a swipe-free "Next". Each picture has its own cutout. "Use for all" applies the chosen button (not the exact place) to all, and names it: `"Fill screen" for all 3`. It is off while the cutout is not the one of a button. Museum pictures without a size (The Met) must load first. In this time the button says `Loading the pictures...`, and the upload buttons are off. A picture that the user changes in this time keeps its own cutout. If no picture comes for 10 seconds, the wait stops, and a message says how many pictures did not get the button.
 - A hint "Low resolution" shows if the cutout has fewer than 1920 pixels in width (the TV must enlarge it more than two times). It never blocks the upload. The blocking dialog "Low Resolution Warning" goes away.
 - "Upload (n)" and "Upload & Display" are in the editor. Two taps without the editor still work, with the start cutout.
-- The browser remembers the cutout of each picture (key: source and path or id, at most 500 entries). So the next edit, and an upload without the editor, use it. A small mark on the picture in the grid shows an own cutout.
+- The browser remembers the cutout of each picture (key: source and path or id, at most 500 entries; until the page closes there is no limit). So the next edit, and an upload without the editor, use it. A small mark on the picture in the grid shows an own cutout.
 - The crop and matte fields leave the action bars.
 
 ## Touch on the phone (most important: the user works mainly on a phone)
@@ -49,8 +49,9 @@ Frames 4, 5, 6 and 11 of [mockups/local.html](../mockups/local.html), frame 4 of
 The code: (`PictureEditor.vue`, `utils/cutout.js`, `stores/cutouts.js`).
 
 - The server accepts more places than the editor: also a cutout that is only partly on the picture.
+- The keys work also if no element of the editor has the focus, for example after a button goes off.
 - The arrow keys move the picture, like the finger. Shift makes larger steps. Page Up and Page Down change the picture. Escape closes the editor.
-- "Done", Back and Escape keep the cutout. There is no "Cancel": the button of the start cutout is one tap away. The start cutout is not an own cutout: the browser does not store it, and sends `null`.
+- "Done", Back and Escape keep the cutout. There is no "Cancel": the button of the start cutout is one tap away. The start cutout is not an own cutout: the browser does not store it, and sends `null`. One exception: a small picture that is exactly square, from a museum that gives no size. The original can be a little higher than wide, and then the server starts with another button. So the editor stores and sends each cutout that it showed for such a picture. The grid then shows the mark.
 - A museum that gives no size (The Met): the ratio comes from the small picture, and there is no hint "Low resolution" in the editor. The row of the upload shows `low_res` of the answer for all pictures.
 - A large zoom of a museum picture looks soft in the editor. The TV gets the full picture.
 - A phone in landscape and a PC have the controls at the right, so the frame is larger.
@@ -75,7 +76,7 @@ The code: (`PictureEditor.vue`, `utils/cutout.js`, `stores/cutouts.js`).
 
 - A PNG has no reduced decode: 36 MP needs 1.7 s and 312 MB.
 - The server refuses a picture with more than 178 million pixels, as before (the limit of Pillow).
-- Colours: convert an embedded profile that is not sRGB to sRGB. Keep EXIF orientation and transparent PNG (white). The thumbnails get the same colours, so that the editor shows the colours of the TV. So the app makes all thumbnails again once after the update.
+- Colours: convert an embedded profile that is not sRGB to sRGB, also a grey profile in a grey picture with 16 bits or with transparency. Keep EXIF orientation and transparent PNG (white). The thumbnails get the same colours, so that the editor shows the colours of the TV. So the app makes all thumbnails again once after the update.
 - A portrait of Wikimedia Commons keeps its 3840 pixels in width. The server does not make it smaller before the cutout.
 
 ## API contract

@@ -3,7 +3,7 @@
 import { shallowReactive } from 'vue'
 
 const KEY = 'cutouts'
-const LIMIT = 500 // the oldest ones go
+const LIMIT = 500 // in the storage: the oldest ones go
 
 const isCutout = ({ x, y, w }) =>
   [x, y, w].every(Number.isFinite) && Math.abs(x) <= 100 && Math.abs(y) <= 100 && w >= 0.001 && w <= 200
@@ -23,18 +23,21 @@ export function createCutouts({ storage = () => localStorage } = {}) {
   }
 
   const all = shallowReactive(new Map(read() ?? []))
+  let extra = [] // too old for the storage. They are valid until the page closes
 
   // changes: [[key, cutout]], where null removes the cutout
   const save = (changes) => {
     // Another page can have changed the storage
-    const next = new Map(read() ?? all)
+    const stored = new Map(read() ?? all)
+    const next = new Map([...extra.filter(([key]) => !stored.has(key)), ...stored])
     for (const [key, cutout] of changes) {
       next.delete(key)
       if (cutout && isCutout(cutout)) next.set(key, round(cutout))
     }
-    const entries = [...next].slice(-LIMIT)
     all.clear()
-    for (const [key, cutout] of entries) all.set(key, cutout)
+    for (const [key, cutout] of next) all.set(key, cutout)
+    const entries = [...next].slice(-LIMIT)
+    extra = [...next].slice(0, -LIMIT)
     try {
       storage().setItem(KEY, JSON.stringify(entries.map(([key, { x, y, w }]) => [key, x, y, w])))
     } catch (e) {

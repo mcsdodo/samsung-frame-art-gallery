@@ -9,7 +9,6 @@
       aria-modal="true"
       aria-label="Edit"
       tabindex="-1"
-      @keydown="onKey"
       @gesturestart.prevent
       @gesturechange.prevent
     >
@@ -38,11 +37,12 @@
           <div v-show="ready && !failed" ref="layer" class="picture" :style="ratio">
             <img
               :key="picture.key"
+              :data-key="picture.key"
               :src="picture.src"
               :alt="picture.name"
               draggable="false"
               @load="onLoad"
-              @error="failed = true"
+              @error="onError"
             />
             <img
               v-if="picture.large"
@@ -130,7 +130,7 @@ const learned = ref(false)
 </script>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, shallowReactive, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, shallowReactive, watch } from 'vue'
 import CutoutMark from './CutoutMark.vue'
 import SelectionActions from './SelectionActions.vue'
 import { useBackLayer } from '../composables/useBack.js'
@@ -154,6 +154,7 @@ const HINT = window.matchMedia('(pointer: coarse)').matches
 const SNAP_PX = 5
 const TAP_PX = 8
 const DOUBLE_TAP_MS = 320
+const SLOW_MS = 10000 // the wait for the next small picture
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
 const props = defineProps({
@@ -162,6 +163,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['close', 'upload']) // upload: true if the TV must also display the picture
 
+const showToast = inject('showToast')
 useBackLayer(() => emit('close'))
 
 const root = ref(null)
@@ -192,9 +194,10 @@ const lowRes = ref(false)
 
 let cutout = null
 let shape = null // the size of its picture
-let shapeKey = null
+let subject = null // its picture
 let lastMode = null
 let changed = false // not in the memory yet
+const touched = new Set() // the pictures that the user changed after the last "Use for all"
 
 const draw = (shown = cutout) => {
   layer.value.style.transform = transformOf(shown, shape)
@@ -219,44 +222,50 @@ const change = (next, { smooth = false } = {}) => {
 
 const touch = () => {
   changed = true
+  touched.add(subject.key)
   modeOfAll.value = null
 }
 
-// The start cutout needs no memory: the server uses the same one
-const entryFor = (itemKey, itemSize, value) =>
-  [itemKey, isSame(value, startCutout(itemSize, borderPercent.value), itemSize) ? null : value]
+// A square small picture can come from a picture that is a little higher than wide. The server then starts
+// with another button than the editor
+const isSureStart = (p) => Boolean(p.width && p.height) || sizeOf(p).width !== sizeOf(p).height
+
+// The start cutout needs no memory if the server uses the same one
+const entryFor = (p, value) => {
+  const isStart = isSame(value, startCutout(sizeOf(p), borderPercent.value), sizeOf(p))
+  return [p.key, isStart && isSureStart(p) ? null : value]
+}
 
 const save = () => {
-  if (!changed) return
+  if (!shape || (!changed && (isSureStart(subject) || cutouts.has(subject.key)))) return
   changed = false
-  cutouts.save([entryFor(shapeKey, shape, cutout)])
+  cutouts.save([entryFor(subject, cutout)])
 }
 
 const settle = () => {
   if (changed) learned.value = true
   clearTimeout(wheelTimer)
-  wheelWidth = null
+  wheel = null
   layer.value.classList.remove('moving')
   save()
 }
 
 const show = () => {
-  const nextKey = picture.value.key
   save()
-  if (shapeKey !== nextKey) {
+  if (subject?.key !== picture.value.key) {
     failed.value = false
     lastMode = null
     pointers.clear()
   }
   shape = size.value
-  shapeKey = nextKey
+  subject = picture.value
   ready.value = Boolean(shape)
   if (!shape) {
     active.value = null
     lowRes.value = false
     return
   }
-  cutout = cutouts.get(nextKey) ?? startCutout(shape, borderPercent.value)
+  cutout = cutouts.get(subject.key) ?? startCutout(shape, borderPercent.value)
   layer.value.classList.remove('smooth')
   draw()
   drawSlider()
@@ -264,8 +273,13 @@ const show = () => {
 
 watch([() => picture.value.key, size, borderPercent], show, { flush: 'post' })
 
-const onLoad = (e) => {
-  loaded[picture.value.key] = { width: e.target.naturalWidth, height: e.target.naturalHeight }
+// The event can come from the picture before, which is not on the page any more
+const onLoad = ({ target }) => {
+  loaded[target.dataset.key] = { width: target.naturalWidth, height: target.naturalHeight }
+}
+
+const onError = ({ target }) => {
+  if (target.dataset.key === picture.value.key) failed.value = true
 }
 
 const onLarge = async ({ target }) => {
@@ -305,37 +319,64 @@ watch(index, async () => {
 const modeOfAll = ref(null)
 
 const forAllText = computed(() => {
+  if (busy.value) return 'Loading the pictures...'
   if (!active.value) return 'Use for all'
   return modeOfAll.value
     ? `All ${props.pictures.length}: ${NAMES[modeOfAll.value]}`
     : `"${NAMES[active.value]}" for all ${props.pictures.length}`
 })
 
-const loadSize = (p) => new Promise((resolve) => {
-  const image = new Image()
-  image.onload = () => {
-    loaded[p.key] = { width: image.naturalWidth, height: image.naturalHeight }
-    resolve()
+// Stops if no picture comes for some time
+const loadSizes = (all) => new Promise((resolve) => {
+  let waiting = all.length
+  let timer = setTimeout(resolve, SLOW_MS)
+  for (const p of all) {
+    const image = new Image()
+    const next = () => {
+      clearTimeout(timer)
+      timer = setTimeout(resolve, --waiting ? SLOW_MS : 0)
+    }
+    image.onload = () => {
+      loaded[p.key] = { width: image.naturalWidth, height: image.naturalHeight }
+      next()
+    }
+    image.onerror = next
+    image.src = p.src
   }
-  image.onerror = resolve
-  image.src = p.src
 })
 
 // The button, not the exact place. The Met gives no size, so the small pictures load first
 const chooseForAll = async () => {
   const mode = active.value
   const all = props.pictures
+  const use = (some) =>
+    cutouts.save(some.map(p => entryFor(p, presets(sizeOf(p), borderPercent.value)[mode])))
+
   save()
-  busy.value = true
-  await Promise.all(all.filter(p => !sizeOf(p)).map(loadSize))
-  busy.value = false
-  cutouts.save(all.filter(sizeOf).map(p =>
-    entryFor(p.key, sizeOf(p), presets(sizeOf(p), borderPercent.value)[mode])
-  ))
-  modeOfAll.value = mode
+  touched.clear()
+  const missing = all.filter(p => !sizeOf(p))
+  use(all.filter(sizeOf))
+  if (missing.length > 0) {
+    busy.value = true
+    await loadSizes(missing)
+    busy.value = false
+    // The user can have changed one of them in this time
+    const late = missing.filter(p => sizeOf(p) && !touched.has(p.key))
+    use(late)
+    if (layer.value && late.some(p => p.key === subject.key)) show()
+    const lost = missing.filter(p => !sizeOf(p)).length
+    if (lost > 0) {
+      showToast(`Could not load ${lost} of ${all.length} pictures. "${NAMES[mode]}" is not set for them`, 'error')
+      return
+    }
+  }
+  if (touched.size === 0) modeOfAll.value = mode
 }
 
+// On the document: a button that goes off loses the focus to the page
 const onKey = (e) => {
+  if (e.target === document.body) stage.value.focus({ preventScroll: true })
+  else if (!root.value.contains(e.target)) return
   const arrow = ARROWS[e.key]
   if (e.key === 'Escape') emit('close')
   else if (e.key === 'Tab') keepFocus(e)
@@ -439,7 +480,8 @@ const onUp = (e) => {
   }
 }
 
-let wheelWidth = null // without the snap, so that a slow wheel can leave a snap
+// { width, cutout }: the width without the snap, so that a slow wheel can leave a snap, and the last result
+let wheel = null
 let wheelTimer = null
 
 const settleLater = () => {
@@ -449,16 +491,17 @@ const settleLater = () => {
 
 const onWheel = (e) => {
   if (!ready.value || pointers.size > 0) return
-  if (wheelWidth === null) {
-    wheelWidth = cutout.w
+  if (wheel?.cutout !== cutout) { // also after a button, a key or another picture
+    wheel = { width: cutout.w }
     box = frame.value.getBoundingClientRect()
   }
   const lines = e.deltaMode === 1 ? 16 : 1
   const { min, max } = limits(shape)
   // ctrlKey: a pinch on a touchpad, which sends small numbers
   const factor = Math.exp(Math.max(-100, Math.min(100, e.deltaY * lines)) * (e.ctrlKey ? 0.01 : 0.0015))
-  wheelWidth = Math.max(min, Math.min(max, wheelWidth * factor))
-  zoomTo(snapZoom(wheelWidth, shape, borderPercent.value), inFrame(e.clientX, e.clientY))
+  wheel.width = Math.max(min, Math.min(max, wheel.width * factor))
+  zoomTo(snapZoom(wheel.width, shape, borderPercent.value), inFrame(e.clientX, e.clientY))
+  wheel.cutout = cutout
   drawSlider()
   settleLater()
 }
@@ -473,10 +516,12 @@ const upload = (display) => {
 const before = document.activeElement
 
 onMounted(() => {
+  document.addEventListener('keydown', onKey)
   show()
   stage.value.focus({ preventScroll: true })
 })
 onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onKey)
   clearTimeout(wheelTimer)
   save()
   before?.focus?.({ preventScroll: true })

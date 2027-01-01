@@ -150,23 +150,36 @@ def process_for_tv(
     return TVImage(output.getvalue(), cutout.w * width + 0.5 < LOW_RES_WIDTH)
 
 
+def _to_8_bit(img: Image.Image) -> Image.Image:
+    """16-bit grey to 8-bit grey: convert() cuts all values above 255."""
+    return img.point(lambda value: value / 256).convert("L") if img.mode.startswith("I") else img
+
+
+def _on_white(img: Image.Image, alpha: Image.Image) -> Image.Image:
+    background = Image.new("RGB", img.size, "white")
+    background.paste(img, mask=alpha)
+    return background
+
+
 def to_rgb(img: Image.Image) -> Image.Image:
     """Convert to RGB if necessary (handle RGBA, palette, etc.). Transparent parts become white."""
-    if img.mode.startswith('I'):  # 16-bit grey: convert() cuts all values above 255
-        img = img.point(lambda value: value / 256).convert('L')
+    img = _to_8_bit(img)
     if img.has_transparency_data:
-        img = img.convert('RGBA')
-        background = Image.new('RGB', img.size, (255, 255, 255))
-        background.paste(img, mask=img.getchannel('A'))
-        return background
-    return img if img.mode == 'RGB' else img.convert('RGB')
+        img = img.convert("RGBA")
+        return _on_white(img, img.getchannel("A"))
+    return img if img.mode == "RGB" else img.convert("RGB")
 
 
 def to_srgb(img: Image.Image) -> Image.Image:
     """Like to_rgb(), and with the colours of an embedded profile. The TV and the browser then show the same."""
     profile = img.info.get("icc_profile")
-    if img.mode not in ("RGB", "L", "CMYK") or img.has_transparency_data:
-        img = to_rgb(img)
+    img, alpha = _to_8_bit(img), None
+    grey = img.mode in ("1", "L", "LA")  # stays grey for now: a grey profile does not fit to RGB
+    if img.has_transparency_data:
+        img = img.convert("RGBA")
+        alpha = img.getchannel("A")
+    if alpha or img.mode not in ("RGB", "L", "CMYK"):
+        img = img.convert("L" if grey else "RGB")
     if profile:
         try:
             source = ImageCms.ImageCmsProfile(io.BytesIO(profile))
@@ -177,6 +190,6 @@ def to_srgb(img: Image.Image) -> Image.Image:
                 )
         except (ImageCms.PyCMSError, OSError, TypeError, ValueError) as e:
             _LOGGER.warning(f"The colour profile of the picture is not valid: {e}")
-    img = to_rgb(img)
+    img = _on_white(img, alpha) if alpha else to_rgb(img)
     img.info.pop("icc_profile", None)
     return img

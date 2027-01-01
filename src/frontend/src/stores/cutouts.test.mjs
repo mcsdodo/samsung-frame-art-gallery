@@ -39,6 +39,17 @@ test('it keeps the last 500', () => {
   assert.equal(JSON.parse(browser.data.cutouts).length, 500)
 })
 
+test('more than 500 stay until the page closes', () => {
+  const browser = fake()
+  const cutouts = createCutouts(browser)
+  cutouts.save(Array.from({ length: 700 }, (_, i) => [`p${i}`, A]))
+  cutouts.save([['new', B], ['p1', null]])
+  assert.deepEqual([cutouts.get('p0'), cutouts.get('p1'), cutouts.get('p699'), cutouts.get('new')], [A, null, A, B])
+  const next = createCutouts(browser)
+  assert.deepEqual([next.has('p0'), next.has('p201'), next.has('new')], [false, true, true])
+  assert.equal(JSON.parse(browser.data.cutouts).length, 500)
+})
+
 test('wrong data does not count', () => {
   for (const text of ['{x', '{}', 'null', '[1, null]']) {
     const cutouts = createCutouts(fake(text))

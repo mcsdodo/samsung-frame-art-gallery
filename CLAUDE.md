@@ -207,6 +207,7 @@ This repo is public. Never take the pictures from the live app: it shows the rea
 2. A drag changes only one CSS `transform`. Do not put the cutout into the state of Vue, and do not read the layout in the loop
 3. Keep the frame on whole pixels. If not, a white line shows that the TV does not have
 4. Test it with real touch input through the DevTools protocol, with one and two fingers
+5. A picture can load or fail after the user went to the next one. Take its key from `data-key` of the element: Vue reads `picture.key` in a handler only at the event
 
 ### Modifying image processing
 1. Core logic in `src/services/image_processor.py`
