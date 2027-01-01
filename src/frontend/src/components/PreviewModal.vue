@@ -80,8 +80,10 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { useBackLayer } from '../composables/useBack.js'
 
 const emit = defineEmits(['close', 'upload', 'offset-change'])
+useBackLayer(() => emit('close'))
 const props = defineProps({
   previews: {
     type: Array,
@@ -106,6 +108,11 @@ const props = defineProps({
   selectedPaths: {
     type: Array,
     default: () => []
+  },
+  // path -> {x, y}
+  offsets: {
+    type: Object,
+    default: () => ({})
   }
 })
 
@@ -330,9 +337,9 @@ const loadOriginalImage = async () => {
   const path = props.selectedPaths[0]
   originalImageUrl.value = `/api/images/${encodeURIComponent(path)}/thumbnail?size=1200`
 
-  // Reset offset to center
-  offsetX.value = 0.5
-  offsetY.value = 0.5
+  // The phone preview can have set a position before the user turned the phone
+  offsetX.value = props.offsets[path]?.x ?? 0.5
+  offsetY.value = props.offsets[path]?.y ?? 0.5
 }
 
 // Watch the path itself: the parent passes a new array at each render, and the

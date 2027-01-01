@@ -1,8 +1,21 @@
 <template>
   <div class="collections-panel">
-    <!-- Desktop: Sidebar Layout -->
-    <div v-if="!isMobile" class="sidebar-layout">
+    <!-- Phone: a bar and a bottom sheet. Wide window: a sidebar and a header.
+         The image grid is the same one in both layouts, and it stays mounted. -->
+    <CollectionBottomSheet
+      v-show="isPhone"
+      :collections="collections"
+      :selected-id="selectedCollectionId"
+      :selected-collection="selectedCollection"
+      @select="selectCollection"
+      @create="showNewModal = true"
+      @rename="(c) => { selectCollection(c.id); showRenameModal = true }"
+      @delete="(c) => { selectCollection(c.id); confirmDelete() }"
+    />
+
+    <div class="sidebar-layout">
       <CollectionsSidebar
+        v-show="!isPhone"
         :collections="collections"
         :selected-id="selectedCollectionId"
         @select="selectCollection"
@@ -16,123 +29,37 @@
           @create="showNewModal = true"
         />
 
-        <!-- Collection selected -->
-        <template v-else-if="selectedCollection">
-          <div class="content-header">
-            <div class="header-info">
-              <h2>{{ selectedCollection.name }}</h2>
-              <span class="header-meta">
-                {{ selectedCollection.item_count }} {{ selectedCollection.item_count === 1 ? 'item' : 'items' }}
-                <span v-if="selectedCollection.created_at"> · Created {{ formatDate(selectedCollection.created_at) }}</span>
-              </span>
-            </div>
-            <div class="header-actions">
-              <button class="icon-btn" @click="showRenameModal = true" title="Rename">
-                ✏️
-              </button>
-              <button class="icon-btn danger" @click="confirmDelete" title="Delete">
-                🗑️
-              </button>
-            </div>
+        <div v-if="selectedCollection" v-show="!isPhone" class="content-header">
+          <div class="header-info">
+            <h2>{{ selectedCollection.name }}</h2>
+            <span class="header-meta">
+              {{ selectedCollection.item_count }} {{ selectedCollection.item_count === 1 ? 'item' : 'items' }}
+              <span v-if="selectedCollection.created_at"> · Created {{ formatDate(selectedCollection.created_at) }}</span>
+            </span>
           </div>
-
-          <div v-if="unavailableCount > 0" class="unavailable-notice">
-            {{ unavailableCount }} image(s) unavailable
+          <div class="header-actions">
+            <button class="icon-btn" @click="showRenameModal = true" title="Rename">
+              ✏️
+            </button>
+            <button class="icon-btn danger" @click="confirmDelete" title="Delete">
+              🗑️
+            </button>
           </div>
+        </div>
 
-          <!-- Empty collection -->
-          <EmptyCollection
-            v-if="isEmpty"
-            @go-to-local="goToLocal"
-          />
-
-          <!-- Image grid -->
-          <ImageGrid
-            v-show="!isEmpty"
-            :images="items"
-            :selected-ids="selectedIds"
-            :loading="loading"
-            :is-local="false"
-            :error="loadError"
-            @retry="loadCollectionItems"
-            @toggle="toggleSelection"
-            @select-all="selectAll"
-            @preview="(img) => $emit('preview', img, img.type === 'local')"
-          />
-
-          <!-- Action Bar -->
-          <ActionBar v-if="items.length > 0" class="collections-action-bar">
-            <template #left>
-              <SelectionPreview :images="selectedImages" />
-            </template>
-            <template #default>
-              <div class="action-bar-right">
-                <button
-                  class="remove-btn"
-                  :disabled="selectedIds.size === 0"
-                  @click="removeSelected"
-                >
-                  Remove from Collection
-                </button>
-                <div class="action-bar-controls">
-                  <CropSettings
-                    :has-selection="selectedIds.size > 0"
-                    :allow-reframe="false"
-                    @change="setSettings"
-                    @preview="loadPreviews"
-                  />
-                  <div class="upload-buttons">
-                    <button
-                      class="secondary"
-                      :disabled="selectedIds.size === 0 || uploading"
-                      @click="upload(false)"
-                    >
-                      Upload to TV
-                    </button>
-                    <button
-                      class="primary"
-                      :disabled="selectedIds.size === 0 || uploading"
-                      @click="upload(true)"
-                    >
-                      Upload & Display
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </template>
-          </ActionBar>
-        </template>
-      </div>
-    </div>
-
-    <!-- Mobile: Bottom Sheet Layout -->
-    <template v-else>
-      <CollectionBottomSheet
-        :collections="collections"
-        :selected-id="selectedCollectionId"
-        :selected-collection="selectedCollection"
-        @select="selectCollection"
-        @create="showNewModal = true"
-        @rename="(c) => { selectCollection(c.id); showRenameModal = true }"
-        @delete="(c) => { selectCollection(c.id); confirmDelete() }"
-      />
-
-      <div v-if="!selectedCollectionId" class="empty-state">
-        <EmptyCollections @create="showNewModal = true" />
-      </div>
-
-      <template v-else>
         <div v-if="unavailableCount > 0" class="unavailable-notice">
           {{ unavailableCount }} image(s) unavailable
         </div>
 
+        <!-- Empty collection -->
         <EmptyCollection
-          v-if="isEmpty"
-          @go-to-local="goToLocal"
+          v-if="selectedCollection && isEmpty"
+          @go-to-local="goTo('local')"
         />
 
+        <!-- Image grid -->
         <ImageGrid
-          v-show="!isEmpty"
+          v-show="selectedCollection && !isEmpty"
           :images="items"
           :selected-ids="selectedIds"
           :loading="loading"
@@ -144,62 +71,77 @@
           @preview="(img) => $emit('preview', img, img.type === 'local')"
         />
 
-        <!-- Mobile simplified footer -->
-        <div v-if="items.length > 0" class="mobile-footer">
-          <span class="selected-count">{{ selectedIds.size }} selected</span>
-          <button class="settings-btn" @click="showMobileSettings = true">⚙️</button>
-          <button
-            class="primary"
-            :disabled="selectedIds.size === 0 || uploading"
-            @click="upload(true)"
-          >
-            Upload & Display
-          </button>
-        </div>
-      </template>
-
-      <!-- Mobile settings sheet -->
-      <Teleport to="body">
-        <div v-if="showMobileSettings" class="settings-overlay" @click.self="showMobileSettings = false">
-          <div class="settings-sheet">
-            <div class="settings-handle" @click="showMobileSettings = false">
-              <div class="handle-bar"></div>
-            </div>
-            <CropSettings
-              :has-selection="selectedIds.size > 0"
-              :allow-reframe="false"
-              @change="setSettings"
-              @preview="showMobileSettings = false; loadPreviews()"
-            />
-            <div class="settings-actions">
+        <!-- Action Bar -->
+        <ActionBar v-if="items.length > 0" v-show="!isPhone" class="collections-action-bar">
+          <template #left>
+            <SelectionPreview :images="selectedImages" />
+          </template>
+          <template #default>
+            <div class="action-bar-right">
               <button
-                class="danger"
+                class="remove-btn"
                 :disabled="selectedIds.size === 0"
-                @click="removeSelected(); showMobileSettings = false"
+                @click="removeSelected"
               >
                 Remove from Collection
               </button>
-              <button
-                class="secondary"
-                :disabled="selectedIds.size === 0 || uploading"
-                @click="upload(false); showMobileSettings = false"
-              >
-                Upload to TV
-              </button>
+              <div class="action-bar-controls">
+                <CropSettings
+                  v-model:crop="cropPercent"
+                  v-model:matte="mattePercent"
+                  :has-selection="selectedIds.size > 0"
+                  :allow-reframe="false"
+                  @preview="openPreview"
+                />
+                <div class="upload-buttons">
+                  <button
+                    class="secondary"
+                    :disabled="selectedIds.size === 0 || uploading"
+                    @click="upload(false)"
+                  >
+                    Upload to TV
+                  </button>
+                  <button
+                    class="primary"
+                    :disabled="selectedIds.size === 0 || uploading"
+                    @click="upload(true)"
+                  >
+                    Upload & Display
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      </Teleport>
-    </template>
+          </template>
+        </ActionBar>
 
+        <SelectionActions
+          v-if="isPhone && selectedIds.size > 0"
+          :count="selectedIds.size"
+          :uploading="uploading"
+          @preview="openPreview"
+          @upload="upload"
+        />
+      </div>
+    </div>
+
+    <PhonePreview
+      v-if="showPreview && isPhone"
+      v-model:index="previewIndex"
+      v-model:crop="cropPercent"
+      v-model:matte="mattePercent"
+      :pictures="selectedPictures"
+      :uploading="uploading"
+      @close="showPreview = false"
+      @upload="uploadFromPreview"
+    />
     <PreviewModal
-      v-if="showPreview"
+      v-else-if="showPreview"
       :previews="previews"
       :crop-percent="cropPercent"
       :matte-percent="mattePercent"
       :loading="previewLoading"
       @close="showPreview = false"
-      @upload="uploadFromPreview"
+      @upload="uploadFromPreview(false)"
     />
 
     <!-- New Collection Modal -->
@@ -239,7 +181,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch, inject } from 'vue'
+import { ref, computed, onMounted, watch, inject } from 'vue'
 import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
 import CropSettings from '../components/CropSettings.vue'
@@ -249,25 +191,18 @@ import EmptyCollections from '../components/EmptyCollections.vue'
 import EmptyCollection from '../components/EmptyCollection.vue'
 import CollectionBottomSheet from '../components/CollectionBottomSheet.vue'
 import PreviewModal from '../components/PreviewModal.vue'
+import PhonePreview from '../components/PhonePreview.vue'
+import SelectionActions from '../components/SelectionActions.vue'
+import { useBackLayer, goTo } from '../composables/useBack.js'
+import { useProcessing } from '../composables/useProcessing.js'
+import { isPhone } from '../composables/useScreen.js'
+import { useSelection } from '../composables/useSelection.js'
+import { useTvMarks } from '../composables/useTvMarks.js'
 import { requestJson, jsonBody, uploadOutcome } from '../utils/api.js'
 
 const emit = defineEmits(['uploaded', 'preview', 'switch-tab'])
 const showToast = inject('showToast')
 const refreshTvStatus = inject('refreshTvStatus')
-
-// Responsive
-const isMobile = ref(window.innerWidth < 768)
-const checkMobile = () => {
-  isMobile.value = window.innerWidth < 768
-}
-
-onMounted(() => {
-  window.addEventListener('resize', checkMobile)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('resize', checkMobile)
-})
 
 const collections = ref([])
 const selectedCollectionId = ref(null)
@@ -284,21 +219,28 @@ const unavailableCount = ref(0)
 // Hide the grid with v-show: MasonryWall throws if it unmounts while it redraws
 const isEmpty = computed(() => items.value.length === 0 && !loading.value && !loadError.value)
 
-const cropPercent = ref(0)
-const mattePercent = ref(10)
-
 const showNewModal = ref(false)
 const newCollectionName = ref('')
 const showRenameModal = ref(false)
 const renameValue = ref('')
-const showMobileSettings = ref(false)
-const showPreview = ref(false)
-const previewLoading = ref(false)
-const previews = ref([])
+
+for (const dialog of [showNewModal, showRenameModal]) {
+  useBackLayer(() => { dialog.value = false }, { open: () => dialog.value })
+}
 
 // Computed for selection preview
 const selectedImages = computed(() =>
   items.value.filter(i => selectedIds.value.has(i._id))
+)
+
+const selectedPictures = computed(() =>
+  selectedImages.value.map(i => ({
+    key: i._id,
+    name: i.name || i.title,
+    src: i.type === 'local' ? `${i.thumbnail}?size=1200` : i.thumbnail,
+    width: i.width,
+    height: i.height
+  }))
 )
 
 // Format date helper
@@ -308,17 +250,14 @@ const formatDate = (dateStr) => {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
-// Navigate to local tab
-const goToLocal = () => {
-  // Update URL and trigger parent to switch tabs
-  const params = new URLSearchParams(window.location.search)
-  params.set('tab', 'local')
-  window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`)
-  window.location.reload()
-}
-
 const selectCollection = (id) => {
   if (id === selectedCollectionId.value) return
+  selectedCollectionId.value = id
+  loadCollectionItems()
+}
+
+// Also loads the items of a collection that is open already: it can have new ones
+const openCollection = (id) => {
   selectedCollectionId.value = id
   loadCollectionItems()
 }
@@ -405,11 +344,6 @@ const selectAll = (checked) => {
   }
 }
 
-const setSettings = (settings) => {
-  cropPercent.value = settings.crop
-  mattePercent.value = settings.matte
-}
-
 const createCollection = async () => {
   const name = newCollectionName.value.trim()
   if (!name) return
@@ -487,13 +421,10 @@ const splitSelection = () => ({
   objectIds: selectedImages.value.filter(i => i.type === 'met').map(i => i.object_id)
 })
 
-const loadPreviews = async () => {
-  if (selectedIds.value.size === 0) return
-
-  showPreview.value = true
-  previewLoading.value = true
-  previews.value = []
-
+const {
+  cropPercent, mattePercent,
+  showPreview, previewIndex, previewLoading, previews, openPreview
+} = useProcessing(selectedIds, async () => {
   const { paths, objectIds } = splitSelection()
   const settings = { crop_percent: cropPercent.value, matte_percent: mattePercent.value }
   const requests = []
@@ -503,21 +434,13 @@ const loadPreviews = async () => {
   if (objectIds.length > 0) {
     requests.push(requestJson('/api/met/preview', jsonBody('POST', { object_ids: objectIds, ...settings })))
   }
+  const results = await Promise.all(requests)
+  return results.flatMap(data => data.previews || [])
+})
 
-  try {
-    const results = await Promise.all(requests)
-    previews.value = results.flatMap(data => data.previews || [])
-  } catch (e) {
-    console.error('Preview failed:', e)
-    showToast(`Could not make the preview: ${e.message}`, 'error')
-  } finally {
-    previewLoading.value = false
-  }
-}
-
-const uploadFromPreview = async () => {
+const uploadFromPreview = async (display) => {
   showPreview.value = false
-  await upload(false)
+  await upload(display)
 }
 
 const upload = async (display) => {
@@ -575,9 +498,23 @@ watch(showRenameModal, (show) => {
   }
 })
 
+useSelection('collections', selectedIds, {
+  selectAll,
+  action: { label: 'Remove from Collection', run: removeSelected }
+})
+
+useTvMarks('collections', {
+  load: async () => {
+    if (!selectedCollectionId.value) return []
+    return (await requestJson(`/api/collections/${selectedCollectionId.value}/items`)).items
+  },
+  items: () => items.value,
+  key: (item) => `${item.type}:${item.path || item.object_id}`
+})
+
 onMounted(loadCollections)
 
-defineExpose({ loadCollections })
+defineExpose({ loadCollections, openCollection })
 </script>
 
 <style scoped>
@@ -590,6 +527,12 @@ defineExpose({ loadCollections })
   grid-row: 2 / -1; /* Start after tabs, span to end */
   min-height: 0;
   overflow: hidden;
+}
+
+@media (max-width: 767.98px) {
+  .sidebar-layout {
+    flex: 1;
+  }
 }
 
 .main-content {
@@ -764,25 +707,6 @@ defineExpose({ loadCollections })
   background: #4a2a2e;
 }
 
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 4rem 2rem;
-  color: #888;
-  gap: 1rem;
-}
-
-.empty-state button {
-  padding: 0.75rem 1.5rem;
-  border-radius: 4px;
-  border: none;
-  background: #4a90d9;
-  color: white;
-  cursor: pointer;
-}
-
 .unavailable-notice {
   padding: 0.5rem 1rem;
   background: #3a2a2e;
@@ -858,100 +782,4 @@ defineExpose({ loadCollections })
   cursor: not-allowed;
 }
 
-/* Mobile footer */
-.mobile-footer {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  background: #1a1a2e;
-  border-top: 1px solid #2a2a4e;
-}
-
-.selected-count {
-  flex: 1;
-  font-size: 0.9rem;
-  color: var(--collection-text-secondary);
-}
-
-.settings-btn {
-  padding: 0.5rem;
-  background: #2a2a4e;
-  border: none;
-  border-radius: 6px;
-  font-size: 1.25rem;
-  cursor: pointer;
-}
-
-.mobile-footer .primary {
-  padding: 0.6rem 1rem;
-  background: var(--collection-accent);
-  color: #1a1a2e;
-  border: none;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.mobile-footer .primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Mobile settings sheet */
-.settings-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 1000;
-  display: flex;
-  align-items: flex-end;
-}
-
-.settings-sheet {
-  width: 100%;
-  background: #1a1a2e;
-  border-radius: 16px 16px 0 0;
-  padding: 0 1rem 1.5rem;
-}
-
-.settings-handle {
-  padding: 0.75rem 0;
-  display: flex;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.settings-handle .handle-bar {
-  width: 40px;
-  height: 4px;
-  background: #3a3a5e;
-  border-radius: 2px;
-}
-
-.settings-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-
-.settings-actions button {
-  width: 100%;
-  padding: 0.75rem;
-  border: none;
-  border-radius: 6px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.settings-actions .danger {
-  background: #4a2a2e;
-  color: #ff9999;
-}
-
-.settings-actions .secondary {
-  background: #3a3a5e;
-  color: white;
-}
 </style>

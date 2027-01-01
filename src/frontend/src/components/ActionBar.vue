@@ -53,4 +53,29 @@
   background: #d94a4a;
   color: white;
 }
+
+/* At the bottom of the screen, in the place of the navigation */
+@media (max-width: 767.98px) {
+  .action-bar {
+    flex: none;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  }
+
+  .actions {
+    flex: 1;
+    flex-wrap: nowrap;
+  }
+
+  :deep(button) {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  :deep(button.primary) {
+    flex: 1;
+    padding: 0 8px;
+  }
+}
 </style>

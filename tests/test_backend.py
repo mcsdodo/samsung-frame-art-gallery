@@ -1,6 +1,7 @@
 """Backend tests. Run from the repo root: python -m unittest discover tests"""
 import asyncio
 import io
+import json
 import os
 import tempfile
 import unittest
@@ -11,16 +12,25 @@ from unittest import mock
 _TMP = tempfile.TemporaryDirectory()
 os.environ.setdefault("THUMBNAILS_DIR", str(Path(_TMP.name) / "thumbnails"))
 os.environ.setdefault("IMAGES_DIR", str(Path(_TMP.name) / "images"))
+os.environ.setdefault("DATA_DIR", str(Path(_TMP.name) / "data"))
+os.environ.pop("TV_IP", None)
 
+from fastapi import HTTPException, UploadFile  # noqa: E402
 from PIL import Image  # noqa: E402
 
+from src import main  # noqa: E402
 from src.api import collections as collections_api  # noqa: E402
+from src.api import images as images_api  # noqa: E402
+from src.api import met as met_api  # noqa: E402
 from src.api import tv as tv_api  # noqa: E402
-from src.services import met_client, thumbnails, tv_settings  # noqa: E402
+from src.services import (  # noqa: E402
+    collections, local_images, met_client, thumbnails, tv_settings, tv_uploads
+)
 from src.services.image_processor import generate_preview, process_for_tv  # noqa: E402
 from samsungframetv.exceptions import ChannelTimeoutError, UnauthorizedError  # noqa: E402
 from websocket import WebSocketTimeoutException  # noqa: E402
 from src.services import tv_client as tv_client_module  # noqa: E402
+from src.services import tv_discovery  # noqa: E402
 from src.services.tv_client import TVClient  # noqa: E402
 
 
@@ -43,12 +53,20 @@ class FakeArt:
     def __init__(self, result):
         self.result = result
         self.shown = []
+        self.on_tv = []
 
     def upload(self, data, matte, portrait_matte):
         return self.result
 
     def select_image(self, content_id):
         self.shown.append(content_id)
+
+    def available(self):
+        return [{"content_id": i} for i in self.on_tv]
+
+    def delete(self, content_id):
+        self.on_tv.remove(content_id)
+        return True
 
 
 def tv_with(result):
@@ -90,6 +108,20 @@ class TvIpVariable(unittest.TestCase):
                 mock.patch.object(tv_settings, "SETTINGS_FILE", Path(d) / "tv_settings.json"), \
                 mock.patch.dict(os.environ, {"TV_IP": ""}):
             self.assertFalse(tv_settings.load_settings().configured)
+
+
+class TvSearch(unittest.TestCase):
+    def test_only_private_networks_and_no_duplicates(self):
+        nets = tv_discovery.home_networks(["192.168.7.3", None, "", "8.8.8.8", "169.254.169.254", "x", "192.168.7.9", "10.1.2.3"])
+        self.assertEqual([str(n) for n in nets], ["192.168.7.0/24", "10.1.2.0/24"])
+
+    def test_the_answers_of_the_addresses_and_the_multicast_become_one_list(self):
+        tv = tv_discovery.DiscoveredTV
+        with mock.patch.object(tv_discovery, "_own_address", return_value=None), \
+                mock.patch.object(tv_discovery, "_probe", side_effect=lambda ip: tv(ip, "Probe") if ip == "192.168.7.5" else None), \
+                mock.patch.object(tv_discovery, "_discover_ssdp", return_value=[tv("192.168.7.5", "M"), tv("192.168.7.6", "M")]):
+            found = tv_discovery.discover_tvs(["192.168.7.3"])
+        self.assertEqual([(t.ip, t.name) for t in found], [("192.168.7.5", "Probe"), ("192.168.7.6", "M")])
 
 
 class Pairing(unittest.TestCase):
@@ -137,14 +169,14 @@ class DisplayLastReady(unittest.TestCase):
         client = mock.Mock()
         client.upload_artwork.return_value = {"content_id": "a"}
         with tempfile.TemporaryDirectory() as d, \
-                mock.patch.object(tv_api, "IMAGES_DIR", Path(d)), \
+                mock.patch.object(local_images, "IMAGES_DIR", Path(d)), \
                 mock.patch.object(tv_api, "get_tv_client", return_value=client), \
                 mock.patch.object(tv_api, "process_for_tv", side_effect=lambda data, *a: data):
             (Path(d) / "a.jpg").write_bytes(b"a")
             request = tv_api.UploadRequest(paths=["a.jpg", "missing.jpg"], display=True)
             results = asyncio.run(tv_api.upload_artwork(request))["results"]
         self.assertEqual([r["success"] for r in results], [True, False])
-        client.upload_artwork.assert_called_once_with(b"a", True)
+        client.upload_artwork.assert_called_once_with(b"a", True, tv_uploads.Origin("a.jpg", "local", "a.jpg"))
 
 
 class Orientation(unittest.TestCase):
@@ -166,7 +198,7 @@ class Orientation(unittest.TestCase):
             self.assertLess(thumb.width, thumb.height)
 
     def test_the_cleanup_keeps_current_cache_files(self):
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(thumbnails, "IMAGES_DIR", Path(d)):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(local_images, "IMAGES_DIR", Path(d)):
             path = Path(d) / "phone.jpg"
             path.write_bytes(sideways_jpeg())
             thumbnails.get_image_dimensions(path)
@@ -250,6 +282,263 @@ class CollectionCovers(unittest.TestCase):
             self.assertEqual(covers, ["/api/images/a%20b%2Fc.jpg/thumbnail", None, "http://img/7.jpg"])
             client.get_object.side_effect = met_client.MetRateLimitError("x")
             self.assertIsNone(asyncio.run(collections_api.cover_thumbnail(met)))
+
+
+def picture(fmt="JPEG", size=(30, 20), mode="RGB", **kwargs):
+    out = io.BytesIO()
+    Image.new(mode, size, 0).save(out, fmt, **kwargs)
+    return out.getvalue()
+
+
+class TempFolders(unittest.TestCase):
+    """Each test gets its own folders for the images and the data, and no TV."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.images = Path(tmp.name) / "images"
+        self.data = Path(tmp.name) / "data"
+        self.images.mkdir()
+        for target, name, value in (
+            (local_images, "IMAGES_DIR", self.images),
+            (local_images, "PHONE_DIR", self.data / "From phone"),
+            (tv_uploads, "UPLOADS_FILE", self.data / "tv_uploads.json"),
+            (collections, "COLLECTIONS_FILE", self.data / "collections.json"),
+            (tv_settings, "SETTINGS_FILE", self.data / "tv_settings.json"),
+            (TVClient, "_instance", None),
+            (TVClient, "_current_ip", None),
+        ):
+            patcher = mock.patch.object(target, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def connect(self, result="MY_F0001", ip="192.0.2.1"):
+        client = TVClient.configure(ip)
+        art = FakeArt(result)
+        client._tv = mock.Mock(art=lambda: art)
+        return client, art
+
+    def send(self, *files):
+        uploads = [UploadFile(io.BytesIO(data), filename=name) for name, data in files]
+        return asyncio.run(images_api.upload_phone_photos(uploads))
+
+    def listed(self, folder=None):
+        return images_api.list_images(folder)["images"]
+
+
+class PngFiles(TempFolders):
+    def test_a_transparent_png_works_like_a_jpeg(self):
+        Image.new("RGBA", (40, 20), (0, 0, 0, 0)).save(self.images / "a.PNG")
+        item = self.listed()[0]
+        self.assertEqual((item["name"], item["width"], item["height"]), ("a.PNG", 40, 20))
+        small = images_api.get_thumbnail("a.PNG", 200)
+        pixel = Image.open(io.BytesIO(small.body)).getpixel((20, 10))
+        self.assertTrue(all(c > 250 for c in pixel), pixel)
+        self.assertEqual(images_api.get_full_image("a.PNG").media_type, "image/png")
+
+
+class LocalPaths(TempFolders):
+    def test_a_path_cannot_leave_its_folder(self):
+        sibling = self.images.parent / "images-private"
+        sibling.mkdir()
+        (sibling / "a.jpg").write_bytes(picture())
+        (self.data).mkdir()
+        (self.data / "tv_settings.json").write_text("{}")
+        for path in ("../images-private/a.jpg", "From phone/../tv_settings.json", "From phone/../../images-private/a.jpg",
+                     str(sibling / "a.jpg"), "a\0.jpg"):
+            with self.subTest(path), self.assertRaises(HTTPException) as e:
+                images_api.get_safe_path(path)
+            self.assertEqual(e.exception.status_code, 403)
+
+    def test_a_collection_does_not_show_files_from_other_folders(self):
+        (self.images.parent / "secret.jpg").write_bytes(picture())
+        c = collections.create_collection("c")
+        collections.add_items_to_collection(c.id, [collections.CollectionItem(type="local", path="../secret.jpg")])
+        result = asyncio.run(collections_api.get_collection_items(c.id))
+        self.assertEqual((result["items"], result["unavailable_count"]), ([], 1))
+
+
+class PhonePhotos(TempFolders):
+    def test_a_photo_is_upright_jpeg_and_behaves_like_a_local_image(self):
+        result = self.send(("IMG 1.jpeg", sideways_jpeg()))
+        self.assertEqual(result["failed"], [])
+        item = result["images"][0]
+        self.assertEqual((item["path"], item["name"], item["width"], item["height"], item["on_tv"]),
+                         ("From phone/IMG 1.jpg", "IMG 1.jpg", 40, 60, False))
+        self.assertEqual(self.listed(), [item])
+        self.assertEqual(self.listed("From phone"), [item])
+        self.assertEqual(images_api.list_folders()["folders"], ["From phone"])
+
+        stored = Image.open(self.data / "From phone" / "IMG 1.jpg")
+        self.assertEqual((stored.format, stored.size, dict(stored.getexif())), ("JPEG", (40, 60), {}))
+        self.assertGreater(stored.getpixel((20, 10))[0], 200)
+        self.assertEqual(images_api.get_thumbnail(item["path"], 200).media_type, "image/jpeg")
+        self.assertTrue(images_api.get_full_image(item["path"]).body)
+        previews = asyncio.run(tv_api.preview_processed(tv_api.PreviewRequest(paths=[item["path"]])))["previews"]
+        self.assertEqual([p["name"] for p in previews], ["IMG 1.jpg"])
+
+        c = collections.create_collection("c")
+        collections.add_items_to_collection(c.id, [collections.CollectionItem(type="local", path=item["path"])])
+        resolved = asyncio.run(collections_api.get_collection_items(c.id))["items"][0]
+        self.assertEqual((resolved["path"], resolved["width"], resolved["on_tv"]), (item["path"], 40, False))
+
+    def test_the_photos_show_without_an_images_folder(self):
+        self.send(("a.jpg", picture()))
+        with mock.patch.object(local_images, "IMAGES_DIR", self.images / "missing"):
+            self.assertEqual([i["path"] for i in self.listed()], ["From phone/a.jpg"])
+            self.assertEqual(images_api.list_folders()["folders"], ["From phone"])
+
+    def test_the_folder_is_empty_before_the_first_photo(self):
+        self.assertEqual(self.listed("From phone"), [])
+
+    def test_the_cache_cleanup_keeps_the_thumbnails(self):
+        self.send(("a.jpg", picture()))
+        path = local_images.resolve_image("From phone/a.jpg")
+        thumbnails.generate_thumbnail(path)
+        thumbnails.cleanup_orphaned_thumbnails()
+        self.assertTrue(thumbnails.get_cache_path(str(path)).exists())
+
+    def test_an_equal_name_gets_a_number(self):
+        result = self.send(("image.jpg", picture()), ("image.png", picture("PNG")), ("image.jpg", picture()))
+        self.assertEqual([i["name"] for i in result["images"]], ["image.jpg", "image (2).jpg", "image (3).jpg"])
+
+    def test_a_name_cannot_leave_the_folder(self):
+        names = ["../../evil.jpg", "..\\..\\evil2.jpg", "/etc/evil3.jpg", "..", "", ".hidden.jpg", "a\0b\n.jpg", "\u010d" * 300 + ".jpg"]
+        result = self.send(*((n, picture()) for n in names))
+        self.assertEqual(result["failed"], [])
+        self.assertEqual([i["name"] for i in result["images"]],
+                         ["evil.jpg", "evil2.jpg", "evil3.jpg", "photo.jpg", "photo (2).jpg", "hidden.jpg", "ab.jpg", "\u010d" * 100 + ".jpg"])
+        self.assertEqual(len(list((self.data / "From phone").iterdir())), len(names))
+        self.assertEqual([p.name for p in self.data.iterdir()], ["From phone"])
+
+    def test_transparent_png_gets_a_white_background(self):
+        self.send(("t.png", picture("PNG", mode="RGBA")))
+        self.assertGreater(Image.open(self.data / "From phone" / "t.jpg").getpixel((5, 5))[0], 250)
+
+    def test_a_bad_file_does_not_stop_the_others(self):
+        with mock.patch.object(local_images, "MAX_PHOTO_BYTES", 5000):
+            result = self.send(("note.jpg", b"text"), ("anim.gif", picture("GIF")), ("cut.jpg", picture(size=(300, 300))[:700]),
+                               ("big.jpg", b"x" * 5001), ("good.jpg", picture()))
+        self.assertEqual([i["name"] for i in result["images"]], ["good.jpg"])
+        self.assertEqual([f["name"] for f in result["failed"]], ["note.jpg", "anim.gif", "cut.jpg", "big.jpg"])
+        self.assertIn("JPEG and PNG", result["failed"][0]["error"])
+        self.assertIn("too large", result["failed"][3]["error"])
+
+    def test_a_disk_error_is_a_failed_photo(self):
+        with mock.patch("src.services.data_store.os.replace", side_effect=OSError("disk full")):
+            result = self.send(("a.jpg", picture()))
+        self.assertEqual((result["images"], result["failed"][0]["name"]), ([], "a.jpg"))
+        self.assertEqual(list((self.data / "From phone").iterdir()), [])
+
+
+class SentToTheTv(TempFolders):
+    def upload(self, path, display=False):
+        with mock.patch.object(tv_api, "process_for_tv", side_effect=lambda data, *a: data):
+            return asyncio.run(tv_api.upload_artwork(tv_api.UploadRequest(paths=[path], display=display)))["results"][0]
+
+    def artwork(self):
+        return {a["content_id"]: a["name"] for a in asyncio.run(tv_api.list_artwork())["artwork"]}
+
+    def marks(self):
+        return {i["path"]: i["on_tv"] for i in self.listed()}
+
+    def test_name_and_mark_follow_the_life_of_a_picture(self):
+        (self.images / "sea.jpg").write_bytes(picture())
+        (self.images / "hill.jpg").write_bytes(picture())
+        client, art = self.connect()
+        self.assertTrue(self.upload("sea.jpg")["success"])
+        self.assertEqual(self.marks(), {"sea.jpg": True, "hill.jpg": False})
+        entry = json.loads(tv_uploads.UPLOADS_FILE.read_text())["uploads"][0]
+        self.assertEqual({k: entry[k] for k in ("content_id", "name", "source", "source_key")},
+                         {"content_id": "MY_F0001", "name": "sea.jpg", "source": "local", "source_key": "sea.jpg"})
+        self.assertTrue(entry["time"])
+
+        art.on_tv = ["MY_F0001", "SAM-1"]
+        self.assertEqual(self.artwork(), {"MY_F0001": "sea.jpg", "SAM-1": None})
+
+        # The mark stays after a restart, before the TV answers
+        self.connect()
+        self.assertTrue(self.marks()["sea.jpg"])
+
+        # Removed on the TV itself: no mark, but the entry stays
+        art = self.connect()[1]
+        self.artwork()
+        self.assertFalse(self.marks()["sea.jpg"])
+        art.on_tv = ["MY_F0001"]
+        self.assertEqual(self.artwork(), {"MY_F0001": "sea.jpg"})
+
+        asyncio.run(tv_api.delete_artwork("MY_F0001"))
+        self.assertFalse(self.marks()["sea.jpg"])
+        self.assertEqual(json.loads(tv_uploads.UPLOADS_FILE.read_text())["uploads"], [])
+
+    def test_a_picture_that_the_tv_does_not_show_is_still_known(self):
+        (self.images / "sea.jpg").write_bytes(picture())
+        client, art = self.connect()
+        art.select_image = mock.Mock(side_effect=RuntimeError("busy"))
+        self.assertFalse(self.upload("sea.jpg", display=True)["success"])
+        self.assertTrue(self.marks()["sea.jpg"])
+
+    def test_the_marks_belong_to_one_tv(self):
+        (self.images / "sea.jpg").write_bytes(picture())
+        self.connect()
+        self.upload("sea.jpg")
+        art = self.connect(ip="192.0.2.2")[1]
+        art.on_tv = ["MY_F0001"]
+        self.assertEqual(self.artwork(), {"MY_F0001": None})
+        self.assertFalse(self.marks()["sea.jpg"])
+
+    def test_museum_pictures(self):
+        self.connect()
+        obj = {**met_object(7), "title": "Wheat"}
+        museum = mock.Mock()
+        museum.get_object.return_value = obj
+        museum.fetch_image.return_value = picture()
+        museum.search = mock.AsyncMock(side_effect=lambda **k: {"objects": [{"object_id": 7}, {"object_id": 8}]})
+        with mock.patch.object(met_api, "get_met_client", return_value=museum), \
+                mock.patch.object(collections_api, "get_met_client", return_value=museum):
+            r = asyncio.run(met_api.upload_met_artwork(met_api.MetUploadRequest(object_ids=[7])))["results"][0]
+            self.assertEqual((r["success"], r["content_id"]), (True, "MY_F0001"))
+            for found in (asyncio.run(met_api.get_highlights()), asyncio.run(met_api.search_objects())):
+                self.assertEqual([o["on_tv"] for o in found["objects"]], [True, False])
+            c = collections.create_collection("c")
+            collections.add_items_to_collection(c.id, [collections.CollectionItem(type="met", object_id=7)])
+            self.assertTrue(asyncio.run(collections_api.get_collection_items(c.id))["items"][0]["on_tv"])
+        self.assertEqual(tv_uploads.names("192.0.2.1"), {"MY_F0001": "Wheat"})
+
+    def test_a_bad_file_or_disk_does_not_stop_the_app(self):
+        (self.images / "sea.jpg").write_bytes(picture())
+        self.connect()
+        self.data.mkdir()
+        for text in ("{", "[]", "null", '{"uploads": 5, "on_tv": []}', '{"uploads": [1, {"tv": "192.0.2.1"}], "on_tv": {"192.0.2.1": 4}}',
+                     '{"uploads": [{"tv": "192.0.2.1", "content_id": []}]}'):
+            with self.subTest(text):
+                tv_uploads.UPLOADS_FILE.write_text(text)
+                self.assertFalse(self.marks()["sea.jpg"])
+                self.assertTrue(self.upload("sea.jpg")["success"])
+                self.assertTrue(self.marks()["sea.jpg"])
+        with mock.patch.object(tv_uploads, "write_json", side_effect=OSError("read-only")):
+            self.assertTrue(self.upload("sea.jpg")["success"])
+
+
+class Delivery(unittest.TestCase):
+    def test_health_does_not_need_a_tv(self):
+        with mock.patch("src.services.tv_client.SamsungTVWS", side_effect=AssertionError("call to the TV")):
+            self.assertEqual(asyncio.run(main.health()), {"status": "ok"})
+
+    def test_only_files_of_the_build_are_served(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "static"
+            (root / "assets").mkdir(parents=True)
+            for name in ("index.html", "manifest.webmanifest", "icon-192.png"):
+                (root / name).write_text("x")
+            (Path(d) / "secret").write_text("x")
+            (Path(d) / "static-old").mkdir()
+            (Path(d) / "static-old" / "a").write_text("x")
+            for path in ("../secret", "../static-old/a", str(Path(d) / "secret"), "assets", "", "tv", "a\0"):
+                with self.subTest(path):
+                    self.assertEqual(main.spa_file(root, path), root / "index.html")
+            for name, media_type in (("manifest.webmanifest", "application/manifest+json"), ("icon-192.png", "image/png")):
+                self.assertEqual(main.FileResponse(main.spa_file(root, name)).media_type, media_type)
 
 
 if __name__ == "__main__":

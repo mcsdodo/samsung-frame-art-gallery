@@ -1,7 +1,7 @@
 // Run: npm test (in src/frontend)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { requestJson, uploadOutcome, itemCount } from './api.js';
+import { requestJson, uploadOutcome, photosOutcome, itemCount } from './api.js';
 
 const reply = (status, body) => async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
 
@@ -42,4 +42,12 @@ test('uploadOutcome: no results is an error, not a success', () => {
 
 test('itemCount: singular and plural', () => {
   assert.deepEqual([0, 1, 2].map((n) => itemCount(n, 'item')), ['0 items', '1 item', '2 items']);
+});
+
+test('photosOutcome: names the photo that failed', () => {
+  const images = [{ name: 'a.jpg' }];
+  const failed = [{ name: 'b.gif', error: 'Not a photo' }];
+  assert.deepEqual(photosOutcome({ images, failed: [] }), { message: 'Added 1 photo to the folder "From phone"', type: 'success' });
+  assert.deepEqual(photosOutcome({ images, failed }), { message: '1 of 2 photos not added: b.gif: Not a photo', type: 'error' });
+  assert.equal(photosOutcome({ images: [], failed: [] }).type, 'error');
 });

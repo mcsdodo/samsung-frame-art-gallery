@@ -45,6 +45,25 @@ app.include_router(tv.router, prefix="/api/tv", tags=["tv"])
 app.include_router(met.router, prefix="/api/met", tags=["met"])
 app.include_router(collections.router, prefix="/api/collections", tags=["collections"])
 
+
+@app.get("/api/health")
+async def health():
+    """For the health check of the container. It does not call the TV."""
+    return {"status": "ok"}
+
+
+def spa_file(root: Path, path: str) -> Path:
+    """The requested file of the build, or index.html. Files outside the build are never served."""
+    index = root / "index.html"
+    try:
+        file_path = (root / path).resolve()
+        if file_path.is_relative_to(root.resolve()) and file_path.is_file():
+            return file_path
+    except (OSError, ValueError):  # for example a name that is too long, or a null character
+        pass
+    return index
+
+
 # Serve static frontend (Vue build output)
 static_path = Path(__file__).parent.parent / "static"
 if static_path.exists():
@@ -52,7 +71,4 @@ if static_path.exists():
 
     @app.get("/{full_path:path}")
     async def serve_spa(full_path: str):
-        file_path = static_path / full_path
-        if file_path.exists() and file_path.is_file():
-            return FileResponse(file_path)
-        return FileResponse(static_path / "index.html")
+        return FileResponse(spa_file(static_path, full_path))

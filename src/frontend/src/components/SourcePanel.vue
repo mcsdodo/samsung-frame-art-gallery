@@ -1,31 +1,31 @@
 <template>
   <div class="source-panel">
-    <div class="source-tabs" :class="{ 'collections-active': activeTab === 'collections' }">
+    <div v-show="!isPhone" class="source-tabs" :class="{ 'collections-active': sourceTab === 'collections' }">
       <button
         v-for="tab in tabs"
         :key="tab.id"
-        :class="{ active: activeTab === tab.id }"
-        @click="activeTab = tab.id"
+        :class="{ active: sourceTab === tab.id }"
+        @click="goTo(tab.id)"
       >
         {{ tab.label }}
       </button>
     </div>
 
     <LocalPanel
-      v-show="activeTab === 'local'"
+      v-show="sourceTab === 'local'"
       @uploaded="$emit('uploaded')"
       @preview="(img) => $emit('preview', img, true)"
     />
 
     <MetPanel
-      v-show="activeTab === 'met'"
+      v-show="sourceTab === 'met'"
       @uploaded="$emit('uploaded')"
       @preview="(img) => $emit('preview', img, false)"
     />
 
     <CollectionsPanel
       ref="collectionsPanel"
-      v-show="activeTab === 'collections'"
+      v-show="sourceTab === 'collections'"
       @uploaded="$emit('uploaded')"
       @preview="(img, isLocal) => $emit('preview', img, isLocal)"
     />
@@ -33,10 +33,12 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import { ref, watch, provide, onMounted } from 'vue'
 import LocalPanel from '../views/LocalPanel.vue'
 import MetPanel from '../views/MetPanel.vue'
 import CollectionsPanel from '../views/CollectionsPanel.vue'
+import { place, sourceTab, goTo } from '../composables/useBack.js'
+import { isPhone } from '../composables/useScreen.js'
 
 defineEmits(['uploaded', 'preview'])
 
@@ -48,24 +50,21 @@ const tabs = [
   { id: 'collections', label: 'Collections' }
 ]
 
-// Read tab from URL if specified
-const getUrlTab = () => {
-  const params = new URLSearchParams(window.location.search)
-  return params.get('tab')
-}
-
-// Start with 'local', will switch to 'met' if no local images
-const activeTab = ref(getUrlTab() || 'local')
+provide('openCollection', (id) => {
+  goTo('collections')
+  collectionsPanel.value.openCollection(id)
+})
 
 // Check for local images and switch to Met if none exist
 onMounted(async () => {
   // Only auto-switch if no tab specified in URL
-  if (!getUrlTab()) {
+  if (!new URLSearchParams(window.location.search).get('tab')) {
     try {
       const res = await fetch('/api/images')
       const data = await res.json()
-      if (!data.images || data.images.length === 0) {
-        activeTab.value = 'met'
+      // The user can open another place before the reply comes
+      if ((!data.images || data.images.length === 0) && place.value === 'local') {
+        goTo('met', { replace: true })
       }
     } catch (e) {
       // If fetch fails, stay on local tab
@@ -73,17 +72,9 @@ onMounted(async () => {
   }
 })
 
-// Update URL when tab changes and refresh data
-watch(activeTab, (newTab) => {
-  const params = new URLSearchParams(window.location.search)
-  params.set('tab', newTab)
-  const newUrl = `${window.location.pathname}?${params.toString()}`
-  window.history.replaceState({}, '', newUrl)
-
-  // Refresh collections when switching to collections tab
-  if (newTab === 'collections' && collectionsPanel.value) {
-    collectionsPanel.value.loadCollections()
-  }
+// Refresh collections when switching to collections tab
+watch(sourceTab, (tab) => {
+  if (tab === 'collections') collectionsPanel.value?.loadCollections()
 })
 </script>
 

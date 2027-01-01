@@ -87,7 +87,9 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .icard.now { border-color: #44ff44; }
 .icard .cb { position: absolute; top: 8px; left: 8px; width: 20px; height: 20px; line-height: 18px; }
 .icard .nm { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; background: linear-gradient(transparent, rgba(0,0,0,0.8)); }
+.icard .nm span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
 .icard .nm b { background: #44ff44; color: black; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; }
+.icard .nm b.tv { flex: none; background: var(--field); color: white; }
 .a1 { background: linear-gradient(135deg, #7a5c9e, #2b3a67); } .a2 { background: linear-gradient(135deg, #c98f4e, #5b2e1f); }
 .a3 { background: linear-gradient(135deg, #4f8a6b, #1d3b2f); } .a4 { background: linear-gradient(135deg, #9db4c0, #3b5266); }
 .a5 { background: linear-gradient(135deg, #d9a5a0, #6b3a4b); } .a6 { background: linear-gradient(135deg, #c2b280, #4a4a2a); }
@@ -115,17 +117,50 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .th { width: 40px; height: 40px; border-radius: 4px; flex: none; display: flex; align-items: center; justify-content: center; }
 .th.none { background: var(--line); opacity: 0.7; }
 .seclab { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; color: #666; }
+/* The phone layout, below 768 px */
+.phdr { flex: none; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 16px; background: var(--bar); border-bottom: 1px solid var(--line); color: white; }
+.phdr .t { font-size: 1.1rem; font-weight: 700; white-space: nowrap; }
+.phdr .hb { min-width: 44px; height: 44px; padding: 0 8px; display: flex; align-items: center; justify-content: center; text-align: center; font: 500 14px Arial, sans-serif; color: #ccc; }
+.phdr .hb.x { color: white; font-size: 1.5rem; }
+.phdr.psel { justify-content: flex-start; gap: 4px; padding-left: 4px; }
+.phdr.psel .t, .phdr.pprev .t { flex: 1; min-width: 0; }
+.phdr.pprev { gap: 8px; }
+.bnav { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bar); border-top: 1px solid var(--line); }
+.bnav span { height: 57px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-top: 2px solid transparent; color: #a0a0ae; font-size: 12px; }
+.bnav span.on { color: white; border-top-color: var(--blue); }
+.bnav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.window.phone .phead { flex: none; gap: 8px; padding: 8px 12px; }
+.window.phone .phead .sel, .window.phone .phead .inp { height: 44px; padding: 0 8px; font-size: 16px; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; overflow: hidden; }
+.window.phone .phead .btn { height: 44px; display: flex; align-items: center; }
+.window.phone .grid { padding: 12px; gap: 12px; }
+.window.phone .grid > div { gap: 12px; }
+.window.phone .abar { flex: none; flex-wrap: nowrap; gap: 8px; padding: 8px 12px; }
+.window.phone .abar .btn { min-height: 44px; padding: 0 14px; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.window.phone .abar .btn.pri { flex: 1; padding: 0 8px; }
+.wall { flex: none; padding: 16px; background: #07070d; }
+.wall > div { aspect-ratio: 16/9; background: white; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.pset { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 16px; color: #ccc; background: var(--bar); }
+.slid > span { display: flex; justify-content: space-between; }
+.slid > div { height: 44px; display: flex; align-items: center; position: relative; }
+.slid > div::before { content: ""; flex: 1; height: 7px; border-radius: 4px; border: 1px solid #767676; background: linear-gradient(var(--blue), var(--blue)) 0 0 / var(--v) 100% no-repeat #3b3b3b; }
+.slid > div::after { content: ""; position: absolute; left: calc(var(--v) - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--blue); }
+.rfr { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.rfr .cb { width: 20px; height: 20px; line-height: 18px; }
+.ptoast { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 0.75rem 1.5rem; border-radius: 8px; color: white; background: #2d5a3d; }
+.ptoast.err { background: #5a2d2d; }
 /* ===== End of the shared CSS ===== */
 </style>
 </head>
 <body>
 <header class="page">
 <h1>TV artwork and the TV connection (current state)</h1>
-<p>The right side of the split view: the art on the TV, the slideshow, and the dialog that connects a TV.</p>
+<p>The right side of the split view: the art on the TV, the slideshow, and the dialog that connects a TV. Also the header, the phone navigation, and the offer to install the app.</p>
 <p>The data is invented, and the pictures are plain gradients. The source is <code>mockups/tv.html</code>.</p>
 <p>An orange dashed box with the tag "Proposal (task NN)" marks a change that is not built yet. This page has no open proposal.</p>
 <div class="pagenav"><a href="index.html">All mockups</a> <a href="local.html">Local</a> <a href="met.html">Met</a> <a href="collections.html">Collections</a> <span class="here">TV</span></div>
 </header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-local" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-met" viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></symbol><symbol id="i-coll" viewBox="0 0 24 24"><path d="M5.5 9h13A1.5 1.5 0 0 1 20 10.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-8A1.5 1.5 0 0 1 5.5 9z"/><path d="M6 6h12M8 3h8"/></symbol><symbol id="i-tv" viewBox="0 0 24 24"><path d="M4.5 5h15A1.5 1.5 0 0 1 21 6.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5z"/><path d="M8 21h8"/></symbol></svg>
 
 <div class="frames">
 
@@ -134,12 +169,12 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div class="window panel" style="height:520px"><div class="col"><div class="phead"><span class="ctl"><span class="h">TV Artwork</span><span class="slide"><span class="lab"><span class="cb"></span> Slideshow</span></span></span><span class="btn line">Refresh</span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/6)</span></div>
 <div class="grid">
   <div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0020</span></div></div><div class="icard a6" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0023</span></div></div></div>
-  <div><div class="icard a4 now" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0021</span><b>NOW</b></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0024</span></div></div></div>
-  <div><div class="icard a5" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0022</span></div></div><div class="icard a2" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0025</span></div></div></div>
+  <div><div class="icard a4 now" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b>NOW</b></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span></div></div></div>
+  <div><div class="icard a5" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span></div></div><div class="icard a2" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0025</span></div></div></div>
 </div></div><div class="abar"><span class="muted">0 selected</span><div class="acts"><span class="btn off">Display</span><span class="btn dan off">Delete (0)</span></div></div></div></div>
 <ul class="ann">
   <li>The list comes from <code>GET /api/tv/artwork</code>. The green border and "NOW" mark the image that the TV shows (<code>GET /api/tv/artwork/current</code>).</li>
-  <li>The name is the content id of the TV. The TV gives no image size, so each card is 16:9.</li>
+  <li>A picture that this app sent has its file name, or its title from the museum. Each other picture has the content id of the TV. The TV gives no image size, so each card is 16:9.</li>
   <li>The list loads again after an upload, after a new TV connection, and with "Refresh".</li>
 </ul>
 </section>
@@ -149,8 +184,8 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div class="window panel" style="height:520px"><div class="col"><div class="phead"><span class="ctl"><span class="h">TV Artwork</span><span class="slide"><span class="lab"><span class="cb on">&#10003;</span> Slideshow</span><span class="sel">15 min</span><span class="lab"><span class="cb on">&#10003;</span> Shuffle</span></span></span><span class="btn line">Refresh</span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (1/6)</span><span class="btn line sm">Deselect All</span></div>
 <div class="grid">
   <div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0020</span></div></div><div class="icard a6 sel1" style="aspect-ratio:16/9"><span class="cb on">&#10003;</span><div class="nm"><span>MY_F0023</span></div></div></div>
-  <div><div class="icard a4 now" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0021</span><b>NOW</b></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0024</span></div></div></div>
-  <div><div class="icard a5" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0022</span></div></div><div class="icard a2" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0025</span></div></div></div>
+  <div><div class="icard a4 now" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b>NOW</b></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span></div></div></div>
+  <div><div class="icard a5" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span></div></div><div class="icard a2" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0025</span></div></div></div>
 </div></div><div class="abar"><span class="muted">1 selected</span><div class="acts"><span class="btn">Display</span><span class="btn dan">Delete (1)</span></div></div></div></div>
 <ul class="ann">
   <li>"Display" works only with exactly one image. It makes that image the current one.</li>
@@ -179,9 +214,11 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div><p class="cap">During the connection</p><div class="stage"><div class="dlg" style="width:450px"><div class="dh"><span>Connect to TV</span><span class="x">&times;</span></div><div class="db" style="padding:1.5rem"><div style="display:flex;align-items:center;gap:1rem;padding:1rem;border-radius:8px;background:var(--blue);opacity:0.7"><span style="font-size:2rem">&#128250;</span><div style="flex:1"><div style="color:white;font-weight:500">Living Room Frame</div><div style="font-size:0.85rem;color:rgba(255,255,255,0.7)">192.168.0.50</div></div><span class="spin"></span></div><span class="btn" style="align-self:center;background:transparent;border:1px solid var(--blue);color:var(--blue)">Rescan</span><div style="display:flex;align-items:center;gap:1rem;color:#666;font-size:0.85rem;margin-top:0.75rem"><span style="flex:1;height:1px;background:var(--line)"></span>or enter IP manually<span style="flex:1;height:1px;background:var(--line)"></span></div><div style="display:flex;gap:0.75rem"><span class="inp ph" style="flex:1;padding:0.75rem 1rem;font-size:1rem">192.168.0.100</span><span class="btn pri off" style="padding:0.75rem 1.5rem">Connect</span></div></div></div></div></div></div>
 <ul class="ann">
   <li>It opens from the TV icon in the header. It also opens at the start if no TV is configured.</li>
-  <li>A scan starts each time it opens (<code>GET /api/tv/discover</code>).</li>
+  <li>A scan starts each time it opens (<code>GET /api/tv/discover</code>). The server asks the network with a multicast message, and also each address of the home network.</li>
   <li>If the scan finds exactly one TV, the app connects to it after 500 ms, with no click.</li>
   <li>A click on a TV calls <code>POST /api/tv/settings</code>. The backend tests the connection before it saves the TV.</li>
+  <li>A newer TV shows an "Allow" question at the first connection. The dialog waits until the user answers it on the TV.</li>
+  <li>On a phone that can install the app, the dialog also has "Install app" (frame 8).</li>
 </ul>
 </section>
 
@@ -199,22 +236,57 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <h2>6. The header and the message</h2>
 <div class="row"><div><p class="cap">Connected</p><div class="window" style="width:620px"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i class="on"></i></span></div></div></div>
 <div><p class="cap">Not connected</p><div class="window" style="width:620px"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i></i></span></div></div></div>
+<div><p class="cap">The TV does not know the app yet</p><div class="stage"><span style="display:inline-block;padding:0.75rem 1.5rem;background:var(--line);color:white;border-radius:8px">Press Allow on the TV to connect this app</span></div></div>
 <div><p class="cap">After a connection or an upload</p><div class="stage"><span style="display:inline-block;padding:0.75rem 1.5rem;background:#2d5a3d;color:white;border-radius:8px">Connected to Living Room Frame</span></div></div>
 <div><p class="cap">After an error of the TV</p><div class="stage"><span style="display:inline-flex;gap:1rem;align-items:center;padding:0.75rem 1.5rem;background:#5a2d2d;color:white;border-radius:8px">Upload failed: No TV configured <span class="btn sm" style="background:rgba(255,255,255,0.2);font-size:13.33px">Settings</span></span></div></div></div>
 <ul class="ann">
   <li>The dot is green with a connection and red without one. The tooltip of the icon is the name of the TV.</li>
+  <li>If the TV needs "Allow", the app asks for it when it opens. Then it connects with no click.</li>
   <li>The app checks the TV at the start, when the page becomes visible again, and after each call to the TV that fails.</li>
   <li>The message shows at the bottom of the window for 4 s, and an error for 8 s. "Settings" opens the TV connection (frame 4).</li>
+  <li>The Back button of the browser closes the top dialog first. Then it clears the selection, and then it goes to the tab before.</li>
 </ul>
 </section>
 
-<section class="frame half" data-board="tv-phone">
-<h2>7. The phone layout</h2>
-<div class="window phone"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="tabs top"><span>Images</span><span class="on">TV</span></div><div class="col"><div class="tabs"><span>&nbsp;</span></div><div class="phead"><span class="ctl"><span class="h">TV Artwork</span><span class="slide"><span class="lab"><span class="cb"></span> Slideshow</span></span></span><span class="btn line">Refresh</span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (1/6)</span><span class="btn line sm">Deselect All</span></div><div class="grid">
-  <div><div class="icard a3 sel1" style="aspect-ratio:16/9"><span class="cb on">&#10003;</span><div class="nm"><span>MY_F0020</span></div></div><div class="icard a4 now" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0021</span><b>NOW</b></div></div><div class="icard a5" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0022</span></div></div></div>
-</div></div><div class="abar"><span class="muted">1 selected</span><div class="acts"><span class="btn">Display</span><span class="btn dan">Delete (1)</span></div></div></div></div>
+<section class="frame" data-board="tv-phone">
+<h2>7. The phone layout and the navigation</h2>
+<div class="row"><div><p class="cap">Nothing selected</p><div class="window phone"><div class="phdr"><span class="t">TV Artwork</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="phead"><span style="display:flex;align-items:center;gap:12px;font-size:0.85rem;color:#ccc"><span class="lab" style="font-size:0.85rem"><span class="cb on">&#10003;</span> Slideshow</span><span class="sel" style="font-size:0.85rem">15 min</span><span class="lab" style="font-size:0.85rem"><span class="cb on">&#10003;</span> Shuffle</span></span><span class="btn line">Refresh</span></div><div class="gbox"><div class="grid">
+  <div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0020</span></div></div><div class="icard a5" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span></div></div></div>
+  <div><div class="icard a4 now" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b>NOW</b></div></div><div class="icard a6" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0023</span></div></div><div class="icard a2" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0025</span></div></div></div>
+</div></div><div class="bnav"><span><svg><use href="#i-local"/></svg>Local</span><span><svg><use href="#i-met"/></svg>The Met</span><span><svg><use href="#i-coll"/></svg>Collections</span><span class="on"><svg><use href="#i-tv"/></svg>TV</span></div></div></div>
+<div><p class="cap">One picture selected</p><div class="window phone"><div class="phdr psel"><span class="hb x">&times;</span><span class="t">1 selected</span><span class="hb">Select All</span></div><div class="phead"><span style="display:flex;align-items:center;gap:12px;font-size:0.85rem;color:#ccc"><span class="lab" style="font-size:0.85rem"><span class="cb on">&#10003;</span> Slideshow</span><span class="sel" style="font-size:0.85rem">15 min</span><span class="lab" style="font-size:0.85rem"><span class="cb on">&#10003;</span> Shuffle</span></span><span class="btn line">Refresh</span></div><div class="gbox"><div class="grid">
+  <div><div class="icard a3 sel1" style="aspect-ratio:16/9"><span class="cb on">&#10003;</span><div class="nm"><span>MY_F0020</span></div></div><div class="icard a5" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span></div></div></div>
+  <div><div class="icard a4 now" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b>NOW</b></div></div><div class="icard a6" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0023</span></div></div><div class="icard a2" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0025</span></div></div></div>
+</div></div><div class="abar"><span class="btn dan">Delete (1)</span><span class="btn pri">Display</span></div></div></div></div>
 <ul class="ann">
-  <li>The TV side is the second tab. An empty bar shows under the tabs: it keeps the two sides level on a PC.</li>
+  <li>Below 768 px, the navigation has four places: Local, The Met, Collections and TV. The header shows the name of the place and the TV button.</li>
+  <li>The place is in the URL as <code>?tab=</code>, so a reload opens the same place.</li>
+  <li>With a selection, the action bar replaces the navigation, and the header shows the count (see <a href="local.html">Local</a>, frame 10). This place has no "+ Collection".</li>
+  <li>"Display" works only with exactly one image. "Delete (1)" asks first, as on a PC.</li>
+  <li>The Back button of the phone closes the top dialog, sheet, preview or full image first. Then it clears the selection. Then it goes to the place before.</li>
+</ul>
+</section>
+
+<section class="frame" data-board="tv-install">
+<h2>8. Install the app on the phone</h2>
+<div class="row"><div><p class="cap">Android</p><div class="window phone"><div class="phdr"><span class="t">Local Images</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="phead"><span class="sel" style="flex:1">All Folders</span><span class="btn" style="padding:0 14px;font-size:14px">+ From phone</span></div><div class="gbox"><div class="grid">
+  <div><div class="icard a6" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a5" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>winter-street.jpg</span></div></div></div>
+  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b class="tv">On TV</b></div></div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>river-bridge.jpg</span></div></div><div class="icard a1" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>still-life-pears.jpg</span></div></div></div>
+</div></div><div class="bnav"><span class="on"><svg><use href="#i-local"/></svg>Local</span><span><svg><use href="#i-met"/></svg>The Met</span><span><svg><use href="#i-coll"/></svg>Collections</span><span><svg><use href="#i-tv"/></svg>TV</span></div><div class="sheet" style="background:rgba(0,0,0,0.6)"><div style="padding:20px 20px 24px;gap:14px"><div style="display:flex;align-items:center;gap:14px"><span style="width:56px;height:56px;flex:none;border:1px solid var(--line);border-radius:12px;background:#171728;display:flex;align-items:center;justify-content:center"><span style="width:36px;height:24px;border:3px solid white;background:var(--gold)"></span></span><div><div style="font-size:1.15rem;font-weight:700;color:white">Install Frame Art</div><div style="color:#ccc;font-size:15px;line-height:1.45">An icon on your phone, and no address bar.</div></div></div><div style="display:flex;gap:8px"><span class="btn" style="min-height:44px;padding:0 14px;display:flex;align-items:center;justify-content:center;">Not now</span><span class="btn pri" style="min-height:44px;padding:0 14px;display:flex;align-items:center;justify-content:center;flex:1">Install</span></div></div></div></div></div>
+<div><p class="cap">iPhone</p><div class="window phone"><div class="phdr"><span class="t">Local Images</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="phead"><span class="sel" style="flex:1">All Folders</span><span class="btn" style="padding:0 14px;font-size:14px">+ From phone</span></div><div class="gbox"><div class="grid">
+  <div><div class="icard a6" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a5" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>winter-street.jpg</span></div></div></div>
+  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b class="tv">On TV</b></div></div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>river-bridge.jpg</span></div></div><div class="icard a1" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>still-life-pears.jpg</span></div></div></div>
+</div></div><div class="bnav"><span class="on"><svg><use href="#i-local"/></svg>Local</span><span><svg><use href="#i-met"/></svg>The Met</span><span><svg><use href="#i-coll"/></svg>Collections</span><span><svg><use href="#i-tv"/></svg>TV</span></div><div class="sheet" style="background:rgba(0,0,0,0.6)"><div style="padding:20px 20px 24px;gap:14px"><div style="display:flex;align-items:center;gap:14px"><span style="width:56px;height:56px;flex:none;border:1px solid var(--line);border-radius:12px;background:#171728;display:flex;align-items:center;justify-content:center"><span style="width:36px;height:24px;border:3px solid white;background:var(--gold)"></span></span><div><div style="font-size:1.15rem;font-weight:700;color:white">Install Frame Art</div><div style="color:#ccc;font-size:15px;line-height:1.45">An icon on your phone, and no address bar.</div></div></div><ol style="margin:0;padding-left:20px;color:#ccc;font-size:15px;line-height:1.45"><li>Tap the Share button of the browser.</li><li>Tap "Add to Home Screen".</li><li>Tap "Add".</li></ol><span class="btn pri" style="min-height:44px;padding:0 14px;display:flex;align-items:center;justify-content:center;">OK</span></div></div></div></div>
+<div><p class="cap">The TV dialog</p><div class="window phone"><div class="phdr"><span class="t">Local Images</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="phead"><span class="sel" style="flex:1">All Folders</span><span class="btn" style="padding:0 14px;font-size:14px">+ From phone</span></div><div class="gbox"><div class="grid">
+  <div><div class="icard a6" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a5" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>winter-street.jpg</span></div></div></div>
+  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b class="tv">On TV</b></div></div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>river-bridge.jpg</span></div></div><div class="icard a1" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>still-life-pears.jpg</span></div></div></div>
+</div></div><div class="bnav"><span class="on"><svg><use href="#i-local"/></svg>Local</span><span><svg><use href="#i-met"/></svg>The Met</span><span><svg><use href="#i-coll"/></svg>Collections</span><span><svg><use href="#i-tv"/></svg>TV</span></div><div class="over"><div class="dlg" style="width:351px"><div class="dh"><span>Connect to TV</span><span class="x">&times;</span></div><div class="db" style="padding:1.5rem"><div style="display:flex;align-items:center;gap:1rem;padding:1rem;border-radius:8px;background:var(--line)"><span style="font-size:2rem">&#128250;</span><div style="flex:1"><div style="color:white;font-weight:500">Living Room Frame</div><div style="font-size:0.85rem;color:#888">192.168.0.50</div></div></div><div style="display:flex;align-items:center;gap:1rem;padding:1rem;border-radius:8px;background:var(--line)"><span style="font-size:2rem">&#128250;</span><div style="flex:1"><div style="color:white;font-weight:500">Bedroom Frame</div><div style="font-size:0.85rem;color:#888">192.168.0.51</div></div></div><span class="btn" style="align-self:center;background:transparent;border:1px solid var(--blue);color:var(--blue)">Rescan</span><div style="display:flex;align-items:center;gap:1rem;color:#666;font-size:0.85rem;margin-top:0.75rem"><span style="flex:1;height:1px;background:var(--line)"></span>or enter IP manually<span style="flex:1;height:1px;background:var(--line)"></span></div><div style="display:flex;gap:0.75rem"><span class="inp ph" style="flex:1;min-width:0;padding:0.75rem 1rem;font-size:1rem">192.168.0.100</span><span class="btn pri off" style="padding:0.75rem 1.5rem">Connect</span></div><span class="btn" style="min-height:44px;padding:0 14px;display:flex;align-items:center;justify-content:center;margin-top:0.75rem;border-radius:6px">Install app</span></div></div></div></div></div></div>
+<ul class="ann">
+  <li>The sheet offers the installation one time, on the first visit with a phone. Each button, a tap outside the sheet, and the Back button close it. The browser then keeps the answer.</li>
+  <li>The sheet waits until the app knows the state of the TV. It never shows together with another dialog, in the installed app, or on a PC.</li>
+  <li>Android: the sheet comes only if the browser can install the app. "Install" opens the question of the browser.</li>
+  <li>iPhone: the browser gives no button for this, so the sheet shows the three steps.</li>
+  <li>"Install app" in the TV dialog opens the sheet again. It shows only if this browser can install the app.</li>
 </ul>
 </section>
 

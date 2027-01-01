@@ -3,6 +3,7 @@
     <div class="panel-header">
       <div class="folder-select">
         <button
+          v-if="!isPhone"
           :class="{ active: !currentFolder }"
           @click="currentFolder = null"
         >All</button>
@@ -11,6 +12,18 @@
           <option v-for="f in folders" :key="f" :value="f">{{ f }}</option>
         </select>
       </div>
+      <button v-if="isPhone" class="add-photos" :disabled="addingPhotos" @click="photoInput.click()">
+        {{ addingPhotos ? 'Adding...' : '+ From phone' }}
+      </button>
+      <!-- Always here: the phone can turn while its photo list is open -->
+      <input
+        ref="photoInput"
+        type="file"
+        accept="image/jpeg,image/png"
+        multiple
+        hidden
+        @change="addPhotos"
+      />
     </div>
 
     <ImageGrid
@@ -25,12 +38,21 @@
       @preview="(img) => $emit('preview', img, true)"
     />
 
-    <ActionBar>
+    <SelectionActions
+      v-if="isPhone && selectedIds.size > 0"
+      :count="selectedIds.size"
+      :uploading="uploading"
+      @preview="openPreview"
+      @upload="upload"
+    />
+    <ActionBar v-if="!isPhone">
       <template #left>
         <CropSettings
+          v-model:crop="cropPercent"
+          v-model:matte="mattePercent"
+          v-model:reframe="reframeEnabled"
           :has-selection="selectedIds.size > 0"
-          @change="setSettings"
-          @preview="loadPreviews"
+          @preview="openPreview"
         />
       </template>
       <button
@@ -56,16 +78,30 @@
       </button>
     </ActionBar>
 
+    <PhonePreview
+      v-if="showPreview && isPhone"
+      v-model:index="previewIndex"
+      v-model:crop="cropPercent"
+      v-model:matte="mattePercent"
+      v-model:reframe="reframeEnabled"
+      v-model:offsets="reframeOffsets"
+      :pictures="selectedPictures"
+      :uploading="uploading"
+      allow-reframe
+      @close="showPreview = false"
+      @upload="uploadFromPreview"
+    />
     <PreviewModal
-      v-if="showPreview"
+      v-else-if="showPreview"
       :previews="previews"
       :crop-percent="cropPercent"
       :matte-percent="mattePercent"
       :loading="previewLoading"
       :reframe-enabled="reframeEnabled"
       :selected-paths="Array.from(selectedIds)"
+      :offsets="reframeOffsets"
       @close="showPreview = false"
-      @upload="uploadFromPreview"
+      @upload="uploadFromPreview(false)"
       @offset-change="fetchPreviewWithOffset"
     />
 
@@ -84,8 +120,16 @@ import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
 import CropSettings from '../components/CropSettings.vue'
 import PreviewModal from '../components/PreviewModal.vue'
+import PhonePreview from '../components/PhonePreview.vue'
+import SelectionActions from '../components/SelectionActions.vue'
 import CollectionPicker from '../components/CollectionPicker.vue'
-import { requestJson, jsonBody, uploadOutcome } from '../utils/api.js'
+import { useProcessing } from '../composables/useProcessing.js'
+import { isPhone } from '../composables/useScreen.js'
+import { useSelection } from '../composables/useSelection.js'
+import { useTvMarks } from '../composables/useTvMarks.js'
+import { requestJson, jsonBody, uploadOutcome, photosOutcome } from '../utils/api.js'
+
+const PHONE_FOLDER = 'From phone'
 
 const emit = defineEmits(['uploaded', 'preview'])
 const showToast = inject('showToast')
@@ -98,14 +142,9 @@ const selectedIds = ref(new Set())
 const loading = ref(false)
 const loadError = ref(null)
 const uploading = ref(false)
-const cropPercent = ref(0)
-const mattePercent = ref(10)
-const showPreview = ref(false)
-const previewLoading = ref(false)
-const previews = ref([])
-const reframeEnabled = ref(false)
-const reframeOffsets = ref({})  // path -> {x, y}
 const showCollectionPicker = ref(false)
+const photoInput = ref(null)
+const addingPhotos = ref(false)
 
 const selectedItemsForCollection = computed(() => {
   return Array.from(selectedIds.value).map(path => ({
@@ -114,19 +153,32 @@ const selectedItemsForCollection = computed(() => {
   }))
 })
 
+const selectedPictures = computed(() => {
+  const byPath = new Map(images.value.map(i => [i.path, i]))
+  return Array.from(selectedIds.value).map(path => ({
+    ...byPath.get(path),
+    key: path,
+    src: `/api/images/${encodeURIComponent(path)}/thumbnail?size=1200`
+  }))
+})
+
+const fetchImages = async () => {
+  const url = currentFolder.value
+    ? `/api/images?folder=${encodeURIComponent(currentFolder.value)}`
+    : '/api/images'
+  return (await requestJson(url)).images || []
+}
+
 const loadImages = async () => {
   loading.value = true
   try {
-    const url = currentFolder.value
-      ? `/api/images?folder=${encodeURIComponent(currentFolder.value)}`
-      : '/api/images'
-    const data = await requestJson(url)
-    loadError.value = null
-    images.value = data.images || []
+    images.value = await fetchImages()
     selectedIds.value = new Set()
+    loadError.value = null
   } catch (e) {
     console.error('Failed to load images:', e)
     images.value = []
+    selectedIds.value = new Set()
     loadError.value = `Could not load the images: ${e.message}`
   } finally {
     loading.value = false
@@ -140,6 +192,31 @@ const loadFolders = async () => {
     folders.value = data.folders || []
   } catch (e) {
     console.error('Failed to load folders:', e)
+  }
+}
+
+const addPhotos = async () => {
+  const body = new FormData()
+  for (const file of photoInput.value.files) body.append('files', file)
+  photoInput.value.value = '' // the user can choose the same photo again
+  if (!body.has('files')) return
+
+  addingPhotos.value = true
+  try {
+    const result = await requestJson('/api/images/phone', { method: 'POST', body })
+    const { message, type } = photosOutcome(result)
+    showToast(message, type)
+    if (result.images.length > 0) {
+      await loadFolders()
+      // Show the new photos
+      if (currentFolder.value === PHONE_FOLDER) loadImages()
+      else currentFolder.value = PHONE_FOLDER
+    }
+  } catch (e) {
+    console.error('Failed to add photos:', e)
+    showToast(`Could not add the photos: ${e.message}`, 'error')
+  } finally {
+    addingPhotos.value = false
   }
 }
 
@@ -161,47 +238,33 @@ const selectAll = (checked) => {
   }
 }
 
-const setSettings = (settings) => {
-  cropPercent.value = settings.crop
-  mattePercent.value = settings.matte
-  reframeEnabled.value = settings.reframe || false
-}
+const {
+  cropPercent, mattePercent, reframeEnabled, reframeOffsets,
+  showPreview, previewIndex, previewLoading, previews, openPreview
+} = useProcessing(selectedIds, async () => {
+  // The dialog shows a single image for re-framing itself
+  if (reframeEnabled.value && selectedIds.value.size === 1) return []
 
-const loadPreviews = async () => {
-  if (selectedIds.value.size === 0) return
+  const data = await requestJson('/api/tv/preview', jsonBody('POST', {
+    paths: Array.from(selectedIds.value),
+    crop_percent: cropPercent.value,
+    matte_percent: mattePercent.value,
+    reframe_enabled: reframeEnabled.value,
+    reframe_offsets: reframeOffsets.value
+  }))
+  return data.previews || []
+})
 
-  showPreview.value = true
-  previewLoading.value = false  // Don't show loading initially for reframe
-  previews.value = []
+useSelection('local', selectedIds, {
+  selectAll,
+  action: { label: '+ Collection', run: () => { showCollectionPicker.value = true } }
+})
 
-  // Reset offsets when opening preview
-  reframeOffsets.value = {}
-
-  // For reframe mode with single image, we don't fetch preview immediately
-  // The PreviewModal handles initial display and offset updates
-  if (reframeEnabled.value && selectedIds.value.size === 1) {
-    previewLoading.value = false
-    return
-  }
-
-  previewLoading.value = true
-
-  try {
-    const data = await requestJson('/api/tv/preview', jsonBody('POST', {
-      paths: Array.from(selectedIds.value),
-      crop_percent: cropPercent.value,
-      matte_percent: mattePercent.value,
-      reframe_enabled: reframeEnabled.value,
-      reframe_offsets: reframeOffsets.value
-    }))
-    previews.value = data.previews || []
-  } catch (e) {
-    console.error('Preview failed:', e)
-    showToast(`Could not make the preview: ${e.message}`, 'error')
-  } finally {
-    previewLoading.value = false
-  }
-}
+useTvMarks('local', {
+  load: fetchImages,
+  items: () => images.value,
+  key: (image) => image.path
+})
 
 const fetchPreviewWithOffset = async (path, offsetX, offsetY) => {
   // Update stored offset
@@ -231,9 +294,9 @@ const fetchPreviewWithOffset = async (path, offsetX, offsetY) => {
   }
 }
 
-const uploadFromPreview = async () => {
+const uploadFromPreview = async (display) => {
   showPreview.value = false
-  await upload(false)
+  await upload(display)
 }
 
 const upload = async (display) => {
@@ -324,5 +387,41 @@ onMounted(() => {
   border: 1px solid #3a3a5e;
   background: #2a2a4e;
   color: white;
+}
+
+@media (max-width: 767.98px) {
+  .panel-header {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .folder-select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .folder-select select {
+    width: 100%;
+    height: 44px;
+    padding: 0 8px;
+    font-size: 16px;
+  }
+
+  .add-photos {
+    flex: none;
+    height: 44px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 4px;
+    background: #3a3a5e;
+    color: white;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .add-photos:disabled {
+    opacity: 0.5;
+  }
 }
 </style>

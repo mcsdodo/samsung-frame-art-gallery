@@ -87,7 +87,9 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .icard.now { border-color: #44ff44; }
 .icard .cb { position: absolute; top: 8px; left: 8px; width: 20px; height: 20px; line-height: 18px; }
 .icard .nm { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; background: linear-gradient(transparent, rgba(0,0,0,0.8)); }
+.icard .nm span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
 .icard .nm b { background: #44ff44; color: black; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; }
+.icard .nm b.tv { flex: none; background: var(--field); color: white; }
 .a1 { background: linear-gradient(135deg, #7a5c9e, #2b3a67); } .a2 { background: linear-gradient(135deg, #c98f4e, #5b2e1f); }
 .a3 { background: linear-gradient(135deg, #4f8a6b, #1d3b2f); } .a4 { background: linear-gradient(135deg, #9db4c0, #3b5266); }
 .a5 { background: linear-gradient(135deg, #d9a5a0, #6b3a4b); } .a6 { background: linear-gradient(135deg, #c2b280, #4a4a2a); }
@@ -115,6 +117,37 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .th { width: 40px; height: 40px; border-radius: 4px; flex: none; display: flex; align-items: center; justify-content: center; }
 .th.none { background: var(--line); opacity: 0.7; }
 .seclab { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; color: #666; }
+/* The phone layout, below 768 px */
+.phdr { flex: none; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 16px; background: var(--bar); border-bottom: 1px solid var(--line); color: white; }
+.phdr .t { font-size: 1.1rem; font-weight: 700; white-space: nowrap; }
+.phdr .hb { min-width: 44px; height: 44px; padding: 0 8px; display: flex; align-items: center; justify-content: center; text-align: center; font: 500 14px Arial, sans-serif; color: #ccc; }
+.phdr .hb.x { color: white; font-size: 1.5rem; }
+.phdr.psel { justify-content: flex-start; gap: 4px; padding-left: 4px; }
+.phdr.psel .t, .phdr.pprev .t { flex: 1; min-width: 0; }
+.phdr.pprev { gap: 8px; }
+.bnav { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bar); border-top: 1px solid var(--line); }
+.bnav span { height: 57px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-top: 2px solid transparent; color: #a0a0ae; font-size: 12px; }
+.bnav span.on { color: white; border-top-color: var(--blue); }
+.bnav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.window.phone .phead { flex: none; gap: 8px; padding: 8px 12px; }
+.window.phone .phead .sel, .window.phone .phead .inp { height: 44px; padding: 0 8px; font-size: 16px; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; overflow: hidden; }
+.window.phone .phead .btn { height: 44px; display: flex; align-items: center; }
+.window.phone .grid { padding: 12px; gap: 12px; }
+.window.phone .grid > div { gap: 12px; }
+.window.phone .abar { flex: none; flex-wrap: nowrap; gap: 8px; padding: 8px 12px; }
+.window.phone .abar .btn { min-height: 44px; padding: 0 14px; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.window.phone .abar .btn.pri { flex: 1; padding: 0 8px; }
+.wall { flex: none; padding: 16px; background: #07070d; }
+.wall > div { aspect-ratio: 16/9; background: white; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.pset { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 16px; color: #ccc; background: var(--bar); }
+.slid > span { display: flex; justify-content: space-between; }
+.slid > div { height: 44px; display: flex; align-items: center; position: relative; }
+.slid > div::before { content: ""; flex: 1; height: 7px; border-radius: 4px; border: 1px solid #767676; background: linear-gradient(var(--blue), var(--blue)) 0 0 / var(--v) 100% no-repeat #3b3b3b; }
+.slid > div::after { content: ""; position: absolute; left: calc(var(--v) - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--blue); }
+.rfr { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.rfr .cb { width: 20px; height: 20px; line-height: 18px; }
+.ptoast { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 0.75rem 1.5rem; border-radius: 8px; color: white; background: #2d5a3d; }
+.ptoast.err { background: #5a2d2d; }
 /* ===== End of the shared CSS ===== */
 </style>
 </head>
@@ -127,6 +160,8 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div class="pagenav"><a href="index.html">All mockups</a> <span class="here">Local</span> <a href="met.html">Met</a> <a href="collections.html">Collections</a> <a href="tv.html">TV</a></div>
 </header>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-local" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-met" viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></symbol><symbol id="i-coll" viewBox="0 0 24 24"><path d="M5.5 9h13A1.5 1.5 0 0 1 20 10.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-8A1.5 1.5 0 0 1 5.5 9z"/><path d="M6 6h12M8 3h8"/></symbol><symbol id="i-tv" viewBox="0 0 24 24"><path d="M4.5 5h15A1.5 1.5 0 0 1 21 6.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5z"/><path d="M8 21h8"/></symbol></svg>
+
 <div class="frames">
 
 <section class="frame" data-board="local-split-view">
@@ -135,8 +170,8 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div class="split"><div class="side"><div class="tabs"><span class="on">Local Images</span><span>Metropolitan Museum of Art</span><span>Collections</span></div><div class="phead"><span class="ctl"><span class="btn pri" style="padding:0.4rem 0.8rem">All</span><span class="sel">All Folders</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/6)</span></div>
 <div class="grid">
   <div><div class="icard a6" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>river-bridge.jpg</span></div></div></div>
-  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span></div></div><div class="icard a1" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>still-life-pears.jpg</span></div></div></div>
-  <div><div class="icard a5" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span></div></div><div class="icard a2" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>winter-street.jpg</span></div></div></div>
+  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b class="tv">On TV</b></div></div><div class="icard a1" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>still-life-pears.jpg</span></div></div></div>
+  <div><div class="icard a5" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>winter-street.jpg</span></div></div></div>
 </div></div><div class="abar"><div class="crop"><span class="lab"><span class="cb"></span> Re-framing</span><span>Crop: <span class="inp num">5</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev off">Preview</span></div><div class="acts"><span class="btn off">+ Collection</span><span class="btn off">Upload (0)</span><span class="btn pri off">Upload &amp; Display</span></div></div></div>
 <div class="vline"></div>
 <div class="side"><div class="tabs"><span>&nbsp;</span></div>
@@ -144,17 +179,18 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/6)</span></div>
 <div class="grid">
   <div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0020</span></div></div><div class="icard a6" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0023</span></div></div></div>
-  <div><div class="icard a4 now" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0021</span><b>NOW</b></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0024</span></div></div></div>
-  <div><div class="icard a5" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0022</span></div></div><div class="icard a2" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0025</span></div></div></div>
+  <div><div class="icard a4 now" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b>NOW</b></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span></div></div></div>
+  <div><div class="icard a5" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span></div></div><div class="icard a2" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0025</span></div></div></div>
 </div></div>
 <div class="abar"><span class="muted">0 selected</span><div class="acts"><span class="btn off">Display</span><span class="btn dan off">Delete (0)</span></div></div></div></div></div>
 <ul class="ann">
   <li>The left side is the source: three tabs. The right side is always the TV artwork (see <a href="tv.html">TV</a>).</li>
   <li>The app opens on "Local Images". If <code>GET /api/images</code> returns no image, it changes to the Met tab. A <code>?tab=</code> value in the URL turns this change off.</li>
-  <li>The active tab goes into the URL as <code>?tab=local</code>, <code>met</code> or <code>collections</code>.</li>
+  <li>The active tab goes into the URL as <code>?tab=local</code>, <code>met</code> or <code>collections</code>. The phone also has <code>tab=tv</code>.</li>
   <li>The grid is a masonry wall. Each card keeps the aspect ratio of its image, from 1:2 to 3:1. A missing size gives 16:9.</li>
   <li>The grid shows 24 images first. A scroll near the end adds 24 more.</li>
   <li>A card with no thumbnail shows the first two letters of its name on a dark gradient.</li>
+  <li>"On TV" marks a picture that this app sent to the TV, and that is still in the last known list of the TV. The marks change after an upload, a delete, and each new list of the TV. The selection stays.</li>
   <li>With no selection, all the action buttons and "Preview" are disabled.</li>
   <li>The start values of Crop and Matte come from <code>GET /api/tv/config</code> (env <code>DEFAULT_CROP_PERCENT</code> and <code>DEFAULT_MATTE_PERCENT</code>).</li>
 </ul>
@@ -165,8 +201,8 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div class="window panel" style="height:560px"><div class="col"><div class="phead"><span class="ctl"><span class="btn line" style="padding:0.4rem 0.8rem">All</span><span class="sel">landscapes</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (2/6)</span><span class="btn line sm">Deselect All</span></div>
 <div class="grid">
   <div><div class="icard a6 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a3 sel1" style="aspect-ratio:16/9"><span class="cb on">&#10003;</span><div class="nm"><span>river-bridge.jpg</span></div></div></div>
-  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span></div></div><div class="icard a1" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>still-life-pears.jpg</span></div></div></div>
-  <div><div class="icard a5" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span></div></div><div class="icard a2" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>winter-street.jpg</span></div></div></div>
+  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b class="tv">On TV</b></div></div><div class="icard a1" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>still-life-pears.jpg</span></div></div></div>
+  <div><div class="icard a5" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>winter-street.jpg</span></div></div></div>
 </div></div><div class="abar"><div class="crop"><span class="lab"><span class="cb"></span> Re-framing</span><span>Crop: <span class="inp num">5</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev">Preview</span></div><div class="acts"><span class="btn">+ Collection</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
 <ul class="ann">
   <li>A click on a card, or on its checkbox, selects it. The card gets a blue border.</li>
@@ -199,7 +235,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <li>"Preview" opens it and calls <code>POST /api/tv/preview</code>. Each selected image has one row: original and processed.</li>
   <li>While the previews load, the dialog shows "Generating previews...". If there is none, it shows "No previews available".</li>
   <li>"Upload All" closes the dialog and uploads the selection. It does not display an image on the TV.</li>
-  <li>On a screen of 768 px or less, the two images are one above the other.</li>
+  <li>The phone has its own preview (frame 11).</li>
 </ul>
 </section>
 
@@ -212,6 +248,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <li>The blue window is the 16:9 part that the TV shows. A drag moves the window. The start position is the centre, and the window stays where the drag ends.</li>
   <li>When the drag ends, the app stores the position.</li>
   <li>"Upload All" sends the position with the image.</li>
+  <li>The phone draws re-framing in its own preview (frame 11).</li>
 </ul>
 </section>
 
@@ -229,7 +266,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div class="window" style="width:900px;height:520px;background:#050507;align-items:center;justify-content:center;gap:1rem"><span style="position:absolute;top:20px;right:20px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:2.5rem;color:white">&times;</span><div class="a6" style="width:600px;height:400px;border-radius:4px"></div><span style="padding:0.5rem 1rem;background:rgba(255,255,255,0.1);border-radius:4px;font-size:0.9rem;color:white">harbour-at-dawn.jpg</span></div>
 <ul class="ann">
   <li>It covers the window. A click outside the image, or on the &times;, closes it.</li>
-  <li>A Met image shows "title - artist". A TV image shows its content id, and its thumbnail as the image.</li>
+  <li>A Met image shows "title - artist". A TV image shows its name, or its content id if this app did not send it. Its thumbnail is the image.</li>
 </ul>
 </section>
 
@@ -242,19 +279,76 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <li>"+ Collection" opens it. Up to 5 thumbnails show, then "+n".</li>
   <li>A click on a collection adds the images at once (<code>POST /api/collections/{id}/items</code>).</li>
   <li>"Create" makes a new collection and adds the images to it. It is disabled while the name is empty.</li>
-  <li>"View Collection" opens the Collections tab with a page reload. The images stay selected after "Done".</li>
+  <li>"View Collection" closes the dialog and opens this collection in the Collections tab. The images stay selected after "Done".</li>
 </ul>
 </section>
 
 <section class="frame half" data-board="local-phone">
 <h2>9. The phone layout</h2>
-<div class="window phone"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="tabs top"><span class="on">Images</span><span>TV</span></div><div class="col"><div class="tabs"><span class="on">Local Images</span><span>Metropolitan Museum of Art</span><span>Collections</span></div><div class="phead"><span class="ctl"><span class="btn pri" style="padding:0.4rem 0.8rem">All</span><span class="sel">All Folders</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (1/6)</span><span class="btn line sm">Deselect All</span></div><div class="grid">
-  <div><div class="icard a6 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span></div></div></div>
-</div></div><div class="abar"><div class="crop"><span class="lab"><span class="cb"></span> Re-framing</span><span>Crop: <span class="inp num">5</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev">Preview</span></div><div class="acts"><span class="btn">+ Collection</span><span class="btn">Upload (1)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
+<div class="window phone"><div class="phdr"><span class="t">Local Images</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="phead"><span class="sel" style="flex:1">All Folders</span><span class="btn" style="padding:0 14px;font-size:14px">+ From phone</span></div><div class="gbox"><div class="grid">
+  <div><div class="icard a6" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a5" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>winter-street.jpg</span></div></div></div>
+  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b class="tv">On TV</b></div></div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>river-bridge.jpg</span></div></div><div class="icard a1" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>still-life-pears.jpg</span></div></div></div>
+</div></div><div class="bnav"><span class="on"><svg><use href="#i-local"/></svg>Local</span><span><svg><use href="#i-met"/></svg>The Met</span><span><svg><use href="#i-coll"/></svg>Collections</span><span><svg><use href="#i-tv"/></svg>TV</span></div></div>
 <ul class="ann">
-  <li>Below 768 px the split view becomes two tabs: "Images" and "TV".</li>
-  <li>The grid has one column. The action bar wraps to two lines.</li>
-  <li>The crop controls and "Preview" wrap to a second line.</li>
+  <li>Below 768 px, the app shows one place at a time. The navigation at the bottom replaces the title and the tabs (see <a href="tv.html">TV</a>, frame 7).</li>
+  <li>The grid has two columns. The row with "Select All" does not show.</li>
+  <li>With no selection, the page has no action bar.</li>
+  <li>The list of folders starts with "All Folders", so the phone has no "All" button.</li>
+  <li>"+ From phone" adds photos (frame 12). It shows only on the phone.</li>
+  <li>If the user turns the phone and the window gets 768 px or wider, the split view shows. The selection, the scroll position and an open preview stay.</li>
+</ul>
+</section>
+
+<section class="frame half" data-board="local-phone-selection">
+<h2>10. The phone with a selection</h2>
+<div class="window phone"><div class="phdr psel"><span class="hb x">&times;</span><span class="t">2 selected</span><span class="hb">Select All</span><span class="hb" style="max-width:112px">+ Collection</span></div><div class="phead"><span class="sel" style="flex:1">All Folders</span><span class="btn" style="padding:0 14px;font-size:14px">+ From phone</span></div><div class="gbox"><div class="grid">
+  <div><div class="icard a6 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a5 sel1" style="aspect-ratio:4/5"><span class="cb on">&#10003;</span><div class="nm"><span>woman-in-garden.jpg</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>winter-street.jpg</span></div></div></div>
+  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b class="tv">On TV</b></div></div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>river-bridge.jpg</span></div></div><div class="icard a1" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>still-life-pears.jpg</span></div></div></div>
+</div></div><div class="abar"><span class="btn">Preview</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div>
+<ul class="ann">
+  <li>The header and the navigation change while pictures are selected. All the places do this.</li>
+  <li>The &times;, or the Back button, clears the selection. Then the navigation shows again.</li>
+  <li>"Select All" selects each loaded picture of the place.</li>
+  <li>"+ Collection" opens the collection picker (frame 8).</li>
+  <li>"Preview" opens the preview (frame 11). "Upload (2)" and "Upload &amp; Display" work as on a PC.</li>
+  <li>Crop, Matte and "Re-framing" are in the preview. An upload without the preview uses the same values.</li>
+</ul>
+</section>
+
+<section class="frame" data-board="local-phone-preview">
+<h2>11. The phone preview</h2>
+<div class="row"><div><p class="cap">One picture</p><div class="window phone"><div class="phdr pprev"><span class="t">Preview</span><span class="hb" style="font-size:1.5rem">&times;</span></div><div class="wall"><div><div class="a6" style="height:76.9%;aspect-ratio:3/2"></div></div></div><div class="pset"><div class="slid"><span>Matte <span>10%</span></span><div style="--v:33%"></div></div><div class="slid"><span>Crop <span>5%</span></span><div style="--v:25%"></div></div><div class="rfr"><span class="cb"></span> Re-framing: fill the screen</div></div><div class="abar"><span class="btn">Upload (1)</span><span class="btn pri">Upload &amp; Display</span></div></div></div>
+<div><p class="cap">Re-framing, three pictures</p><div class="window phone"><div class="phdr pprev"><span class="t">Preview</span><span style="color:#ccc;font-size:14px">1 of 3</span><span class="hb">Next</span><span class="hb" style="font-size:1.5rem">&times;</span></div><div class="wall"><div><div class="a6" style="width:100%;height:100%"></div></div></div><div class="pset"><div class="rfr"><span class="cb on">&#10003;</span> Re-framing: fill the screen</div><span style="font-size:15px">Drag the picture to choose the visible part.</span></div><div class="abar"><span class="btn">Upload (3)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
+<ul class="ann">
+  <li>It covers the screen. The browser draws it from a large thumbnail, with the same geometry as the server. So a change shows at once.</li>
+  <li>The start values of Matte and Crop are the same as on a PC. Matte goes to 30% and Crop to 20%, or higher if the fields of the wide window had a higher value.</li>
+  <li>"Re-framing: fill the screen" hides the two sliders. A drag then moves the picture. Each picture keeps its own position.</li>
+  <li>The count and "Next" show only with more than one picture. After the last picture, "Next" shows the first one.</li>
+  <li>"Upload" and "Upload &amp; Display" close the preview and upload all the selected pictures with these values.</li>
+  <li>The values stay for the next preview and upload of this place.</li>
+  <li>The &times;, or the Back button, closes the preview. The selection stays.</li>
+  <li>If the picture does not load, the frame shows "Could not load the picture".</li>
+  <li>Met and Collections use the same preview without "Re-framing".</li>
+</ul>
+</section>
+
+<section class="frame" data-board="local-phone-photos">
+<h2>12. Photos from the phone</h2>
+<div class="row"><div><p class="cap">All photos added</p><div class="window phone"><div class="phdr"><span class="t">Local Images</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="phead"><span class="sel" style="flex:1">From phone</span><span class="btn" style="padding:0 14px;font-size:14px">+ From phone</span></div><div class="gbox"><div class="grid">
+  <div><div class="icard a3" style="aspect-ratio:3/4"><span class="cb"></span><div class="nm"><span>garden-party.jpg</span></div></div></div>
+  <div><div class="icard a4" style="aspect-ratio:3/4"><span class="cb"></span><div class="nm"><span>beach-walk.jpg</span></div></div></div>
+</div></div><div class="bnav"><span class="on"><svg><use href="#i-local"/></svg>Local</span><span><svg><use href="#i-met"/></svg>The Met</span><span><svg><use href="#i-coll"/></svg>Collections</span><span><svg><use href="#i-tv"/></svg>TV</span></div><div class="ptoast">Added 2 photos to the folder "From phone"</div></div></div>
+<div><p class="cap">One photo failed</p><div class="window phone"><div class="phdr"><span class="t">Local Images</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="phead"><span class="sel" style="flex:1">From phone</span><span class="btn" style="padding:0 14px;font-size:14px">+ From phone</span></div><div class="gbox"><div class="grid">
+  <div><div class="icard a5" style="aspect-ratio:3/4"><span class="cb"></span><div class="nm"><span>birthday-cake.jpg</span></div></div></div>
+  <div></div>
+</div></div><div class="bnav"><span class="on"><svg><use href="#i-local"/></svg>Local</span><span><svg><use href="#i-met"/></svg>The Met</span><span><svg><use href="#i-coll"/></svg>Collections</span><span><svg><use href="#i-tv"/></svg>TV</span></div><div class="ptoast err">1 of 2 photos not added: sunset.png: The file is not a readable photo. The app accepts JPEG and PNG</div></div></div></div>
+<ul class="ann">
+  <li>"+ From phone" opens the photo list of the phone. The user can choose more than one JPEG or PNG photo.</li>
+  <li>The app sends them with <code>POST /api/images/phone</code>. The button shows "Adding..." and is disabled until the server answers.</li>
+  <li>Then the page opens the folder "From phone". This clears a selection.</li>
+  <li>The photos work like each other local image: folder, preview, upload and collections. The folder also shows on a PC.</li>
+  <li>One bad photo does not stop the others. The message gives the first reason.</li>
+  <li>The folder is in the list only after the first photo.</li>
 </ul>
 </section>
 

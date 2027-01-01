@@ -8,6 +8,7 @@ from samsungframetv.art import SamsungTVArt
 from samsungframetv.exceptions import ChannelTimeoutError, UnauthorizedError
 from websocket import WebSocketTimeoutException
 
+from src.services import tv_uploads
 from src.services.tv_thumbnail_cache import TVThumbnailCache
 from src.services.tv_settings import SETTINGS_FILE, load_settings
 
@@ -191,6 +192,7 @@ class TVClient:
 
         # Cleanup orphaned thumbnails that are no longer on the TV
         self._thumbnail_cache.cleanup_orphaned(seen)
+        tv_uploads.set_tv_list(self._ip, seen)
 
         return unique
 
@@ -205,11 +207,13 @@ class TVClient:
 
     def delete_artwork(self, content_id: str) -> bool:
         tv = self._get_tv()
-        tv.art().delete(content_id)
+        # False: the TV did not confirm. The next list of the TV shows if the picture is gone
+        if tv.art().delete(content_id) is not False:
+            tv_uploads.remove(self._ip, content_id)
         self._thumbnail_cache.invalidate(content_id)
         return True
 
-    def upload_artwork(self, image_data: bytes, display: bool = False) -> dict:
+    def upload_artwork(self, image_data: bytes, display: bool = False, origin: Optional[tv_uploads.Origin] = None) -> dict:
         tv = self._get_tv()
         # Always use no matte - we add our own white matte server-side
         # The library returns the content id as text, or None if the TV did not confirm in time
@@ -218,6 +222,9 @@ class TVClient:
             raise RuntimeError(
                 "The TV did not confirm the image. It can still appear: refresh the TV list before you send it again"
             )
+        if origin:
+            # Before the display: the picture is on the TV, also if the display fails
+            tv_uploads.add(self._ip, content_id, origin)
         if display:
             tv.art().select_image(content_id)
         return {"content_id": content_id}
@@ -310,3 +317,9 @@ class TVClient:
 def get_tv_client() -> Optional[TVClient]:
     """Get current TVClient instance."""
     return TVClient.get_instance()
+
+
+def keys_on_tv(source: str) -> set[str]:
+    """Source keys ("local" paths or "met" object ids) that are on the current TV. Does not ask the TV."""
+    client = get_tv_client()
+    return tv_uploads.keys_on_tv(client.ip, source) if client else set()

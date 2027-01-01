@@ -1,6 +1,7 @@
 <template>
   <div class="image-grid-container">
-    <div class="grid-header">
+    <!-- On the phone, the header of the app has these controls while pictures are selected -->
+    <div v-if="!isPhone" class="grid-header">
       <div class="select-controls">
         <label class="select-all">
           <input
@@ -36,8 +37,8 @@
     <div v-show="images.length > 0" ref="gridRef" class="grid-container" @scroll="onScroll">
       <MasonryWall
         :items="visibleImages"
-        :column-width="180"
-        :gap="16"
+        :column-width="isPhone ? 150 : 180"
+        :gap="isPhone ? 12 : 16"
         :ssr-columns="4"
         :scroll-container="gridRef"
       >
@@ -66,6 +67,7 @@
 import { computed, ref, watch, onMounted, onUnmounted, provide } from 'vue'
 import MasonryWall from '@yeger/vue-masonry-wall'
 import ImageCard from './ImageCard.vue'
+import { isPhone } from '../composables/useScreen.js'
 
 const BATCH_SIZE = 24
 
@@ -216,6 +218,16 @@ onUnmounted(() => {
   overflow-y: auto;
   flex: 1;
   min-height: 0;
+}
+
+@media (max-width: 767.98px) {
+  .image-grid-container {
+    flex: 1;
+  }
+
+  .grid-container {
+    padding: 12px;
+  }
 }
 
 .load-more-sentinel {

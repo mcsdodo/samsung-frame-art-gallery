@@ -1,13 +1,14 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 from typing import Optional
-from pathlib import Path
 import os
 import asyncio
 import time
 import base64
 
+from src.services import tv_uploads
+from src.services.local_images import resolve_image
 from src.services.tv_client import get_tv_client, TVClient
 from src.services.tv_settings import load_settings, save_settings, TVSettings
 from src.services.tv_discovery import discover_tvs
@@ -24,15 +25,7 @@ def require_tv_client() -> TVClient:
         raise HTTPException(status_code=503, detail="No TV configured")
     return client
 
-IMAGES_DIR = Path(os.environ.get("IMAGES_DIR", "/images"))
 DEFAULT_CROP_PERCENT = int(os.environ.get("DEFAULT_CROP_PERCENT", "5"))
-
-
-def get_safe_path(relative_path: str) -> Path:
-    full_path = (IMAGES_DIR / relative_path).resolve()
-    if not str(full_path).startswith(str(IMAGES_DIR.resolve())):
-        raise HTTPException(status_code=403, detail="Access denied")
-    return full_path
 
 
 class SetCurrentRequest(BaseModel):
@@ -127,11 +120,14 @@ async def set_tv_settings(request: TVSettingsRequest):
 
 
 @router.get("/discover")
-async def discover_samsung_tvs():
+async def discover_samsung_tvs(request: Request):
     """Discover Samsung TVs on the network."""
     start = time.time()
 
-    tvs = await asyncio.to_thread(discover_tvs)
+    # The container does not know the home network, but the saved TV and the browser are in it
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")
+    hints = [load_settings().selected_tv_ip, *forwarded, request.client.host if request.client else None]
+    tvs = await asyncio.to_thread(discover_tvs, hints)
 
     return {
         "tvs": [{"ip": tv.ip, "name": tv.name, "model": tv.model} for tv in tvs],
@@ -156,7 +152,9 @@ async def list_artwork():
         artwork = await asyncio.to_thread(client.get_artwork_list)
         # Add default dimensions (TV API doesn't provide them)
         # Using 16:9 as default since TV displays in that ratio
+        names = tv_uploads.names(client.ip)
         for item in artwork:
+            item["name"] = names.get(item["content_id"])
             if "width" not in item:
                 item["width"] = 1920
             if "height" not in item:
@@ -217,7 +215,7 @@ async def preview_processed(request: PreviewRequest):
 
     async def process_single_preview(path: str):
         try:
-            image_path = get_safe_path(path)
+            image_path = resolve_image(path)
             if not image_path.exists():
                 return None
 
@@ -281,7 +279,7 @@ async def upload_artwork(request: UploadRequest):
     async def read_and_process(path: str):
         """Read and process image in parallel, return processed data and metadata."""
         try:
-            image_path = get_safe_path(path)
+            image_path = resolve_image(path)
             if not image_path.exists():
                 return {"path": path, "success": False, "error": "File not found"}
 
@@ -301,7 +299,11 @@ async def upload_artwork(request: UploadRequest):
                 offset_y
             )
 
-            return {"path": path, "processed_data": processed_data}
+            return {
+                "path": path,
+                "processed_data": processed_data,
+                "origin": tv_uploads.Origin(image_path.name, "local", path)
+            }
         except Exception as e:
             return {"path": path, "success": False, "error": str(e)}
 
@@ -322,7 +324,8 @@ async def upload_artwork(request: UploadRequest):
             result = await asyncio.to_thread(
                 client.upload_artwork,
                 item["processed_data"],
-                display_this
+                display_this,
+                item["origin"]
             )
             results.append({"path": item["path"], "success": True, "result": result})
         except Exception as e:

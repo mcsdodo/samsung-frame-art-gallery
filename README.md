@@ -13,9 +13,10 @@ A self-hosted web application for managing artwork on Samsung Frame TVs. Browse 
 - **Met Museum Collection** - Discover and upload public domain artwork from The Metropolitan Museum of Art's open collection (400,000+ works)
 
 ### TV Integration
-- **Auto TV Discovery** - Automatically finds Samsung Frame TVs on your network via SSDP
+- **Auto TV Discovery** - Automatically finds Samsung Frame TVs on your network, also from a Docker bridge network
 - **Batch Upload** - Upload multiple images to your TV at once
 - **Art Management** - View, display, and delete artwork on your TV
+- **Names and Marks** - The TV list shows the name of each picture that the app sent, and the source pictures show "On TV"
 - **Live Preview** - See exactly how your images will look before uploading
 
 ### Image Processing
@@ -24,7 +25,9 @@ A self-hosted web application for managing artwork on Samsung Frame TVs. Browse 
 - **Re-framing Mode** - Fill the entire frame with adjustable positioning for single images
 
 ### User Experience
-- **Responsive Design** - Split-panel desktop layout, tabbed mobile interface
+- **Responsive Design** - Split-panel desktop layout, and a phone layout with a bottom navigation
+- **Installable on a Phone** - Home screen icon, full screen, and the Back button
+- **Photos from the Phone** - Add photos from the phone and send them to the TV
 - **Infinite Scroll** - Seamless browsing through large collections
 - **Masonry Layout** - Beautiful variable-height image grid
 - **Docker-Ready** - Simple one-command deployment
@@ -90,6 +93,21 @@ Fill the entire frame with draggable positioning for single images.
 
    Click the TV status indicator in the header to discover and select your Samsung TV.
 
+   A newer TV shows a question at the first connection. Press "Allow" on the TV. The app then stores a token in the data folder.
+
+### Container Image
+
+GitHub Actions builds the image `ghcr.io/mcsdodo/samsung-frame-art-gallery` and runs the tests. To use it in `docker-compose.yml`, replace `build:` with `image:`.
+
+| Tag | Content |
+|-----|---------|
+| `main` | The newest commit on `master` |
+| `main-<short sha>` | One commit on `master` |
+| `vX.Y.Z` | A release |
+| `latest` | The newest release |
+
+The image has a health check. It calls `GET /api/health`, which does not call the TV.
+
 ## Configuration
 
 ### Environment Variables
@@ -97,9 +115,23 @@ Fill the entire frame with draggable positioning for single images.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `IMAGES_DIR` | `./images` | Path to your local image collection |
-| `TV_IP` | - | Pre-configure TV IP (skips auto-discovery) |
+| `TV_IP` | - | Default TV. A TV that you select in the app replaces it. |
 | `DEFAULT_CROP_PERCENT` | `5` | Default edge crop percentage |
 | `DEFAULT_MATTE_PERCENT` | `10` | Default matte size percentage |
+
+If you run the app without Docker, `DATA_DIR` sets the data folder (default `/app/data`), `IMAGES_DIR` the image folder (default `/images`), and `THUMBNAILS_DIR` the thumbnail cache (default `/thumbnails`).
+
+### Data Folder
+
+Mount `/app/data` on a folder that the container can write to, and keep this folder. It holds:
+
+- `tv_settings.json` - the selected TV
+- `tv_token_<ip>` - the key that the TV gives after "Allow". Keep it private.
+- `tv_uploads.json` - the names of the uploaded pictures, and the last known list of the TV
+- `collections.json` - your collections
+- `From phone/` - the photos from the phone
+
+Give the TV a fixed IP address. The token, the names and the marks belong to this address.
 
 ### Docker Compose
 
@@ -114,7 +146,7 @@ services:
     volumes:
       - /path/to/your/images:/images:ro    # Your image collection
       - ./data/thumbnails:/thumbnails      # Thumbnail cache
-      - ./data:/app/data                   # TV settings persistence
+      - ./data:/app/data                   # Settings, collections, photos from the phone
     environment:
       - TV_IP=${TV_IP:-}
       - DEFAULT_CROP_PERCENT=${DEFAULT_CROP_PERCENT:-5}
@@ -132,10 +164,12 @@ services:
 4. Click "Preview" to see how images will look on the TV
 5. Click "Upload" or "Upload & Display"
 
+On a phone, tap "+ From phone" to add JPEG or PNG photos (at most 50 MB for each photo). They go to the folder "From phone". The crop, matte and "Re-framing" controls are in the preview.
+
 ### Met Museum Tab
 
 1. Browse highlighted works or filter by medium (Paintings, Drawings, etc.)
-2. Use search to find specific artworks
+2. Use search to find specific artworks. A search starts with all media and without the "Highlights" filter.
 3. Select works and preview/upload just like local images
 4. All Met Museum images are public domain - free to use
 
@@ -144,6 +178,13 @@ services:
 1. View all artwork currently stored on your TV
 2. Click any artwork to display it
 3. Delete artwork you no longer want
+
+### Install on a Phone
+
+- **Android:** tap "Install" in the offer on the first visit. Chrome offers the installation only on an HTTPS address, so put the app behind a reverse proxy with a certificate.
+- **iPhone:** tap the Share button of the browser, then "Add to Home Screen", then "Add".
+
+To see the offer again, tap the TV button in the header, then "Install app".
 
 ## Development
 
@@ -169,6 +210,12 @@ npm install
 npm run dev
 ```
 
+**Tests:**
+```bash
+python -m unittest discover tests        # from the repo root
+cd src/frontend && npm test              # needs Node 21 or newer
+```
+
 ### Project Structure
 
 ```
@@ -178,25 +225,35 @@ samsung-frame-art-gallery/
 │   ├── api/
 │   │   ├── images.py           # Local image endpoints
 │   │   ├── tv.py               # TV control & upload endpoints
-│   │   └── met.py              # Met Museum API endpoints
+│   │   ├── met.py              # Met Museum API endpoints
+│   │   └── collections.py      # Collection endpoints
 │   ├── services/
 │   │   ├── tv_client.py        # Samsung TV WebSocket client
-│   │   ├── tv_discovery.py     # SSDP-based TV discovery
+│   │   ├── tv_discovery.py     # TV search: multicast, and each address of the home network
 │   │   ├── tv_settings.py      # Persistent TV selection
+│   │   ├── tv_uploads.py       # Names and "On TV" marks of the uploaded pictures
+│   │   ├── data_store.py       # The writable data folder
+│   │   ├── local_images.py     # Image folder, and the photos from the phone
+│   │   ├── collections.py      # Persistent collections
 │   │   ├── met_client.py       # Met Museum API client
 │   │   ├── image_processor.py  # Crop, matte, reframe processing
 │   │   ├── thumbnails.py       # Local image thumbnails
 │   │   └── preview_cache.py    # Preview generation cache
 │   └── frontend/               # Vue 3 + Vite SPA
+│       ├── public/             # Web app manifest and icons
 │       ├── src/
+│       │   ├── composables/    # Back button, screen size, selection, installation
+│       │   ├── utils/          # Pure logic with unit tests
 │       │   ├── views/
 │       │   │   ├── LocalPanel.vue
 │       │   │   ├── MetPanel.vue
+│       │   │   ├── CollectionsPanel.vue
 │       │   │   └── TVPanel.vue
 │       │   └── components/
 │       └── package.json
 ├── docker/
 │   └── Dockerfile              # Multi-stage build
+├── .github/workflows/build.yml # Tests, image build and publish
 ├── docker-compose.yml
 └── requirements.txt
 ```
@@ -217,6 +274,7 @@ samsung-frame-art-gallery/
 |--------|----------|-------------|
 | GET | `/api/images` | List images (optional `?folder=` filter) |
 | GET | `/api/images/folders` | List available folders |
+| POST | `/api/images/phone` | Add photos from the phone (multipart field `files`) |
 | GET | `/api/images/{path}/thumbnail` | Get image thumbnail |
 | GET | `/api/images/{path}/full` | Get full image |
 
@@ -246,6 +304,21 @@ samsung-frame-art-gallery/
 | POST | `/api/tv/preview` | Generate upload preview |
 | POST | `/api/tv/upload` | Upload local images to TV |
 
+### Collections
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET, POST | `/api/collections` | List or create collections |
+| GET, PATCH, DELETE | `/api/collections/{id}` | Read, rename or delete a collection |
+| GET, POST, DELETE | `/api/collections/{id}/items` | List, add or remove items |
+| PUT | `/api/collections/{id}/items/order` | Change the order of the items |
+
+### Health
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/health` | `{"status": "ok"}`, without a call to the TV |
+
 ## TV Compatibility
 
 Tested with Samsung Frame TVs. Should work with any Samsung TV that supports Art Mode via WebSocket API.
@@ -261,7 +334,12 @@ Tested with Samsung Frame TVs. Should work with any Samsung TV that supports Art
 - Ensure your TV is on the same network/subnet as the host
 - TV must be powered on (not in deep standby)
 - Try manually entering the TV IP address in settings
-- Check if your network blocks SSDP multicast (UDP 1900)
+- The app sends an SSDP multicast (UDP 1900), and it asks each address of the home network on TCP port 8001. Check that your network does not block both.
+- Behind a reverse proxy, the app finds the home network from the `X-Forwarded-For` header
+
+### TV refuses the connection
+
+- Open the app, then press "Allow" on the TV within 60 seconds
 
 ### Upload fails
 

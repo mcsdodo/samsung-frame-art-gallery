@@ -87,7 +87,9 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .icard.now { border-color: #44ff44; }
 .icard .cb { position: absolute; top: 8px; left: 8px; width: 20px; height: 20px; line-height: 18px; }
 .icard .nm { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; background: linear-gradient(transparent, rgba(0,0,0,0.8)); }
+.icard .nm span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
 .icard .nm b { background: #44ff44; color: black; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; }
+.icard .nm b.tv { flex: none; background: var(--field); color: white; }
 .a1 { background: linear-gradient(135deg, #7a5c9e, #2b3a67); } .a2 { background: linear-gradient(135deg, #c98f4e, #5b2e1f); }
 .a3 { background: linear-gradient(135deg, #4f8a6b, #1d3b2f); } .a4 { background: linear-gradient(135deg, #9db4c0, #3b5266); }
 .a5 { background: linear-gradient(135deg, #d9a5a0, #6b3a4b); } .a6 { background: linear-gradient(135deg, #c2b280, #4a4a2a); }
@@ -115,6 +117,37 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .th { width: 40px; height: 40px; border-radius: 4px; flex: none; display: flex; align-items: center; justify-content: center; }
 .th.none { background: var(--line); opacity: 0.7; }
 .seclab { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; color: #666; }
+/* The phone layout, below 768 px */
+.phdr { flex: none; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 16px; background: var(--bar); border-bottom: 1px solid var(--line); color: white; }
+.phdr .t { font-size: 1.1rem; font-weight: 700; white-space: nowrap; }
+.phdr .hb { min-width: 44px; height: 44px; padding: 0 8px; display: flex; align-items: center; justify-content: center; text-align: center; font: 500 14px Arial, sans-serif; color: #ccc; }
+.phdr .hb.x { color: white; font-size: 1.5rem; }
+.phdr.psel { justify-content: flex-start; gap: 4px; padding-left: 4px; }
+.phdr.psel .t, .phdr.pprev .t { flex: 1; min-width: 0; }
+.phdr.pprev { gap: 8px; }
+.bnav { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bar); border-top: 1px solid var(--line); }
+.bnav span { height: 57px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-top: 2px solid transparent; color: #a0a0ae; font-size: 12px; }
+.bnav span.on { color: white; border-top-color: var(--blue); }
+.bnav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.window.phone .phead { flex: none; gap: 8px; padding: 8px 12px; }
+.window.phone .phead .sel, .window.phone .phead .inp { height: 44px; padding: 0 8px; font-size: 16px; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; overflow: hidden; }
+.window.phone .phead .btn { height: 44px; display: flex; align-items: center; }
+.window.phone .grid { padding: 12px; gap: 12px; }
+.window.phone .grid > div { gap: 12px; }
+.window.phone .abar { flex: none; flex-wrap: nowrap; gap: 8px; padding: 8px 12px; }
+.window.phone .abar .btn { min-height: 44px; padding: 0 14px; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.window.phone .abar .btn.pri { flex: 1; padding: 0 8px; }
+.wall { flex: none; padding: 16px; background: #07070d; }
+.wall > div { aspect-ratio: 16/9; background: white; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.pset { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 16px; color: #ccc; background: var(--bar); }
+.slid > span { display: flex; justify-content: space-between; }
+.slid > div { height: 44px; display: flex; align-items: center; position: relative; }
+.slid > div::before { content: ""; flex: 1; height: 7px; border-radius: 4px; border: 1px solid #767676; background: linear-gradient(var(--blue), var(--blue)) 0 0 / var(--v) 100% no-repeat #3b3b3b; }
+.slid > div::after { content: ""; position: absolute; left: calc(var(--v) - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--blue); }
+.rfr { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.rfr .cb { width: 20px; height: 20px; line-height: 18px; }
+.ptoast { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 0.75rem 1.5rem; border-radius: 8px; color: white; background: #2d5a3d; }
+.ptoast.err { background: #5a2d2d; }
 /* ===== End of the shared CSS ===== */
 </style>
 </head>
@@ -127,6 +160,8 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div class="pagenav"><a href="index.html">All mockups</a> <a href="local.html">Local</a> <span class="here">Met</span> <a href="collections.html">Collections</a> <a href="tv.html">TV</a></div>
 </header>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-local" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-met" viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></symbol><symbol id="i-coll" viewBox="0 0 24 24"><path d="M5.5 9h13A1.5 1.5 0 0 1 20 10.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-8A1.5 1.5 0 0 1 5.5 9z"/><path d="M6 6h12M8 3h8"/></symbol><symbol id="i-tv" viewBox="0 0 24 24"><path d="M4.5 5h15A1.5 1.5 0 0 1 21 6.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5z"/><path d="M8 21h8"/></symbol></svg>
+
 <div class="frames">
 
 <section class="frame" data-board="met-browse">
@@ -134,7 +169,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div class="window pc"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i class="on"></i></span></div>
 <div class="split"><div class="side"><div class="tabs"><span>Local Images</span><span class="on">Metropolitan Museum of Art</span><span>Collections</span></div><div class="phead"><span class="ctl"><span class="inp search ph">Search artwork...</span><span class="sel">Paintings</span><span class="sel">All Departments</span><span class="lab"><span class="cb on">&#10003;</span> Highlights</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/48 loaded, 212 total)</span></div>
 <div class="grid">
-  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span></div></div></div>
+  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span><b class="tv">On TV</b></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
   <div><div class="icard a6" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>Woman in a Garden</span></div></div><div class="icard a3" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>Winter Street</span></div></div></div>
 </div></div><div class="abar"><div class="crop"><span>Crop: <span class="inp num">5</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev off">Preview</span></div><div class="acts"><span class="btn off">+ Collection</span><span class="btn off">Upload (0)</span><span class="btn pri off">Upload &amp; Display</span></div></div></div>
@@ -144,17 +179,17 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/6)</span></div>
 <div class="grid">
   <div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0020</span></div></div><div class="icard a6" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0023</span></div></div></div>
-  <div><div class="icard a4 now" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0021</span><b>NOW</b></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0024</span></div></div></div>
-  <div><div class="icard a5" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0022</span></div></div><div class="icard a2" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0025</span></div></div></div>
+  <div><div class="icard a4 now" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b>NOW</b></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span></div></div></div>
+  <div><div class="icard a5" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span></div></div><div class="icard a2" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0025</span></div></div></div>
 </div></div>
 <div class="abar"><span class="muted">0 selected</span><div class="acts"><span class="btn off">Display</span><span class="btn dan off">Delete (0)</span></div></div></div></div></div>
 <ul class="ann">
-  <li>The start state is "Paintings", "All Departments" and "Highlights" on.</li>
+  <li>Without a search text, the start state is "Paintings", "All Departments" and "Highlights" on.</li>
   <li>The media are Paintings, Sculpture, Photographs, Drawings, Prints, Ceramics, Textiles, Furniture and "All Media". The departments come from <code>GET /api/met/departments</code>.</li>
   <li>All the filters work together. Browse and search use the same endpoint: <code>GET /api/met/search</code>.</li>
   <li>If the museum limits the requests, a message says how many images could not load.</li>
   <li>A filter change goes into the URL, clears the selection and loads page 1.</li>
-  <li>The card shows the title. The count gives the loaded images and the total of the museum result.</li>
+  <li>The card shows the title. "On TV" has the same meaning as in Local. The count gives the loaded images and the total of the museum result.</li>
   <li>"Select All" selects the loaded images.</li>
   <li>This tab has no "Re-framing".</li>
 </ul>
@@ -164,21 +199,23 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <h2>2. Search, and a selection</h2>
 <div class="window panel" style="height:560px"><div class="col"><div class="phead"><span class="ctl"><span class="inp search"><span>harbour</span><span>&times;</span></span><span class="sel">All Media</span><span class="sel">All Departments</span><span class="lab"><span class="cb"></span> Highlights</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (2/38)</span><span class="btn line sm">Deselect All</span></div>
 <div class="grid">
-  <div><div class="icard a4 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a1 sel1" style="aspect-ratio:16/9"><span class="cb on">&#10003;</span><div class="nm"><span>River Bridge</span></div></div></div>
+  <div><div class="icard a4 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a1 sel1" style="aspect-ratio:16/9"><span class="cb on">&#10003;</span><div class="nm"><span>River Bridge</span><b class="tv">On TV</b></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
   <div><div class="icard a6" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>Woman in a Garden</span></div></div><div class="icard a3" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>Winter Street</span></div></div></div>
 </div></div><div class="abar"><div class="crop"><span>Crop: <span class="inp num">5</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev">Preview</span></div><div class="acts"><span class="btn">+ Collection</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
 <ul class="ann">
-  <li>The search starts 500 ms after the last key, or at once with Enter. The filters stay active.</li>
-  <li>The &times; shows only with text. It clears the search and goes back to browse.</li>
-  <li>The search text is in the URL as <code>?q=</code>, so a link opens the same result.</li>
+  <li>The search starts 500 ms after the last key, or at once with Enter.</li>
+  <li>A search text starts with "All Media" and with "Highlights" off, because the start filters hide most of the results. The controls show this.</li>
+  <li>A filter that the user set stays for this search and for the next one.</li>
+  <li>The &times; shows only with text. It clears the search and goes back to browse. The filters that the user did not change get their start values again.</li>
+  <li>The search text is in the URL as <code>?q=</code> and "All Media" as <code>medium=all</code>. So a link opens the same result.</li>
 </ul>
 </section>
 
 <section class="frame half" data-board="met-loading-more">
 <h2>3. Load more</h2>
 <div class="window panel" style="height:420px"><div class="col"><div class="phead"><span class="ctl"><span class="inp search ph">Search artwork...</span><span class="sel">Paintings</span><span class="sel">All Departments</span><span class="lab"><span class="cb on">&#10003;</span> Highlights</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/48 loaded, 212 total)</span></div><div style="height:190px;overflow:hidden"><div class="grid">
-  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span></div></div></div>
+  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span><b class="tv">On TV</b></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
   <div><div class="icard a6" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>Woman in a Garden</span></div></div><div class="icard a3" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>Winter Street</span></div></div></div>
 </div></div><div class="more"><span class="spin"></span>Loading more...</div></div></div></div>
@@ -191,7 +228,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <h2>4. Low resolution warning</h2>
 <div class="stage"><div class="dlg" style="width:500px;border-radius:8px;padding:1.5rem;gap:1rem"><b style="color:#ffaa00;font-size:1.17rem">Low Resolution Warning</b><span style="color:#aaa;line-height:1.2">The following images may be smaller than your TV's 4K resolution (3840 &times; 2160) and could appear pixelated:</span><div><div style="display:flex;justify-content:space-between;padding:0.5rem;border-bottom:1px solid var(--line)"><b style="color:white">Red Hills</b><span style="color:#ff6666;font-family:monospace">3000 &times; 2000</span></div><div style="display:flex;justify-content:space-between;padding:0.5rem;border-bottom:1px solid var(--line)"><b style="color:white">River Bridge</b><span style="color:#ff6666;font-family:monospace">Resolution unknown</span></div></div><div style="display:flex;justify-content:flex-end;gap:1rem"><span class="btn">Cancel</span><span class="btn pri">Upload Anyway</span></div></div></div>
 <ul class="ann">
-  <li>It opens from "Upload", "Upload &amp; Display" and "Upload All" if a selected image is smaller than 3840 x 2160 in width or in height.</li>
+  <li>It opens from "Upload", "Upload &amp; Display" and "Upload All", also in the phone preview, if a selected image is smaller than 3840 x 2160 in width or in height.</li>
   <li>If a size is unknown, the app loads the full image first to measure it. If that fails, the row says "Resolution unknown".</li>
   <li>"Upload Anyway" continues with <code>POST /api/met/upload</code>. "Cancel" keeps the selection.</li>
 </ul>
@@ -205,14 +242,20 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 </ul>
 </section>
 
-<section class="frame half" data-board="met-phone">
+<section class="frame" data-board="met-phone">
 <h2>6. The phone layout</h2>
-<div class="window phone"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="tabs top"><span class="on">Images</span><span>TV</span></div><div class="col"><div class="tabs"><span>Local Images</span><span class="on">Metropolitan Museum of Art</span><span>Collections</span></div><div class="phead" style="flex-direction:column;align-items:stretch"><span class="ctl" style="flex-wrap:nowrap;width:100%"><span class="inp ph" style="flex:1;min-width:0;overflow:hidden">Search artwork...</span><span class="sel" style="width:88px;flex:none;overflow:hidden">Paintings</span><span class="sel" style="width:88px;flex:none;overflow:hidden">All Departments</span><span class="lab"><span class="cb on">&#10003;</span> Highlights</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/48 loaded, 212 total)</span></div><div class="grid">
-  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div></div>
-</div></div><div class="abar"><div class="crop"><span>Crop: <span class="inp num">5</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev off">Preview</span></div><div class="acts"><span class="btn off">+ Collection</span><span class="btn off">Upload (0)</span><span class="btn pri off">Upload &amp; Display</span></div></div></div></div>
+<div class="row"><div><p class="cap">The start page</p><div class="window phone"><div class="phdr"><span class="t">The Met</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="phead"><span class="inp ph" style="width:100%">Search artwork...</span><span class="sel" style="flex:1">Paintings</span><span class="sel" style="flex:1"><span style="overflow:hidden">All Departments</span></span><span class="lab"><span class="cb on">&#10003;</span> Highlights</span></div><div class="gbox"><div class="grid">
+  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a6" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>Woman in a Garden</span></div></div><div class="icard a3" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>Winter Street</span></div></div></div>
+  <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
+</div></div><div class="bnav"><span><svg><use href="#i-local"/></svg>Local</span><span class="on"><svg><use href="#i-met"/></svg>The Met</span><span><svg><use href="#i-coll"/></svg>Collections</span><span><svg><use href="#i-tv"/></svg>TV</span></div></div></div>
+<div><p class="cap">A search with a selection</p><div class="window phone"><div class="phdr psel"><span class="hb x">&times;</span><span class="t">2 selected</span><span class="hb">Select All</span><span class="hb" style="max-width:112px">+ Collection</span></div><div class="phead"><span class="inp" style="width:100%"><span>harbour</span><span style="color:#888">&times;</span></span><span class="sel" style="flex:1">All Media</span><span class="sel" style="flex:1"><span style="overflow:hidden">All Departments</span></span><span class="lab"><span class="cb"></span> Highlights</span></div><div class="gbox"><div class="grid">
+  <div><div class="icard a4 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a6 sel1" style="aspect-ratio:4/5"><span class="cb on">&#10003;</span><div class="nm"><span>Woman in a Garden</span></div></div><div class="icard a3" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>Winter Street</span></div></div></div>
+  <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
+</div></div><div class="abar"><span class="btn">Preview</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
 <ul class="ann">
-  <li>At 600 px or less, the search and the filters share one line. They shrink, so their text is cut.</li>
-  <li>The crop controls wrap, as in Local.</li>
+  <li>The search has its own line. The filters share the line below it, so a long name is cut.</li>
+  <li>The total number of results does not show on the phone.</li>
+  <li>The header, the action bar and the preview with a selection work as in <a href="local.html">Local</a> (frames 10 and 11). The preview has no "Re-framing".</li>
 </ul>
 </section>
 

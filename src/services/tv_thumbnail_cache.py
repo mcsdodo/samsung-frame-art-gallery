@@ -14,7 +14,7 @@ CACHE_DIR = THUMBNAILS_DIR / "tv"
 
 class TVThumbnailCache:
     def __init__(self):
-        CACHE_DIR.mkdir(exist_ok=True)
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
     def _cache_path(self, content_id: str) -> Path:
         # Sanitize content_id for safe filename

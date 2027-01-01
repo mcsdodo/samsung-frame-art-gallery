@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Web application for managing artwork on Samsung Frame TVs. Features local image browsing, Met Museum public domain artwork integration, and image processing (crop, matte, re-framing). FastAPI backend + Vue 3 frontend, deployed via Docker.
+Web application for managing artwork on Samsung Frame TVs, used mainly from a phone. Features local image browsing, Met Museum public domain artwork integration, and image processing (crop, matte, re-framing). FastAPI backend + Vue 3 frontend, deployed via Docker.
 
 ## File Naming Convention
 
@@ -37,24 +37,33 @@ The HTML files are the source. The private claude.ai canvas is generated from th
 │   ├── api/
 │   │   ├── images.py           # /api/images/* endpoints
 │   │   ├── tv.py               # /api/tv/* endpoints
-│   │   └── met.py              # /api/met/* endpoints (Met Museum)
+│   │   ├── met.py              # /api/met/* endpoints (Met Museum)
+│   │   └── collections.py      # /api/collections/* endpoints
 │   ├── services/
 │   │   ├── tv_client.py        # Samsung TV WebSocket client (singleton)
-│   │   ├── tv_discovery.py     # SSDP-based TV discovery
+│   │   ├── tv_discovery.py     # TV search: multicast, and each address of the home network
 │   │   ├── tv_settings.py      # Persistent TV selection (JSON in /app/data)
+│   │   ├── tv_uploads.py       # Names of the uploads, and the last known list of each TV
+│   │   ├── data_store.py       # DATA_DIR and atomic file writes
+│   │   ├── local_images.py     # Paths of /images and of the folder "From phone"
+│   │   ├── collections.py      # Persistent collections (JSON in /app/data)
 │   │   ├── tv_thumbnail_cache.py
 │   │   ├── met_client.py       # Met Museum Collection API client
 │   │   ├── image_processor.py  # Crop, matte, reframe processing
 │   │   ├── preview_cache.py    # Preview generation caching
 │   │   └── thumbnails.py       # Local image thumbnail generation
 │   └── frontend/               # Vue 3 SPA
+│       ├── public/             # Web app manifest and icons
 │       ├── src/
 │       │   ├── App.vue         # Root component
 │       │   ├── components/     # Reusable UI components
-│       │   └── views/          # Page-level components (LocalPanel, MetPanel, TVPanel)
+│       │   ├── composables/    # Shared state: Back, screen, selection, processing, TV marks, install
+│       │   ├── utils/          # Pure logic with unit tests (*.test.mjs)
+│       │   └── views/          # Page-level components (LocalPanel, MetPanel, CollectionsPanel, TVPanel)
 │       └── package.json
 ├── docker/
 │   └── Dockerfile              # Multi-stage build
+├── .github/workflows/build.yml # Tests, image build and publish
 ├── docker-compose.yml
 ├── requirements.txt
 ├── mockups/                    # UI mockups: one HTML file per panel, and the registry
@@ -76,8 +85,9 @@ The HTML files are the source. The private claude.ai canvas is generated from th
 |----------|---------|
 | `GET /api/images` | List local images |
 | `GET /api/images/folders` | List folders |
+| `POST /api/images/phone` | Store photos from the phone (multipart field `files`) |
 | `GET /api/images/{path}/thumbnail` | Get thumbnail (supports `?size=` param) |
-| `GET /api/tv/discover` | SSDP scan for TVs |
+| `GET /api/tv/discover` | Search for TVs |
 | `GET /api/tv/status` | TV connection status |
 | `GET /api/tv/artwork` | List TV artwork |
 | `POST /api/tv/upload` | Upload to TV (with crop/matte/reframe) |
@@ -85,6 +95,8 @@ The HTML files are the source. The private claude.ai canvas is generated from th
 | `GET /api/met/highlights` | Get Met Museum highlights |
 | `GET /api/met/search` | Search Met collection |
 | `POST /api/met/upload` | Download from Met and upload to TV |
+| `/api/collections/*` | Collections and their items |
+| `GET /api/health` | Health check, without a call to the TV |
 
 ## Development Commands
 
@@ -104,7 +116,7 @@ npm run dev
 # Backend tests (from the repo root)
 python -m unittest discover tests
 
-# Frontend unit tests
+# Frontend unit tests (Node 21 or newer)
 cd src/frontend
 npm test
 
@@ -113,13 +125,22 @@ cd src/frontend
 npm run build
 ```
 
+## CI and Image Tags
+
+`.github/workflows/build.yml` runs the two test suites, builds the image and checks that it starts. Then it pushes the image that passed the check to `ghcr.io/mcsdodo/samsung-frame-art-gallery`. It does not deploy.
+
+- Push to `master`: `:main` and `:main-<short sha>`
+- Tag `v*`: `:<tag>` and `:latest`
+- Pull request: tests and build only
+
 ## Environment Variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `TV_IP` | - | Pre-configured TV IP address |
+| `TV_IP` | - | Default TV. A saved choice wins |
 | `IMAGES_DIR` | `/images` | Path to mounted images |
 | `THUMBNAILS_DIR` | `/thumbnails` | Thumbnail cache directory |
+| `DATA_DIR` | `/app/data` | Writable data folder. Set it in tests |
 | `DEFAULT_CROP_PERCENT` | `5` | Default edge crop percentage |
 | `DEFAULT_MATTE_PERCENT` | `10` | Default matte size percentage |
 
@@ -131,13 +152,22 @@ npm run build
 4. **Thumbnail caching** - MD5 hash-based filenames, supports variable sizes
 5. **Preview caching** - Cache key includes crop/matte/reframe params
 6. **API version detection** - Auto-detects TV v3.x vs v4.x+ for thumbnail fetching
-7. **Settings persistence** - JSON file in `/app/data/tv_settings.json`
+7. **Data folder** - `/app/data` holds `tv_settings.json`, `tv_token_<ip>` (secret), `tv_uploads.json`, `collections.json` and `From phone/`. Write JSON with `write_json()` in `data_store.py`
 8. **Frontend API calls** - Use `requestJson()` in `src/frontend/src/utils/api.js`: a plain `fetch` does not fail on an HTTP error. The upload endpoints answer 200 with one result per image, so check them with `uploadOutcome()`
 9. **Messages** - `App.vue` provides `showToast`, `setTvConnected` and `refreshTvStatus`. Get them with `inject()`
 10. **TV library results** - `upload()` returns the content id as text, or `None` if the TV did not confirm. The slideshow status has the minutes in `value` and the type `slideshow` or `shuffleslideshow`. Read the library source before an upgrade: the module had another name before 4.x
 11. **Met API** - Search uses `/v1.1/search` with `limit` and `offset` (maximum 10,000 together). The museum retired the `/v1/search` address in October 2026. It answers 403 after many object requests, and its objects have no image size
 12. **EXIF orientation** - Open each image with `exif_transpose`. If you change the content of a cached thumbnail or preview, change `CACHE_VERSION` in `thumbnails.py` and the prefix in `preview_cache.py`
-13. **MasonryWall must stay mounted** - Hide `ImageGrid` and its grid with `v-show`, not `v-if`. The library throws if it unmounts while it redraws
+13. **MasonryWall must stay mounted** - Hide `ImageGrid` and its grid with `v-show`, not `v-if`. The library throws if it unmounts while it redraws. Do not set `min-columns`: a panel that loads while hidden then puts all cards in the first column
+14. **Phone layout** - Use `isPhone` from `useScreen.js`, and the same width in CSS: `@media (max-width: 767.98px)`. Each panel has one mounted instance, so a turn of the phone keeps its state. Do not make a second copy of a panel for the phone
+15. **Back button** - Give each new dialog, sheet or preview a `useBackLayer(close)` from `useBack.js`. Change the URL only with `goTo()` or `setUrlParams()`. Never call `history.pushState`, `history.replaceState` or `location.reload` in a component
+16. **Selection** - Each place registers its selection with `useSelection()`. The header and the action bar of the phone use it
+17. **Preview geometry** - `utils/geometry.js` (phone preview) and `_crop_image`, `_add_matte`, `_reframe_image` in `image_processor.py` must give the same result. Change them together
+18. **Local paths** - Resolve each local path with `local_images.py`. It checks that the path stays in an image folder. "From phone" is a reserved first folder name
+19. **Names and "On TV" marks** - `tv_uploads.py` stores them for each TV IP address. `on_tv` uses the last known list and never calls the TV. After a change on the TV, call `tvChanged()`
+20. **Pairing** - Newer TVs need a token, which the TV gives after "Allow". Start the secure port without a token only in `TVClient.pair()`: each other call would show the question on the TV
+21. **TV search in Docker** - Multicast does not leave a bridge network. `discover_tvs(hints)` also asks each address of the /24 networks of the saved TV and of the browser on port 8001
+22. **Installation** - No service worker. Android gives `beforeinstallprompt` only on HTTPS (or localhost). iPhone never gives it, so the sheet shows the steps
 
 ## Common Tasks
 
@@ -148,6 +178,7 @@ npm run build
 ### Adding a new Vue component
 1. Create in `src/frontend/src/components/`
 2. Import and use in parent component
+3. Add the file to exactly one row of the registry in `mockups/README.md`
 
 ### Modifying TV communication
 1. All TV logic in `src/services/tv_client.py`
@@ -156,12 +187,13 @@ npm run build
 ### Modifying image processing
 1. Core logic in `src/services/image_processor.py`
 2. Functions: `process_for_tv()`, `generate_preview()`, `_crop_image()`, `_add_matte()`, `_reframe_image()`
+3. Make the same change in `src/frontend/src/utils/geometry.js`
 
 ## Docker Volumes
 
 - `/images` - Mount your image collection (read-only)
 - `/thumbnails` - Thumbnail cache
-- `/app/data` - TV settings persistence
+- `/app/data` - Settings, TV token, upload names, collections, photos from the phone. Keep it
 
 ## Notes
 

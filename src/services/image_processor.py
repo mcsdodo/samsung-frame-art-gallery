@@ -37,16 +37,7 @@ def process_for_tv(
     # Load image
     img = _open_upright(image_data)
 
-    # Convert to RGB if necessary (handle RGBA, palette, etc.)
-    if img.mode in ('RGBA', 'P', 'LA'):
-        # Create white background for transparency
-        background = Image.new('RGB', img.size, (255, 255, 255))
-        if img.mode == 'P':
-            img = img.convert('RGBA')
-        background.paste(img, mask=img.split()[-1] if img.mode in ('RGBA', 'LA') else None)
-        img = background
-    elif img.mode != 'RGB':
-        img = img.convert('RGB')
+    img = to_rgb(img)
 
     if reframe_enabled:
         # Reframe mode: fill 16:9 completely
@@ -61,6 +52,17 @@ def process_for_tv(
     output = io.BytesIO()
     img.save(output, format='PNG', optimize=True)
     return output.getvalue()
+
+
+def to_rgb(img: Image.Image) -> Image.Image:
+    """Convert to RGB if necessary (handle RGBA, palette, etc.). Transparent parts become white."""
+    if img.mode in ('RGBA', 'P', 'LA'):
+        background = Image.new('RGB', img.size, (255, 255, 255))
+        if img.mode == 'P':
+            img = img.convert('RGBA')
+        background.paste(img, mask=img.split()[-1] if img.mode in ('RGBA', 'LA') else None)
+        return background
+    return img if img.mode == 'RGB' else img.convert('RGB')
 
 
 def _open_upright(image_data: bytes) -> Image.Image:

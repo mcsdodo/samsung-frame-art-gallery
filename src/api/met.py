@@ -1,14 +1,19 @@
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 import asyncio
 import base64
 
+from src.services import tv_uploads
 from src.services.met_client import get_met_client, MetRateLimitError
-from src.services.tv_client import get_tv_client, TVClient
+from src.services.tv_client import get_tv_client, keys_on_tv, TVClient
 from src.services.image_processor import generate_preview, process_for_tv
 from src.services.preview_cache import get_preview_cache
 
 router = APIRouter()
+
+Page = Annotated[int, Query(ge=1)]
+PageSize = Annotated[int, Query(ge=1, le=100)]
 
 
 def require_tv_client() -> TVClient:
@@ -30,21 +35,25 @@ async def get_departments():
 async def _search(**kwargs) -> dict:
     """Search, and turn an error of the museum into a message for the user."""
     try:
-        return await get_met_client().search(**kwargs)
+        result = await get_met_client().search(**kwargs)
     except MetRateLimitError as e:
         raise HTTPException(status_code=503, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"The museum did not answer: {e}")
+    on_tv = keys_on_tv("met")
+    for obj in result["objects"]:
+        obj["on_tv"] = str(obj["object_id"]) in on_tv
+    return result
 
 
 @router.get("/highlights")
-async def get_highlights(page: int = 1, page_size: int = 48, medium: str = None):
+async def get_highlights(page: Page = 1, page_size: PageSize = 48, medium: str = None):
     """Get highlighted artworks, paginated."""
     return await _search(medium=medium, highlights_only=True, page=page, page_size=page_size)
 
 
 @router.get("/search")
-async def search_objects(q: str = "*", department_id: int = None, medium: str = None, highlights: bool = False, page: int = 1, page_size: int = 48):
+async def search_objects(q: str = "*", department_id: int = None, medium: str = None, highlights: bool = False, page: Page = 1, page_size: PageSize = 48):
     """Search artworks. All filters are optional. Without q, all artworks match."""
     return await _search(
         query=q, department_id=department_id, medium=medium,
@@ -177,7 +186,8 @@ async def upload_met_artwork(request: MetUploadRequest):
             result = await asyncio.to_thread(
                 tv_client.upload_artwork,
                 item["processed_data"],
-                display_this
+                display_this,
+                tv_uploads.Origin(item["title"] or "Untitled", "met", str(item["object_id"]))
             )
 
             results.append({

@@ -8,7 +8,7 @@
             type="text"
             placeholder="Search artwork..."
             @input="onSearchInput"
-            @keyup.enter="doSearch"
+            @keyup.enter="submit"
           />
           <button
             v-if="searchQuery"
@@ -17,7 +17,7 @@
             title="Clear search"
           >&times;</button>
         </div>
-        <select v-model="selectedMedium" @change="onFilterChange">
+        <select v-model="filters.medium" @change="onFilterChange('medium')">
           <option value="Paintings">Paintings</option>
           <option value="Sculpture">Sculpture</option>
           <option value="Photographs">Photographs</option>
@@ -28,7 +28,7 @@
           <option value="Furniture">Furniture</option>
           <option value="">All Media</option>
         </select>
-        <select v-model="selectedDepartment" @change="onFilterChange">
+        <select v-model="selectedDepartment" @change="submit">
           <option :value="null">All Departments</option>
           <option
             v-for="dept in departments"
@@ -41,8 +41,8 @@
         <label class="highlights-filter">
           <input
             type="checkbox"
-            v-model="highlightsOnly"
-            @change="onFilterChange"
+            v-model="filters.highlights"
+            @change="onFilterChange('highlights')"
           />
           Highlights
         </label>
@@ -65,13 +65,21 @@
       @load-more="loadMore"
     />
 
-    <ActionBar>
+    <SelectionActions
+      v-if="isPhone && selectedIds.size > 0"
+      :count="selectedIds.size"
+      :uploading="uploading"
+      @preview="openPreview"
+      @upload="upload"
+    />
+    <ActionBar v-if="!isPhone">
       <template #left>
         <CropSettings
+          v-model:crop="cropPercent"
+          v-model:matte="mattePercent"
           :has-selection="selectedIds.size > 0"
           :allow-reframe="false"
-          @change="setSettings"
-          @preview="loadPreviews"
+          @preview="openPreview"
         />
       </template>
       <button
@@ -97,14 +105,24 @@
       </button>
     </ActionBar>
 
+    <PhonePreview
+      v-if="showPreview && isPhone"
+      v-model:index="previewIndex"
+      v-model:crop="cropPercent"
+      v-model:matte="mattePercent"
+      :pictures="selectedPictures"
+      :uploading="uploading"
+      @close="showPreview = false"
+      @upload="uploadFromPreview"
+    />
     <PreviewModal
-      v-if="showPreview"
+      v-else-if="showPreview"
       :previews="previews"
       :crop-percent="cropPercent"
       :matte-percent="mattePercent"
       :loading="previewLoading"
       @close="showPreview = false"
-      @upload="uploadFromPreview"
+      @upload="uploadFromPreview(false)"
     />
 
     <ResolutionWarning
@@ -129,49 +147,41 @@ import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
 import CropSettings from '../components/CropSettings.vue'
 import PreviewModal from '../components/PreviewModal.vue'
+import PhonePreview from '../components/PhonePreview.vue'
+import SelectionActions from '../components/SelectionActions.vue'
 import ResolutionWarning from '../components/ResolutionWarning.vue'
 import CollectionPicker from '../components/CollectionPicker.vue'
+import { setUrlParams } from '../composables/useBack.js'
+import { useProcessing } from '../composables/useProcessing.js'
+import { isPhone } from '../composables/useScreen.js'
+import { useSelection } from '../composables/useSelection.js'
+import { useTvMarks } from '../composables/useTvMarks.js'
+import { filtersFor, readUrl, urlParams } from '../utils/metFilters.js'
 import { requestJson, jsonBody, uploadOutcome, itemCount } from '../utils/api.js'
 
 const emit = defineEmits(['uploaded', 'preview'])
 const showToast = inject('showToast')
 const refreshTvStatus = inject('refreshTvStatus')
 
-// Read initial values from URL
-const getInitialParams = () => {
-  const params = new URLSearchParams(window.location.search)
-  return {
-    q: params.get('q') || '',
-    medium: params.get('medium') || 'Paintings',
-    department: params.get('department') ? parseInt(params.get('department')) : null,
-    highlights: params.get('highlights') !== 'false' // default true
-  }
-}
-
-const initialParams = getInitialParams()
+const initial = readUrl(window.location.search)
 
 const departments = ref([])
-const selectedDepartment = ref(initialParams.department)
-const selectedMedium = ref(initialParams.medium)
-const highlightsOnly = ref(initialParams.highlights)
+const selectedDepartment = ref(initial.department)
+const filters = ref(initial.filters)
+const userSet = initial.userSet // the filters that the user changed
 const artwork = ref([])
 const selectedIds = ref(new Set())
 const loading = ref(false)
 const loadError = ref(null)
 const loadingMore = ref(false)
 const uploading = ref(false)
-const cropPercent = ref(0)
-const mattePercent = ref(10)
-const showPreview = ref(false)
-const previewLoading = ref(false)
-const previews = ref([])
 const currentPage = ref(1)
 const hasMore = ref(false)
 const totalCount = ref(0)
 
 // Search state
-const searchQuery = ref(initialParams.q)
-const activeSearch = ref(initialParams.q)
+const searchQuery = ref(initial.q)
+const activeSearch = ref(initial.q)
 let searchDebounceTimer = null
 
 // Collection picker state
@@ -189,38 +199,17 @@ const selectedItemsForCollection = computed(() => {
     }))
 })
 
-// Update URL with current filter state
-const updateUrl = () => {
-  const params = new URLSearchParams(window.location.search)
-  params.set('tab', 'met')
-
-  if (activeSearch.value) {
-    params.set('q', activeSearch.value)
-  } else {
-    params.delete('q')
-  }
-
-  if (selectedMedium.value) {
-    params.set('medium', selectedMedium.value)
-  } else {
-    params.delete('medium')
-  }
-
-  if (selectedDepartment.value) {
-    params.set('department', selectedDepartment.value)
-  } else {
-    params.delete('department')
-  }
-
-  if (!highlightsOnly.value) {
-    params.set('highlights', 'false')
-  } else {
-    params.delete('highlights')
-  }
-
-  const newUrl = `${window.location.pathname}?${params.toString()}`
-  window.history.replaceState({}, '', newUrl)
-}
+const selectedPictures = computed(() =>
+  artwork.value
+    .filter(img => selectedIds.value.has(img.object_id))
+    .map(img => ({
+      key: img.object_id,
+      name: img.title,
+      src: img.thumbnail,
+      width: img.width,
+      height: img.height
+    }))
+)
 
 const showResolutionWarning = ref(false)
 const pendingUpload = ref({ display: false })
@@ -246,28 +235,35 @@ const loadDepartments = async () => {
   }
 }
 
+// Without a search text, the same endpoint lists all artworks that match the filters
+const fetchPage = (page) => {
+  const params = new URLSearchParams({ page })
+  if (activeSearch.value) params.set('q', activeSearch.value)
+  if (selectedDepartment.value) params.set('department_id', selectedDepartment.value)
+  if (filters.value.medium) params.set('medium', filters.value.medium)
+  if (filters.value.highlights) params.set('highlights', 'true')
+  return requestJson(`/api/met/search?${params}`)
+}
+
+let searchNumber = 0
+
 const loadArtwork = async (append = false) => {
   if (!append) {
+    searchNumber++
     currentPage.value = 1
     artwork.value = []
+    selectedIds.value = new Set()
     totalCount.value = 0
   }
+  const number = searchNumber
 
-  if (append) {
-    loadingMore.value = true
-  } else {
-    loading.value = true
-  }
+  loadingMore.value = append
+  loading.value = !append
 
   try {
-    // Without a search text, the same endpoint lists all artworks that match the filters
-    const params = new URLSearchParams({ page: currentPage.value })
-    if (activeSearch.value) params.set('q', activeSearch.value)
-    if (selectedDepartment.value) params.set('department_id', selectedDepartment.value)
-    if (selectedMedium.value) params.set('medium', selectedMedium.value)
-    if (highlightsOnly.value) params.set('highlights', 'true')
-
-    const data = await requestJson(`/api/met/search?${params}`)
+    const data = await fetchPage(currentPage.value)
+    // The user started another search in the meantime
+    if (number !== searchNumber) return
     loadError.value = null
 
     // Transform for ImageGrid compatibility
@@ -282,7 +278,6 @@ const loadArtwork = async (append = false) => {
       artwork.value = [...artwork.value, ...newArtwork]
     } else {
       artwork.value = newArtwork
-      selectedIds.value = new Set()
     }
 
     if (data.skipped > 0) {
@@ -293,6 +288,7 @@ const loadArtwork = async (append = false) => {
     totalCount.value = data.total || artwork.value.length
   } catch (e) {
     console.error('Failed to load artwork:', e)
+    if (number !== searchNumber) return
     if (append) {
       // The page did not load: a new scroll must ask for the same page
       currentPage.value--
@@ -302,46 +298,52 @@ const loadArtwork = async (append = false) => {
       loadError.value = `Could not load the artwork: ${e.message}`
     }
   } finally {
-    loading.value = false
-    loadingMore.value = false
+    if (number === searchNumber) {
+      loading.value = false
+      loadingMore.value = false
+    }
   }
 }
+
+useTvMarks('met', {
+  load: async () => {
+    const objects = []
+    for (let page = 1; page <= currentPage.value; page++) {
+      objects.push(...(await fetchPage(page)).objects)
+    }
+    return objects
+  },
+  items: () => artwork.value,
+  key: (object) => object.object_id
+})
 
 // Search functions
 const onSearchInput = () => {
   // Debounce search input
-  if (searchDebounceTimer) {
-    clearTimeout(searchDebounceTimer)
-  }
+  clearTimeout(searchDebounceTimer)
   searchDebounceTimer = setTimeout(() => {
-    doSearch()
+    submit()
   }, 500)
 }
 
-const doSearch = () => {
-  if (searchDebounceTimer) {
-    clearTimeout(searchDebounceTimer)
-    searchDebounceTimer = null
-  }
+// Applies the search text and the filters
+const submit = () => {
+  clearTimeout(searchDebounceTimer)
   activeSearch.value = searchQuery.value.trim()
-  updateUrl()
+  filters.value = filtersFor(activeSearch.value, filters.value, userSet)
+  setUrlParams(urlParams(activeSearch.value, selectedDepartment.value, filters.value))
   loadArtwork()
 }
 
 const clearSearch = () => {
   searchQuery.value = ''
-  activeSearch.value = ''
-  if (searchDebounceTimer) {
-    clearTimeout(searchDebounceTimer)
-    searchDebounceTimer = null
-  }
-  updateUrl()
-  loadArtwork()
+  submit()
 }
 
-const onFilterChange = () => {
-  updateUrl()
-  loadArtwork()
+// The user set this filter, so it also applies to the next search text
+const onFilterChange = (name) => {
+  userSet[name] = true
+  submit()
 }
 
 const loadMore = async () => {
@@ -370,10 +372,22 @@ const selectAll = (checked) => {
   }
 }
 
-const setSettings = (settings) => {
-  cropPercent.value = settings.crop
-  mattePercent.value = settings.matte
-}
+useSelection('met', selectedIds, {
+  selectAll,
+  action: { label: '+ Collection', run: () => { showCollectionPicker.value = true } }
+})
+
+const {
+  cropPercent, mattePercent,
+  showPreview, previewIndex, previewLoading, previews, openPreview
+} = useProcessing(selectedIds, async () => {
+  const data = await requestJson('/api/met/preview', jsonBody('POST', {
+    object_ids: Array.from(selectedIds.value),
+    crop_percent: cropPercent.value,
+    matte_percent: mattePercent.value
+  }))
+  return data.previews || []
+})
 
 // Get actual image dimensions by loading it
 const getImageDimensions = (url) => {
@@ -416,31 +430,9 @@ const upload = async (display) => {
   await doUpload(display)
 }
 
-const loadPreviews = async () => {
-  if (selectedIds.value.size === 0) return
-
-  showPreview.value = true
-  previewLoading.value = true
-  previews.value = []
-
-  try {
-    const data = await requestJson('/api/met/preview', jsonBody('POST', {
-      object_ids: Array.from(selectedIds.value),
-      crop_percent: cropPercent.value,
-      matte_percent: mattePercent.value
-    }))
-    previews.value = data.previews || []
-  } catch (e) {
-    console.error('Preview failed:', e)
-    showToast(`Could not make the preview: ${e.message}`, 'error')
-  } finally {
-    previewLoading.value = false
-  }
-}
-
-const uploadFromPreview = async () => {
+const uploadFromPreview = async (display) => {
   showPreview.value = false
-  await upload(false)
+  await upload(display)
 }
 
 const confirmUpload = async () => {
@@ -604,6 +596,32 @@ defineExpose({ loadMore, hasMore })
   .header-controls select {
     flex: 1;
     min-width: 80px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .panel-header {
+    padding: 8px 12px;
+  }
+
+  .search-box input,
+  .header-controls select {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .search-box {
+    flex: 1 0 100%;
+  }
+
+  .clear-search {
+    width: 44px;
+    height: 44px;
+    right: 0;
+  }
+
+  .highlights-filter {
+    min-height: 44px;
   }
 }
 </style>

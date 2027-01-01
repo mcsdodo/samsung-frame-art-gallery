@@ -6,12 +6,13 @@ from io import BytesIO
 from pathlib import Path
 from PIL import Image, ImageOps
 
+from src.services.image_processor import to_rgb
+from src.services.local_images import list_images
+
 logger = logging.getLogger(__name__)
 
 THUMBNAIL_SIZE = (200, 200)
 CACHE_DIR = Path(os.environ.get("THUMBNAILS_DIR", "/thumbnails"))
-IMAGES_DIR = Path(os.environ.get("IMAGES_DIR", "/images"))
-ALLOWED_EXTENSIONS = {".jpg", ".jpeg"}
 MAX_WORKERS = 4
 CACHE_VERSION = "v2"  # v2: EXIF orientation. Change it when the cached content changes
 EXIF_ORIENTATION = 0x0112
@@ -79,11 +80,8 @@ def generate_thumbnail(image_path: Path, size: int = 200) -> bytes:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
     with Image.open(image_path) as img:
-        img = ImageOps.exif_transpose(img)
+        img = to_rgb(ImageOps.exif_transpose(img))
         img.thumbnail((size, size), Image.Resampling.LANCZOS)
-
-        if img.mode in ("RGBA", "P"):
-            img = img.convert("RGB")
 
         buffer = BytesIO()
         img.save(buffer, format="JPEG", quality=85)
@@ -103,15 +101,8 @@ def _generate_single_thumbnail(image_path: Path, size: int = 200) -> tuple[Path,
 
 
 def get_all_images() -> list[Path]:
-    """Get all valid images from the images directory."""
-    if not IMAGES_DIR.exists():
-        return []
-
-    images = []
-    for path in IMAGES_DIR.rglob("*"):
-        if path.is_file() and path.suffix.lower() in ALLOWED_EXTENSIONS:
-            images.append(path)
-    return images
+    """Get all valid images, also the photos from the phone."""
+    return [path for _, path in list_images()]
 
 
 def get_valid_cache_keys(size: int = 200) -> set[str]:

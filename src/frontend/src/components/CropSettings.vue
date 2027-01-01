@@ -7,36 +7,33 @@
       >
         <input
           type="checkbox"
-          v-model="reframeValue"
-          @change="emitChange"
+          v-model="reframe"
         />
         Re-framing
       </label>
     </div>
-    <div class="crop-field" :class="{ disabled: reframeValue && allowReframe }">
+    <div class="crop-field" :class="{ disabled: reframe && allowReframe }">
       <label title="Remove edges from all sides before adding matte">Crop:</label>
       <input
         type="number"
-        v-model.number="cropValue"
+        v-model.number="crop"
         min="0"
         max="50"
         step="1"
-        :disabled="reframeValue && allowReframe"
-        @input="emitChange"
+        :disabled="reframe && allowReframe"
         title="Percentage of image to crop from each edge"
       />
       <span class="unit">%</span>
     </div>
-    <div class="crop-field" :class="{ disabled: reframeValue && allowReframe }">
+    <div class="crop-field" :class="{ disabled: reframe && allowReframe }">
       <label title="Add white border around the image">Matte:</label>
       <input
         type="number"
-        v-model.number="matteValue"
+        v-model.number="matte"
         min="0"
         max="50"
         step="1"
-        :disabled="reframeValue && allowReframe"
-        @input="emitChange"
+        :disabled="reframe && allowReframe"
         title="Percentage of white border to add around the image"
       />
       <span class="unit">%</span>
@@ -53,10 +50,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-
-const emit = defineEmits(['change', 'preview'])
-const props = defineProps({
+defineEmits(['preview'])
+defineProps({
   hasSelection: {
     type: Boolean,
     default: false
@@ -67,34 +62,9 @@ const props = defineProps({
   }
 })
 
-const reframeValue = ref(false)
-const cropValue = ref(0)
-const matteValue = ref(10)
-
-const emitChange = () => {
-  emit('change', {
-    crop: cropValue.value,
-    matte: matteValue.value,
-    reframe: props.allowReframe ? reframeValue.value : false
-  })
-}
-
-onMounted(async () => {
-  try {
-    const res = await fetch('/api/tv/config')
-    const data = await res.json()
-    if (data.default_crop_percent !== undefined) {
-      cropValue.value = data.default_crop_percent
-    }
-    if (data.default_matte_percent !== undefined) {
-      matteValue.value = data.default_matte_percent
-    }
-    emitChange()
-  } catch (e) {
-    // Use defaults if config fetch fails
-    emitChange()
-  }
-})
+const reframe = defineModel('reframe', { type: Boolean })
+const crop = defineModel('crop', { type: [Number, String] })
+const matte = defineModel('matte', { type: [Number, String] })
 </script>
 
 <style scoped>

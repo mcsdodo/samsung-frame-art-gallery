@@ -1,0 +1,9 @@
+# The image needs only these two
+*
+!requirements.txt
+!src
+
+**/node_modules
+**/dist
+**/__pycache__
+**/.env*

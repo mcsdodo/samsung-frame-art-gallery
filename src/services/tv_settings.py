@@ -1,13 +1,14 @@
 import json
 import logging
 import os
-from pathlib import Path
 from typing import Optional
 from dataclasses import dataclass, asdict
 
+from src.services.data_store import DATA_DIR, write_json
+
 _LOGGER = logging.getLogger(__name__)
 
-SETTINGS_FILE = Path("/app/data/tv_settings.json")
+SETTINGS_FILE = DATA_DIR / "tv_settings.json"
 
 
 @dataclass
@@ -46,6 +47,5 @@ def load_settings() -> TVSettings:
 
 def save_settings(settings: TVSettings) -> None:
     """Save TV settings to disk."""
-    SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
-    SETTINGS_FILE.write_text(json.dumps(asdict(settings), indent=2))
+    write_json(SETTINGS_FILE, asdict(settings))
     _LOGGER.info(f"Saved TV settings: {settings.selected_tv_ip}")

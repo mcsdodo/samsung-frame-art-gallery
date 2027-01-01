@@ -15,13 +15,16 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useBackLayer } from '../composables/useBack.js'
 
 const props = defineProps({
   image: { type: Object, required: true },
   isLocal: { type: Boolean, default: true }
 })
 
-defineEmits(['close'])
+const emit = defineEmits(['close'])
+
+useBackLayer(() => emit('close'))
 
 const imageUrl = computed(() => {
   if (props.isLocal) {
@@ -47,7 +50,7 @@ const imageName = computed(() => {
     const artist = props.image.artist ? ` - ${props.image.artist}` : ''
     return `${props.image.title}${artist}`
   }
-  return props.image.content_id || 'Unknown'
+  return props.image.name || props.image.content_id || 'Unknown'
 })
 </script>
 
@@ -68,8 +71,8 @@ const imageName = computed(() => {
 
 .close-btn {
   position: absolute;
-  top: 20px;
-  right: 20px;
+  top: calc(20px + env(safe-area-inset-top));
+  right: calc(20px + env(safe-area-inset-right));
   background: rgba(255, 255, 255, 0.1);
   border: none;
   color: white;

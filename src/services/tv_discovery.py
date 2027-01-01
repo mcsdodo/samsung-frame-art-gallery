@@ -1,7 +1,10 @@
+import ipaddress
+import json
 import socket
 import logging
 import re
-from typing import Optional
+from concurrent.futures import ThreadPoolExecutor
+from typing import Iterable, Optional
 from dataclasses import dataclass
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -11,6 +14,11 @@ _LOGGER = logging.getLogger(__name__)
 SSDP_ADDR = "239.255.255.250"
 SSDP_PORT = 1900
 SSDP_TIMEOUT = 3
+
+PROBE_TIMEOUT = 1.5
+PROBE_WORKERS = 128
+MAX_NETWORKS = 3
+PRIVATE_NETWORKS = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
 
 # Use ssdp:all to find all UPnP devices, then filter for Samsung
 # Samsung Frame TVs advertise as MediaRenderer, not RemoteControlReceiver
@@ -74,8 +82,8 @@ def _extract_ip_from_url(url: str) -> Optional[str]:
     return match.group(1) if match else None
 
 
-def discover_tvs() -> list[DiscoveredTV]:
-    """Discover Samsung TVs on the network using SSDP."""
+def _discover_ssdp() -> list[DiscoveredTV]:
+    """Ask the network with one multicast message. It does not leave a Docker bridge network."""
     _LOGGER.info("Starting SSDP discovery...")
     discovered = {}
 
@@ -114,5 +122,55 @@ def discover_tvs() -> list[DiscoveredTV]:
     finally:
         sock.close()
 
-    _LOGGER.info(f"Discovery complete, found {len(discovered)} TV(s)")
     return list(discovered.values())
+
+
+def _own_address() -> Optional[str]:
+    """The address of this machine in its network. Connecting a UDP socket sends nothing."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        try:
+            sock.connect((SSDP_ADDR, SSDP_PORT))
+            return sock.getsockname()[0]
+        except OSError:
+            return None
+
+
+def home_networks(hints: Iterable[Optional[str]]) -> list[ipaddress.IPv4Network]:
+    """The /24 networks around the hints. Only private addresses, because a header can hold any address."""
+    networks = []
+    for hint in hints:
+        try:
+            address = ipaddress.IPv4Address((hint or "").strip())
+        except ValueError:
+            continue
+        if not any(address in net for net in PRIVATE_NETWORKS):
+            continue
+        network = ipaddress.ip_network(f"{address}/24", strict=False)
+        if network not in networks:
+            networks.append(network)
+    return networks[:MAX_NETWORKS]
+
+
+def _probe(ip: str) -> Optional[DiscoveredTV]:
+    """Ask one address for the device information that each Samsung TV gives on port 8001."""
+    try:
+        with urllib.request.urlopen(f"http://{ip}:8001/api/v2/", timeout=PROBE_TIMEOUT) as response:
+            device = json.loads(response.read(65536))["device"]
+        if "samsung" not in str(device.get("type", "")).lower():
+            return None
+        return DiscoveredTV(ip=ip, name=device.get("name") or "Samsung TV", model=device.get("modelName"))
+    except Exception:
+        return None  # no TV at this address
+
+
+def discover_tvs(hints: Iterable[Optional[str]] = ()) -> list[DiscoveredTV]:
+    """Find Samsung TVs. hints: addresses in the home network, for example of the phone that asks."""
+    addresses = [str(ip) for net in home_networks([*hints, _own_address()]) for ip in net.hosts()]
+    _LOGGER.info(f"Searching for TVs: multicast and {len(addresses)} addresses")
+    with ThreadPoolExecutor(max_workers=PROBE_WORKERS) as pool:
+        multicast = pool.submit(_discover_ssdp)
+        found = {tv.ip: tv for tv in pool.map(_probe, addresses) if tv}
+        for tv in multicast.result():
+            found.setdefault(tv.ip, tv)
+    _LOGGER.info(f"Discovery complete, found {len(found)} TV(s)")
+    return list(found.values())

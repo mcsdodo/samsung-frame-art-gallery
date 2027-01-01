@@ -56,7 +56,7 @@
     />
 
     <!-- Row 4: Action bar -->
-    <ActionBar>
+    <ActionBar v-if="!isPhone">
       <template #left>
         <span class="selected-count">{{ selectedIds.size }} selected</span>
       </template>
@@ -75,6 +75,14 @@
         Delete ({{ selectedIds.size }})
       </button>
     </ActionBar>
+    <ActionBar v-else-if="selectedIds.size > 0">
+      <button class="danger" :disabled="deleting" @click="deleteSelected">
+        Delete ({{ selectedIds.size }})
+      </button>
+      <button class="primary" :disabled="selectedIds.size !== 1" @click="setAsCurrent">
+        Display
+      </button>
+    </ActionBar>
   </div>
 </template>
 
@@ -82,6 +90,9 @@
 import { ref, computed, onMounted, inject } from 'vue'
 import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
+import { isPhone } from '../composables/useScreen.js'
+import { useSelection } from '../composables/useSelection.js'
+import { tvChanged } from '../composables/useTvMarks.js'
 import { requestJson, jsonBody, itemCount } from '../utils/api.js'
 
 defineEmits(['preview'])
@@ -141,6 +152,8 @@ const loadArtwork = async () => {
     setTvConnected(false)
   } finally {
     loading.value = false
+    // The server now knows what is on the TV
+    tvChanged()
   }
 }
 
@@ -197,6 +210,8 @@ const selectAll = (checked) => {
     selectedIds.value = new Set()
   }
 }
+
+useSelection('tv', selectedIds, { selectAll })
 
 const setAsCurrent = async () => {
   const contentId = Array.from(selectedIds.value)[0]
@@ -343,5 +358,28 @@ defineExpose({ loadArtwork })
   width: 16px;
   height: 16px;
   cursor: pointer;
+}
+
+/* On a phone, the header of the app shows the name, and there are no tabs to align with */
+@media (max-width: 767.98px) {
+  .tabs-placeholder,
+  .panel-header h2 {
+    display: none;
+  }
+
+  .panel-header {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .slideshow-inline {
+    gap: 12px;
+  }
+
+  .toggle-label,
+  .duration-select,
+  .refresh-btn {
+    min-height: 44px;
+  }
 }
 </style>

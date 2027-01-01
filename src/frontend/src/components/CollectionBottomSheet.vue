@@ -75,6 +75,7 @@
 
 <script setup>
 import { ref, reactive } from 'vue'
+import { useBackLayer } from '../composables/useBack.js'
 import { itemCount } from '../utils/api.js'
 
 const props = defineProps({
@@ -101,6 +102,9 @@ const contextMenu = reactive({
   y: 0,
   collection: null
 })
+
+useBackLayer(() => { isExpanded.value = false }, { open: () => isExpanded.value })
+useBackLayer(() => { contextMenu.show = false }, { open: () => contextMenu.show })
 
 const selectAndClose = (id) => {
   emit('select', id)
@@ -138,6 +142,7 @@ const handleDelete = () => {
   justify-content: space-between;
   align-items: center;
   width: 100%;
+  min-height: 44px;
   padding: 0.75rem 1rem;
   background: #1a1a2e;
   border: none;
@@ -170,7 +175,7 @@ const handleDelete = () => {
   max-height: 70vh;
   background: #1a1a2e;
   border-radius: 16px 16px 0 0;
-  padding: 0 1rem 1rem;
+  padding: 0 1rem calc(1rem + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
 }

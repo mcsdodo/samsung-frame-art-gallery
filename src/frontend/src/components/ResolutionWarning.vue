@@ -23,11 +23,15 @@
 </template>
 
 <script setup>
+import { useBackLayer } from '../composables/useBack.js'
+
 defineProps({
   images: { type: Array, required: true }
 })
 
-defineEmits(['confirm', 'cancel'])
+const emit = defineEmits(['confirm', 'cancel'])
+
+useBackLayer(() => emit('cancel'))
 
 const formatResolution = (img) => {
   if (!img.width || !img.height || (img.width === 0 && img.height === 0)) {

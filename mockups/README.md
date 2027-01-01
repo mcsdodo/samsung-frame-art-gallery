@@ -38,13 +38,14 @@ commits that changed a source path after the last commit that changed the mockup
 generator reads the same table: each row is one canvas page. Keep one row on one line, and keep
 the markers.
 
-Each `.vue` file is in exactly one row. The parts that more than one tab uses are in `local.html`.
+Each `.vue` and `.css` file is in exactly one row. A `.js` file is in a row if the notes of that page
+describe it. The parts that more than one tab uses are in `local.html`.
 
 <!-- registry:start -->
 | Page | File | Source paths |
 |---|---|---|
-| Local and shared parts | [local.html](local.html) | `src/frontend/src/style.css src/frontend/src/views/LocalPanel.vue src/frontend/src/components/SourcePanel.vue src/frontend/src/components/ImageGrid.vue src/frontend/src/components/ImageCard.vue src/frontend/src/components/ActionBar.vue src/frontend/src/components/CropSettings.vue src/frontend/src/components/PreviewModal.vue src/frontend/src/components/ImagePreview.vue src/frontend/src/components/CollectionPicker.vue` |
-| Met | [met.html](met.html) | `src/frontend/src/views/MetPanel.vue src/frontend/src/components/ResolutionWarning.vue` |
+| Local and shared parts | [local.html](local.html) | `src/frontend/src/style.css src/frontend/src/views/LocalPanel.vue src/frontend/src/components/SourcePanel.vue src/frontend/src/components/ImageGrid.vue src/frontend/src/components/ImageCard.vue src/frontend/src/components/ActionBar.vue src/frontend/src/components/CropSettings.vue src/frontend/src/components/PreviewModal.vue src/frontend/src/components/ImagePreview.vue src/frontend/src/components/CollectionPicker.vue src/frontend/src/components/SelectionActions.vue src/frontend/src/components/PhonePreview.vue src/frontend/src/composables/useProcessing.js src/frontend/src/composables/useTvMarks.js src/frontend/src/utils/api.js` |
+| Met | [met.html](met.html) | `src/frontend/src/views/MetPanel.vue src/frontend/src/components/ResolutionWarning.vue src/frontend/src/utils/metFilters.js` |
 | Collections | [collections.html](collections.html) | `src/frontend/src/assets/collections.css src/frontend/src/views/CollectionsPanel.vue src/frontend/src/components/CollectionsSidebar.vue src/frontend/src/components/CollectionCard.vue src/frontend/src/components/CollectionBottomSheet.vue src/frontend/src/components/SelectionPreview.vue src/frontend/src/components/EmptyCollection.vue src/frontend/src/components/EmptyCollections.vue` |
-| TV and header | [tv.html](tv.html) | `src/frontend/src/App.vue src/frontend/src/views/TVPanel.vue src/frontend/src/components/TvConnectionModal.vue` |
+| TV and header | [tv.html](tv.html) | `src/frontend/src/App.vue src/frontend/src/views/TVPanel.vue src/frontend/src/components/TvConnectionModal.vue src/frontend/src/components/BottomNav.vue src/frontend/src/components/InstallSheet.vue src/frontend/src/composables/useBack.js src/frontend/src/composables/useSelection.js src/frontend/src/composables/useInstall.js src/frontend/src/utils/install.js` |
 <!-- registry:end -->

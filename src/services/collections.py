@@ -2,13 +2,14 @@ import json
 import logging
 import secrets
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Literal, Optional
 from dataclasses import dataclass, asdict, field
 
+from src.services.data_store import DATA_DIR, write_json
+
 _LOGGER = logging.getLogger(__name__)
 
-COLLECTIONS_FILE = Path("/app/data/collections.json")
+COLLECTIONS_FILE = DATA_DIR / "collections.json"
 
 
 @dataclass
@@ -82,8 +83,6 @@ def load_collections() -> CollectionsData:
 
 def save_collections(data: CollectionsData) -> None:
     """Save collections to disk atomically."""
-    COLLECTIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
-
     # Convert to JSON-serializable dict
     output = {
         "version": data.version,
@@ -100,10 +99,7 @@ def save_collections(data: CollectionsData) -> None:
             ]
         })
 
-    # Atomic write: write to temp file, then rename
-    temp_file = COLLECTIONS_FILE.with_suffix(".tmp")
-    temp_file.write_text(json.dumps(output, indent=2))
-    temp_file.replace(COLLECTIONS_FILE)
+    write_json(COLLECTIONS_FILE, output)
     _LOGGER.info(f"Saved {len(data.collections)} collections")
 
 

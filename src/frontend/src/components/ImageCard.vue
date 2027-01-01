@@ -28,6 +28,7 @@
     <div class="overlay">
       <span class="name">{{ displayName }}</span>
       <span v-if="isCurrent" class="current-badge">NOW</span>
+      <span v-else-if="image.on_tv" class="current-badge on-tv">On TV</span>
     </div>
   </div>
 </template>
@@ -258,5 +259,11 @@ img.loaded {
   border-radius: 4px;
   font-size: 0.7rem;
   font-weight: bold;
+}
+
+.on-tv {
+  flex: none;
+  background: #3a3a5e;
+  color: white;
 }
 </style>

@@ -1,7 +1,15 @@
 <template>
   <div class="app">
-    <header class="header">
-      <h1>Samsung Frame Art Gallery</h1>
+    <header v-if="phoneSelection" class="header selection-header">
+      <button class="deselect" aria-label="Deselect All" @click="phoneSelection.clear()">&times;</button>
+      <h1>{{ phoneSelection.count.value }} selected</h1>
+      <button @click="phoneSelection.selectAll(true)">Select All</button>
+      <button v-if="phoneSelection.action" class="place-action" @click="phoneSelection.action.run()">
+        {{ phoneSelection.action.label }}
+      </button>
+    </header>
+    <header v-else class="header">
+      <h1>{{ isPhone ? placeTitle : 'Samsung Frame Art Gallery' }}</h1>
       <div class="header-right">
         <button class="tv-settings-btn" @click="openTvSettings" :title="tvName || 'TV Settings'">
           <span class="tv-icon">📺</span>
@@ -10,32 +18,25 @@
       </div>
     </header>
 
-    <!-- Mobile: Tabs -->
-    <div class="mobile-tabs" v-if="isMobile">
-      <button
-        :class="{ active: activeTab === 'local' }"
-        @click="activeTab = 'local'"
-      >Images</button>
-      <button
-        :class="{ active: activeTab === 'tv' }"
-        @click="activeTab = 'tv'"
-      >TV</button>
-    </div>
-
-    <main class="main" :class="{ mobile: isMobile }">
-      <!-- Desktop: Split view -->
-      <template v-if="!isMobile">
-        <SourcePanel class="panel" @uploaded="refreshTV" @preview="showPreview" />
-        <div class="divider"></div>
-        <TVPanel ref="tvPanel" class="panel" @preview="showPreview" />
-      </template>
-
-      <!-- Mobile: Tab content -->
-      <template v-else>
-        <SourcePanel v-show="activeTab === 'local'" class="panel" @uploaded="refreshTV" @preview="showPreview" />
-        <TVPanel v-show="activeTab === 'tv'" ref="tvPanel" class="panel" @preview="showPreview" />
-      </template>
+    <!-- One instance of each panel: the phone shows one of them, a wide window shows both.
+         v-show, not v-if: a turn of the phone must not lose the state of a panel -->
+    <main class="main" :class="{ mobile: isPhone }">
+      <SourcePanel
+        v-show="!isPhone || place !== 'tv'"
+        class="panel"
+        @uploaded="refreshTV"
+        @preview="showPreview"
+      />
+      <div v-show="!isPhone" class="divider"></div>
+      <TVPanel
+        v-show="!isPhone || place === 'tv'"
+        ref="tvPanel"
+        class="panel"
+        @preview="showPreview"
+      />
     </main>
+
+    <BottomNav v-if="isPhone && !phoneSelection" />
 
     <!-- Image Preview Modal -->
     <ImagePreview
@@ -48,8 +49,17 @@
     <!-- TV Connection Modal -->
     <TvConnectionModal
       v-if="showTvModal"
+      :can-install="way !== null"
       @close="showTvModal = false"
       @connected="handleTvConnected"
+      @install="showTvModal = false; showInstall = true"
+    />
+
+    <InstallSheet
+      v-if="showInstall"
+      :way="way"
+      @close="closeInstall"
+      @install="closeInstall(); install()"
     />
 
     <!-- Toast Notification -->
@@ -63,23 +73,33 @@
 </template>
 
 <script setup>
-import { ref, provide, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, provide, onMounted, onUnmounted } from 'vue'
 import SourcePanel from './components/SourcePanel.vue'
 import TVPanel from './views/TVPanel.vue'
 import ImagePreview from './components/ImagePreview.vue'
 import TvConnectionModal from './components/TvConnectionModal.vue'
+import BottomNav from './components/BottomNav.vue'
+import InstallSheet from './components/InstallSheet.vue'
+import { PLACES, place, dialogOpen } from './composables/useBack.js'
+import { isPhone } from './composables/useScreen.js'
+import { phoneSelection } from './composables/useSelection.js'
+import { tvChanged } from './composables/useTvMarks.js'
+import { way, answered, saveAnswer, install } from './composables/useInstall.js'
 import { requestJson, jsonBody } from './utils/api.js'
+import { shouldOffer } from './utils/install.js'
 
 const tvStatus = ref({ connected: false })
-const isMobile = ref(false)
-const activeTab = ref('local')
 const tvPanel = ref(null)
 const previewImage = ref(null)
 const previewIsLocal = ref(true)
 const showTvModal = ref(false)
+const tvChecked = ref(false) // the app knows if it must show the TV dialog
+const showInstall = ref(false)
 const tvName = ref('')
 const toast = ref({ show: false, message: '', type: 'info', settings: false })
 const toastTimeout = ref(null)
+
+const placeTitle = computed(() => PLACES.find(p => p.id === place.value).title)
 
 // settings: true adds a button that opens the TV connection dialog
 const showToast = (message, type = 'info', { settings = false } = {}) => {
@@ -119,11 +139,8 @@ const showPreview = (image, isLocal) => {
   previewIsLocal.value = isLocal
 }
 
-const checkMobile = () => {
-  isMobile.value = window.innerWidth < 768
-}
-
 const refreshTV = () => {
+  tvChanged() // do not wait for the list of the TV
   tvPanel.value?.loadArtwork()
 }
 
@@ -155,9 +172,23 @@ const openTvSettings = () => {
   showTvModal.value = true
 }
 
+const offerInstall = computed(() => shouldOffer({
+  way: way.value,
+  isPhone: isPhone.value,
+  answered: answered.value,
+  tvChecked: tvChecked.value,
+  dialogOpen: showTvModal.value || dialogOpen.value
+}))
+watch(offerInstall, (offer) => {
+  if (offer) showInstall.value = true
+})
+
+const closeInstall = () => {
+  showInstall.value = false
+  saveAnswer()
+}
+
 onMounted(async () => {
-  checkMobile()
-  window.addEventListener('resize', checkMobile)
   document.addEventListener('visibilitychange', onVisibilityChange)
 
   try {
@@ -175,11 +206,12 @@ onMounted(async () => {
   } catch (e) {
     console.error('Failed to get TV settings:', e)
     showTvModal.value = true
+  } finally {
+    tvChecked.value = true
   }
 })
 
 onUnmounted(() => {
-  window.removeEventListener('resize', checkMobile)
   document.removeEventListener('visibilitychange', onVisibilityChange)
   if (toastTimeout.value) {
     clearTimeout(toastTimeout.value)
@@ -192,7 +224,11 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  /* 0 on a PC. A phone in landscape has the camera at one side. */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 .header {
@@ -245,27 +281,6 @@ onUnmounted(() => {
 
 .tv-settings-btn .status-dot.connected {
   background: #44ff44;
-}
-
-.mobile-tabs {
-  display: flex;
-  background: #1a1a2e;
-  border-bottom: 1px solid #2a2a4e;
-}
-
-.mobile-tabs button {
-  flex: 1;
-  padding: 0.75rem;
-  border: none;
-  background: transparent;
-  color: #888;
-  cursor: pointer;
-  font-size: 1rem;
-}
-
-.mobile-tabs button.active {
-  color: white;
-  border-bottom: 2px solid #4a90d9;
 }
 
 .main {
@@ -334,6 +349,63 @@ onUnmounted(() => {
   padding: 0.25rem 0.75rem;
   border-radius: 4px;
   cursor: pointer;
+}
+
+@media (max-width: 767.98px) {
+  .header {
+    flex: none;
+    min-height: calc(56px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 8px 0 16px;
+    border-bottom: 1px solid #2a2a4e;
+  }
+
+  .header h1 {
+    font-size: 1.1rem;
+  }
+
+  .tv-settings-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .selection-header {
+    justify-content: flex-start;
+    gap: 4px;
+    padding-left: 4px;
+  }
+
+  .selection-header h1 {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .selection-header button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 8px;
+    border: none;
+    background: none;
+    color: #ccc;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .selection-header .deselect {
+    color: white;
+    font-size: 1.5rem;
+  }
+
+  /* "Remove from Collection" has two lines on a narrow screen */
+  .selection-header .place-action {
+    max-width: 112px;
+  }
+
+  /* Above the navigation */
+  .toast {
+    bottom: calc(74px + env(safe-area-inset-bottom));
+  }
 }
 
 @keyframes slideUp {

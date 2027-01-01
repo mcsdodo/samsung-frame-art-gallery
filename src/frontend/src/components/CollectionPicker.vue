@@ -94,6 +94,7 @@
 
 <script setup>
 import { ref, computed, onMounted, inject } from 'vue'
+import { useBackLayer } from '../composables/useBack.js'
 import { requestJson, jsonBody, itemCount } from '../utils/api.js'
 
 const MAX_PREVIEW = 5
@@ -107,6 +108,9 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'added'])
 const showToast = inject('showToast')
+const openCollection = inject('openCollection')
+
+useBackLayer(() => emit('close'))
 
 const collections = ref([])
 const loading = ref(true)
@@ -179,10 +183,8 @@ const addToCollection = async (collectionId) => {
 }
 
 const viewCollection = () => {
-  const params = new URLSearchParams(window.location.search)
-  params.set('tab', 'collections')
-  window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`)
-  window.location.reload()
+  emit('close')
+  openCollection(successCollection.value.id)
 }
 
 onMounted(loadCollections)

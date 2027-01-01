@@ -66,6 +66,10 @@
         <div v-if="error" class="error">
           {{ error }}
         </div>
+
+        <button v-if="canInstall" class="install-btn" @click="$emit('install')">
+          Install app
+        </button>
       </div>
     </div>
   </div>
@@ -73,9 +77,16 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useBackLayer } from '../composables/useBack.js'
 import { requestJson } from '../utils/api.js'
 
-const emit = defineEmits(['close', 'connected'])
+defineProps({
+  canInstall: { type: Boolean, default: false }
+})
+
+const emit = defineEmits(['close', 'connected', 'install'])
+
+useBackLayer(() => emit('close'))
 
 const tvs = ref([])
 const scanning = ref(false)
@@ -325,6 +336,19 @@ onMounted(() => {
   align-self: center;
 }
 
+.install-btn {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 1.5rem;
+  background: #3a3a5e;
+  border: none;
+  color: white;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
 .rescan-btn:hover:not(:disabled) {
   background: rgba(74, 144, 217, 0.1);
 }
@@ -368,6 +392,7 @@ onMounted(() => {
 
 .manual-form input {
   flex: 1;
+  min-width: 0;
   padding: 0.75rem 1rem;
   background: #2a2a4e;
   border: 1px solid #3a3a5e;

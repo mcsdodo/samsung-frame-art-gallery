@@ -37,3 +37,14 @@ export function uploadOutcome(results) {
     type: 'error'
   }
 }
+
+// The reply to the photos from the phone. One bad photo does not stop the others.
+export function photosOutcome({ images, failed }) {
+  const total = images.length + failed.length
+  if (failed.length > 0) {
+    const [{ name, error }] = failed
+    return { message: `${failed.length} of ${itemCount(total, 'photo')} not added: ${name}: ${error}`, type: 'error' }
+  }
+  if (total === 0) return { message: 'No photo was added', type: 'error' }
+  return { message: `Added ${itemCount(total, 'photo')} to the folder "From phone"`, type: 'success' }
+}

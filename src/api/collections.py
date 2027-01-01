@@ -1,7 +1,5 @@
 from urllib.parse import quote
-import os
 import asyncio
-from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Optional
@@ -17,10 +15,10 @@ from src.services.collections import (
     reorder_collection_items,
     CollectionItem,
 )
+from src.services.local_images import is_valid_image, resolve_image
 from src.services.met_client import get_met_client, MetRateLimitError
 from src.services.thumbnails import get_image_dimensions
-
-IMAGES_DIR = Path(os.environ.get("IMAGES_DIR", "/images"))
+from src.services.tv_client import keys_on_tv
 
 router = APIRouter()
 
@@ -149,12 +147,16 @@ async def get_collection_items(collection_id: str):
     resolved_items = []
     unavailable_count = 0
     met_client = get_met_client()
+    local_on_tv, met_on_tv = keys_on_tv("local"), keys_on_tv("met")
 
     for item in collection.items:
         if item.type == "local" and item.path:
             # Resolve local image
-            full_path = IMAGES_DIR / item.path
-            if full_path.exists() and full_path.is_file():
+            try:
+                full_path = resolve_image(item.path)
+            except PermissionError:
+                full_path = None
+            if full_path and is_valid_image(full_path):
                 width, height = get_image_dimensions(full_path)
                 resolved_items.append({
                     "type": "local",
@@ -162,6 +164,7 @@ async def get_collection_items(collection_id: str):
                     "name": full_path.name,
                     "width": width,
                     "height": height,
+                    "on_tv": item.path in local_on_tv,
                     "added_at": item.added_at
                 })
             else:
@@ -185,6 +188,7 @@ async def get_collection_items(collection_id: str):
                     "image_url_small": obj.get("primaryImageSmall", primary),
                     "width": obj.get("primaryImageWidth") or 0,
                     "height": obj.get("primaryImageHeight") or 0,
+                    "on_tv": str(item.object_id) in met_on_tv,
                     "added_at": item.added_at
                 })
             else:
