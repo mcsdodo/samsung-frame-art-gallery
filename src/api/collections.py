@@ -1,5 +1,6 @@
 from urllib.parse import quote
 import asyncio
+import logging
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Optional
@@ -16,9 +17,11 @@ from src.services.collections import (
     CollectionItem,
 )
 from src.services.local_images import is_valid_image, resolve_image
-from src.services.met_client import get_met_client, MetRateLimitError
+from src.services.museums import MUSEUMS
 from src.services.thumbnails import get_image_dimensions
 from src.services.tv_client import keys_on_tv
+
+_LOGGER = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -32,7 +35,7 @@ class RenameCollectionRequest(BaseModel):
 
 
 class AddItemsRequest(BaseModel):
-    items: list[dict]  # [{"type": "local", "path": "..."} or {"type": "met", "object_id": 123}]
+    items: list[dict]  # [{"type": "local", "path": "..."} or {"type": "<museum id>", "object_id": 123}]
 
 
 class RemoveItemsRequest(BaseModel):
@@ -50,12 +53,15 @@ async def cover_thumbnail(collection) -> Optional[str]:
     item = collection.items[0]
     if item.type == "local":
         return f"/api/images/{quote(item.path, safe='')}/thumbnail"
+    museum = MUSEUMS.get(item.type)
+    if not museum:
+        return None
     try:
         # One try only: a cover must not make the list slow
-        obj = await asyncio.to_thread(get_met_client().get_object, item.object_id, 1)
-    except MetRateLimitError:
+        artwork = await asyncio.to_thread(museum.get, item.object_id, 1)
+    except Exception:
         return None
-    return (obj or {}).get("primaryImageSmall") or None
+    return artwork["image_url_small"] if artwork else None
 
 
 @router.get("")
@@ -136,6 +142,23 @@ async def delete_existing_collection(collection_id: str):
     raise HTTPException(status_code=404, detail="Collection not found")
 
 
+def museum_artworks(items: list[CollectionItem]) -> dict[tuple[str, int], dict]:
+    """The artworks of the museum items, by type and object id. An item that does not load is not in it."""
+    artworks = {}
+    for museum in MUSEUMS.values():
+        ids = [item.object_id for item in items if item.type == museum.id and item.object_id]
+        if not ids:
+            continue
+        try:
+            found, _ = museum.get_many(ids)
+        except Exception:  # One museum must not stop the others
+            _LOGGER.exception(f"Failed to load the artworks of {museum.name}")
+            continue
+        on_tv = keys_on_tv(museum.id)
+        artworks |= {(museum.id, i): {**artwork, "on_tv": str(i) in on_tv} for i, artwork in found.items()}
+    return artworks
+
+
 # Without "async" it runs in a thread: a slow network folder must not stop the other requests
 @router.get("/{collection_id}/items")
 def get_collection_items(collection_id: str):
@@ -147,8 +170,8 @@ def get_collection_items(collection_id: str):
 
     resolved_items = []
     unavailable_count = 0
-    met_client = get_met_client()
-    local_on_tv, met_on_tv = keys_on_tv("local"), keys_on_tv("met")
+    local_on_tv = keys_on_tv("local")
+    artworks = museum_artworks(collection.items)
 
     for item in collection.items:
         if item.type == "local" and item.path:
@@ -171,29 +194,12 @@ def get_collection_items(collection_id: str):
             else:
                 unavailable_count += 1
 
-        elif item.type == "met" and item.object_id:
-            # Resolve Met object
-            try:
-                obj = met_client.get_object(item.object_id)
-            except MetRateLimitError:
-                obj = None
-            if obj and (obj.get("primaryImage") or obj.get("primaryImageSmall")):
-                primary = obj.get("primaryImage") or obj.get("primaryImageSmall")
-                resolved_items.append({
-                    "type": "met",
-                    "object_id": item.object_id,
-                    "title": obj.get("title", "Untitled"),
-                    "artist": obj.get("artistDisplayName", "Unknown"),
-                    "date": obj.get("objectDate", ""),
-                    "image_url": primary,
-                    "image_url_small": obj.get("primaryImageSmall", primary),
-                    "width": obj.get("primaryImageWidth") or 0,
-                    "height": obj.get("primaryImageHeight") or 0,
-                    "on_tv": str(item.object_id) in met_on_tv,
-                    "added_at": item.added_at
-                })
-            else:
-                unavailable_count += 1
+        elif (item.type, item.object_id) in artworks:
+            resolved_items.append({
+                "type": item.type, **artworks[item.type, item.object_id], "added_at": item.added_at
+            })
+        else:
+            unavailable_count += 1
 
     return {
         "id": collection.id,
@@ -212,8 +218,8 @@ async def add_items(collection_id: str, request: AddItemsRequest):
         item_type = item_data.get("type")
         if item_type == "local" and item_data.get("path"):
             items.append(CollectionItem(type="local", path=item_data["path"]))
-        elif item_type == "met" and item_data.get("object_id"):
-            items.append(CollectionItem(type="met", object_id=item_data["object_id"]))
+        elif item_type in MUSEUMS and isinstance(item_data.get("object_id"), int):
+            items.append(CollectionItem(type=item_type, object_id=item_data["object_id"]))
 
     if not items:
         raise HTTPException(status_code=400, detail="No valid items provided")

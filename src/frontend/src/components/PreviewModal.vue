@@ -49,7 +49,7 @@
       </div>
 
       <div v-else class="previews-container">
-        <div v-for="preview in previews" :key="preview.name" class="preview-item">
+        <div v-for="(preview, i) in previews" :key="i" class="preview-item">
           <h3>{{ preview.name }}</h3>
           <div class="comparison">
             <div class="image-box">

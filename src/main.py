@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pathlib import Path
 
-from src.api import images, tv, met, collections
+from src.api import images, tv, museums, collections
 from src.services.thumbnails import initialize_thumbnails
 from src.services.tv_client import TVClient
 
@@ -42,7 +42,9 @@ app = FastAPI(title="Samsung Frame Art Gallery", lifespan=lifespan)
 # API routes
 app.include_router(images.router, prefix="/api/images", tags=["images"])
 app.include_router(tv.router, prefix="/api/tv", tags=["tv"])
-app.include_router(met.router, prefix="/api/met", tags=["met"])
+app.include_router(museums.router, prefix="/api/museums/{source}", tags=["museums"])
+# For a page of the app that is still open after the update
+app.include_router(museums.router, prefix="/api/met", include_in_schema=False)
 app.include_router(collections.router, prefix="/api/collections", tags=["collections"])
 
 

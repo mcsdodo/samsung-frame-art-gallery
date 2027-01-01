@@ -126,10 +126,8 @@ const overflowCount = computed(() => Math.max(0, props.items.length - MAX_PREVIE
 const getItemThumbnail = (item) => {
   if (item.type === 'local') {
     return `/api/images/${encodeURIComponent(item.path)}/thumbnail`
-  } else if (item.type === 'met') {
-    return item.image_url_small || item.image_url || ''
   }
-  return ''
+  return item.image_url_small || item.image_url || ''
 }
 
 const loadCollections = async () => {

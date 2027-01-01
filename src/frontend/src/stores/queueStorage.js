@@ -2,11 +2,17 @@
 // Each page has its own key, and only one page sends the images of a key: the page holds a Web Lock
 // with the name of the key. A new page takes a key over only after it has the lock. Without Web Locks
 // (they need HTTPS or localhost), it asks the other pages, and takes the key only if no page answers.
+import { MUSEUM_IDS } from '../utils/museums.js'
+
 const PREFIX = 'uploadQueue:'
 const MAX_AGE_MS = 24 * 60 * 60 * 1000
 const LOCK_WAIT_MS = 5000 // a reload can start before the browser closes the old page
 const ANSWER_WAIT_MS = 1000
-const ENDPOINTS = ['/api/tv/upload', '/api/met/upload']
+const ENDPOINTS = [
+  '/api/tv/upload',
+  '/api/met/upload', // in a queue from before there was more than one museum. The server has this address too
+  ...MUSEUM_IDS.map(id => `/api/museums/${id}/upload`)
+]
 const STATUSES = ['pending', 'uploading', 'retrying', 'done', 'failed']
 
 const INTERRUPTED =

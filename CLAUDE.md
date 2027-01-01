@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Web application for managing artwork on Samsung Frame TVs, used mainly from a phone. Features local image browsing, Met Museum public domain artwork integration, and image processing (crop, matte, re-framing). FastAPI backend + Vue 3 frontend, deployed via Docker.
+Web application for managing artwork on Samsung Frame TVs, used mainly from a phone. Features local image browsing, public domain artwork from three museums (The Met, Cleveland, Wikimedia Commons), and image processing (crop, matte, re-framing). FastAPI backend + Vue 3 frontend, deployed via Docker.
 
 ## File Naming Convention
 
@@ -38,7 +38,7 @@ The HTML files are the source. The private claude.ai canvas is generated from th
 │   ├── api/
 │   │   ├── images.py           # /api/images/* endpoints
 │   │   ├── tv.py               # /api/tv/* endpoints
-│   │   ├── met.py              # /api/met/* endpoints (Met Museum)
+│   │   ├── museums.py          # /api/museums/{source}/* endpoints, also at the old address /api/met
 │   │   └── collections.py      # /api/collections/* endpoints
 │   ├── services/
 │   │   ├── tv_client.py        # Samsung TV WebSocket client (singleton)
@@ -49,7 +49,7 @@ The HTML files are the source. The private claude.ai canvas is generated from th
 │   │   ├── local_images.py     # Paths of /images and of the folder "From phone"
 │   │   ├── collections.py      # Persistent collections (JSON in /app/data)
 │   │   ├── tv_thumbnail_cache.py
-│   │   ├── met_client.py       # Met Museum Collection API client
+│   │   ├── museums/            # One class for each museum, common code in base.py, MUSEUMS by id
 │   │   ├── image_processor.py  # Crop, matte, reframe processing
 │   │   ├── preview_cache.py    # Preview generation caching
 │   │   └── thumbnails.py       # Local image thumbnail generation
@@ -61,7 +61,7 @@ The HTML files are the source. The private claude.ai canvas is generated from th
 │       │   ├── composables/    # Shared state: Back, screen, selection, processing, TV marks, install, stored choices
 │       │   ├── stores/         # Upload queue
 │       │   ├── utils/          # Pure logic with unit tests (*.test.mjs)
-│       │   └── views/          # Page-level components (LocalPanel, MetPanel, CollectionsPanel, TVPanel)
+│       │   └── views/          # Page-level components (LocalPanel, MuseumsPanel, CollectionsPanel, TVPanel)
 │       └── package.json
 ├── docker/
 │   └── Dockerfile              # Multi-stage build
@@ -80,7 +80,7 @@ The HTML files are the source. The private claude.ai canvas is generated from th
 - **Backend:** FastAPI 0.109+, Python 3.11, Pillow, uvicorn
 - **Frontend:** Vue 3.4, Vite 5
 - **TV API:** samsung-tv-ws-api (WebSocket-based), PyPI package and module `samsungframetv`, with a fixed version in `requirements.txt`
-- **External API:** Met Museum Collection API
+- **External APIs:** Met Museum Collection API, Cleveland Museum of Art Open Access API, Wikimedia Commons
 - **Container:** Docker with multi-stage build
 
 ## Key APIs
@@ -96,9 +96,10 @@ The HTML files are the source. The private claude.ai canvas is generated from th
 | `GET /api/tv/artwork` | List TV artwork |
 | `POST /api/tv/upload` | Upload to TV (with crop/matte/reframe) |
 | `POST /api/tv/preview` | Generate preview images |
-| `GET /api/met/highlights` | Get Met Museum highlights |
-| `GET /api/met/search` | Search Met collection |
-| `POST /api/met/upload` | Download from Met and upload to TV |
+| `GET /api/museums/{source}/search` | Search a museum: `met`, `cleveland` or `commons`. Without `q`: its start page |
+| `GET /api/museums/{source}/departments` | Departments for the filter (only The Met) |
+| `POST /api/museums/{source}/preview` | Generate preview images |
+| `POST /api/museums/{source}/upload` | Download from the museum and upload to TV |
 | `GET, POST /api/tv/slideshow` | Read or change the slideshow |
 | `/api/collections/*` | Collections and their items |
 | `GET /api/health` | Health check, without a call to the TV |
@@ -152,7 +153,7 @@ npm run build
 ## Important Implementation Details
 
 1. **TVClient is a singleton** - Access via `get_tv_client()` in `tv_client.py`
-2. **MetClient is a singleton** - Access via `get_met_client()` in `met_client.py`
+2. **Museums are singletons** - Access via `MUSEUMS[id]` in `src/services/museums/`. Collections and upload records store the id: never change it. Two museums can use the same object id, so the frontend uses `artworkKey()` (`met:123`) as the key of a picture. Take the museum of a picture from the picture, never from the list in `MuseumsPanel.vue`: a queue or a collection can have pictures of all museums
 3. **TV API calls use thread pool** - Wrapped in `asyncio.to_thread()` to avoid blocking
 4. **Thumbnail caching** - MD5 hash-based filenames, supports variable sizes
 5. **Preview caching** - Cache key includes crop/matte/reframe params
@@ -162,22 +163,24 @@ npm run build
 9. **Messages** - `App.vue` provides `showToast`, `setTvConnected` and `refreshTvStatus`. Get them with `inject()`
 10. **TV library results** - `upload()` returns the content id as text, or `None` if the TV did not confirm. The slideshow status has the minutes in `value` and the type `slideshow` or `shuffleslideshow`. Read the library source before an upgrade: the module had another name before 4.x
 11. **Met API** - Search uses `/v1.1/search` with `limit` and `offset` (maximum 10,000 together). The museum retired the `/v1/search` address in October 2026. It answers 403 after many object requests, and its objects have no image size
-12. **EXIF orientation** - Open each image with `exif_transpose`. If you change the content of a cached thumbnail or preview, change `CACHE_VERSION` in `thumbnails.py` and the prefix in `preview_cache.py`
-13. **MasonryWall must stay mounted** - Hide `ImageGrid` and its grid with `v-show`, not `v-if`. The library throws if it unmounts while it redraws. Do not set `min-columns`: a panel that loads while hidden then puts all cards in the first column
-14. **Phone layout** - Use `isPhone` from `useScreen.js`, and the same width in CSS: `@media (max-width: 767.98px)`. Each panel has one mounted instance, so a turn of the phone keeps its state. Do not make a second copy of a panel for the phone
-15. **Back button** - Give each new dialog, sheet or preview a `useBackLayer(close)` from `useBack.js`. Change the URL only with `goTo()` or `setUrlParams()`. Never call `history.pushState`, `history.replaceState` or `location.reload` in a component
-16. **Selection** - Each place registers its selection with `useSelection()`. The header and the action bar of the phone use it
-17. **Preview geometry** - `utils/geometry.js` (phone preview) and `_crop_image`, `_add_matte`, `_reframe_image` in `image_processor.py` must give the same result. Change them together
-18. **Local paths** - Resolve each local path with `local_images.py`. It checks that the path stays in an image folder. "From phone" is a reserved first folder name
-19. **Names and "On TV" marks** - `tv_uploads.py` stores them for each TV IP address. `on_tv` uses the last known list and never calls the TV. After a change on the TV, call `tvChanged()`
-20. **Pairing** - Newer TVs need a token, which the TV gives after "Allow". Start the secure port without a token only in `TVClient.pair()`: each other call would show the question on the TV. `POST /api/tv/settings` pairs and checks a new client first, and makes it the current one with `TVClient.use()` only after that
-21. **TV search in Docker** - Multicast does not leave a bridge network. `discover_tvs(hints)` also asks each address of the /24 networks of the saved TV and of the browser on port 8001
-22. **Installation** - No service worker. Android gives `beforeinstallprompt` only on HTTPS (or localhost). iPhone never gives it, so the sheet shows the steps
-23. **Upload queue** - Each panel gives its images to `uploadQueue.enqueue()` in `src/frontend/src/stores/uploadQueue.js`, with one image for each request. `UploadDock.vue` shows the progress. `App.vue` sets `--dock-space`: a new list that scrolls must add it to its bottom padding, as `ImageGrid.vue` does. The queue tries again by itself only if the result has `retry: true`. The server sets it only if a new try cannot put the picture on the TV twice (`UploadError` in `tv_client.py`). Never set it for an upload that the TV did not confirm. `queueStorage.js` keeps the queue of each page in `localStorage` (`uploadQueue:<page id>`), and `App.vue` calls `uploadQueue.restore()` after the pairing. A page holds a Web Lock with the name of its key. Only a page that gets this lock can read or remove the key. Without HTTPS there are no locks, so the pages ask each other with a `BroadcastChannel`. Call `save()` after each change, and before a request goes out: an image with the status `uploading` comes back as failed, and never goes out again by itself
-24. **Display after an upload** - The queue does not send `display` with an upload. After the last image of a batch, it calls `POST /api/tv/artwork/current` for the last image that arrived. So an error of the display never sends a picture again
-25. **Stored choices** - Use `useStored(key, choices)` for a choice that the browser remembers. The first choice is the default. The sort orders are in `utils/sort.js`
-26. **Slow image folder** - Never read the image folder in an `async` handler: one slow file stops all requests, also the health check. Use a handler without `async`, or `asyncio.to_thread()`
-27. **Place in a list** - `ImageGrid.vue` keeps the scroll position if a new list has the same objects in the same order (`isSameList`). Keep the object of each picture when you load a list again, as `TVPanel.vue` does
+12. **Cleveland API** - It answers 500 for an unknown name in `fields`. Never load `images.full` (a TIFF of up to 500 MB)
+13. **Wikimedia Commons API** - The search often answers 200 with the error `cirrussearch-too-busy-error`, so the start page uses `commons_start.json` and not the search. The server renders only some widths (960, 3840). Texts contain HTML with hidden parts
+14. **EXIF orientation** - Open each image with `exif_transpose`. If you change the content of a cached thumbnail or preview, change `CACHE_VERSION` in `thumbnails.py` and the prefix in `preview_cache.py`
+15. **MasonryWall must stay mounted** - Hide `ImageGrid` and its grid with `v-show`, not `v-if`. The library throws if it unmounts while it redraws. Do not set `min-columns`: a panel that loads while hidden then puts all cards in the first column
+16. **Phone layout** - Use `isPhone` from `useScreen.js`, and the same width in CSS: `@media (max-width: 767.98px)`. Each panel has one mounted instance, so a turn of the phone keeps its state. Do not make a second copy of a panel for the phone
+17. **Back button** - Give each new dialog, sheet or preview a `useBackLayer(close)` from `useBack.js`. Change the URL only with `goTo()` or `setUrlParams()`. Never call `history.pushState`, `history.replaceState` or `location.reload` in a component
+18. **Selection** - Each place registers its selection with `useSelection()`. The header and the action bar of the phone use it
+19. **Preview geometry** - `utils/geometry.js` (phone preview) and `_crop_image`, `_add_matte`, `_reframe_image` in `image_processor.py` must give the same result. Change them together
+20. **Local paths** - Resolve each local path with `local_images.py`. It checks that the path stays in an image folder. "From phone" is a reserved first folder name
+21. **Names and "On TV" marks** - `tv_uploads.py` stores them for each TV IP address. `on_tv` uses the last known list and never calls the TV. After a change on the TV, call `tvChanged()`
+22. **Pairing** - Newer TVs need a token, which the TV gives after "Allow". Start the secure port without a token only in `TVClient.pair()`: each other call would show the question on the TV. `POST /api/tv/settings` pairs and checks a new client first, and makes it the current one with `TVClient.use()` only after that
+23. **TV search in Docker** - Multicast does not leave a bridge network. `discover_tvs(hints)` also asks each address of the /24 networks of the saved TV and of the browser on port 8001
+24. **Installation** - No service worker. Android gives `beforeinstallprompt` only on HTTPS (or localhost). iPhone never gives it, so the sheet shows the steps
+25. **Upload queue** - Each panel gives its images to `uploadQueue.enqueue()` in `src/frontend/src/stores/uploadQueue.js`, with one image for each request. `UploadDock.vue` shows the progress. `App.vue` sets `--dock-space`: a new list that scrolls must add it to its bottom padding, as `ImageGrid.vue` does. The queue tries again by itself only if the result has `retry: true`. The server sets it only if a new try cannot put the picture on the TV twice (`UploadError` in `tv_client.py`). Never set it for an upload that the TV did not confirm. `queueStorage.js` keeps the queue of each page in `localStorage` (`uploadQueue:<page id>`), and `App.vue` calls `uploadQueue.restore()` after the pairing. A page holds a Web Lock with the name of its key. Only a page that gets this lock can read or remove the key. Without HTTPS there are no locks, so the pages ask each other with a `BroadcastChannel`. Call `save()` after each change, and before a request goes out: an image with the status `uploading` comes back as failed, and never goes out again by itself
+26. **Display after an upload** - The queue does not send `display` with an upload. After the last image of a batch, it calls `POST /api/tv/artwork/current` for the last image that arrived. So an error of the display never sends a picture again
+27. **Stored choices** - Use `useStored(key, choices)` for a choice that the browser remembers. The first choice is the default. The sort orders are in `utils/sort.js`
+28. **Slow image folder** - Never read the image folder in an `async` handler: one slow file stops all requests, also the health check. Use a handler without `async`, or `asyncio.to_thread()`
+29. **Place in a list** - `ImageGrid.vue` keeps the scroll position if a new list has the same objects in the same order (`isSameList`). Keep the object of each picture when you load a list again, as `TVPanel.vue` does
 
 ## Screenshots of the README
 
@@ -193,6 +196,11 @@ This repo is public. Never take the pictures from the live app: it shows the rea
 1. Create in `src/frontend/src/components/`
 2. Import and use in parent component
 3. Add the file to exactly one row of the registry in `mockups/README.md`
+
+### Adding a museum
+1. Make a class in `src/services/museums/` and add it to `MUSEUMS`
+2. Add its name and its start filters to `MUSEUMS` in `src/frontend/src/utils/museums.js`. If it has a new filter, add the control to `MuseumsPanel.vue`
+3. Record an answer for `tests/fixtures/museums.json`. The tests must not use the network
 
 ### Modifying TV communication
 1. All TV logic in `src/services/tv_client.py`
@@ -214,5 +222,5 @@ This repo is public. Never take the pictures from the live app: it shows the rea
 - Network-local only, no authentication (trusted network assumption)
 - TV must be powered on (not deep standby) for discovery
 - Supports JPEG, PNG image formats
-- Met Museum images are public domain (CC0)
+- Museum images are public domain or CC0. The server does not show others
 - Tested with Samsung Frame TVs (Art Mode required)

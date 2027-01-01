@@ -30,7 +30,7 @@ const imageUrl = computed(() => {
   if (props.isLocal) {
     return `/api/images/${encodeURIComponent(props.image.path)}/full`
   }
-  // Met artwork - use full resolution image URL directly
+  // Museum artwork - use full resolution image URL directly
   if (props.image.image_url) {
     return props.image.image_url
   }
@@ -45,7 +45,7 @@ const imageName = computed(() => {
   if (props.isLocal) {
     return props.image.name
   }
-  // Met artwork - show title and artist
+  // Museum artwork - show title and artist
   if (props.image.title) {
     const artist = props.image.artist ? ` - ${props.image.artist}` : ''
     return `${props.image.title}${artist}`

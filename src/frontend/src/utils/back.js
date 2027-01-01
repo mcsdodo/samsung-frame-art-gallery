@@ -7,7 +7,7 @@
 // the depth that the page needs, and does one traversal at a time. A dialog that closes
 // while another one opens needs no history call at all.
 //
-// history.state: { back: { places: ['local', 'met'], depth: 2 } }
+// history.state: { back: { places: ['local', 'museums'], depth: 2 } }
 
 const withTab = (url, tab) => {
   const [path, search = ''] = url.split('?')
@@ -20,13 +20,14 @@ export function createBack({
   history,
   url, // path and search of the page at the start
   place,
+  currentPlace = (id) => id, // the name of a place in an old history entry can have changed
   onPlace = () => {},
   onLayers = () => {},
   schedule = queueMicrotask
 }) {
   const saved = Array.isArray(history.state?.back?.places) ? history.state.back : null
   // After a reload the places are still in the history, but the dialogs are closed
-  let places = saved ? [...saved.places.slice(0, -1), place] : [place]
+  let places = saved ? [...saved.places.slice(0, -1).map(currentPlace), place] : [place]
   let layers = []
   let depth = saved ? saved.depth : 0 // of the current history entry
   let target = null // depth at the end of the traversal that is in progress

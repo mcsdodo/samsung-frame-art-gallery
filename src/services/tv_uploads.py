@@ -22,7 +22,7 @@ _lock = threading.Lock()
 class Origin:
     """Where an uploaded picture comes from."""
     name: str
-    source: str  # "local" or "met"
+    source: str  # "local", or the id of a museum: "met", "cleveland" or "commons"
     source_key: str  # the path of a local image, or the object id of the museum
 
 

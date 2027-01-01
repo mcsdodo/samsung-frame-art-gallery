@@ -2,7 +2,7 @@ import json
 import logging
 import secrets
 from datetime import datetime, timezone
-from typing import Literal, Optional
+from typing import Optional
 from dataclasses import dataclass, asdict, field
 
 from src.services.data_store import DATA_DIR, write_file, write_json
@@ -14,14 +14,28 @@ COLLECTIONS_FILE = DATA_DIR / "collections.json"
 
 @dataclass
 class CollectionItem:
-    type: Literal["local", "met"]
+    type: str  # "local", or the id of a museum
     path: Optional[str] = None  # for local
-    object_id: Optional[int] = None  # for met
+    object_id: Optional[int] = None  # for a museum
     added_at: str = ""
 
     def __post_init__(self):
         if not self.added_at:
             self.added_at = datetime.now(timezone.utc).isoformat()
+
+
+def item_key(type: Optional[str], path: Optional[str], object_id: Optional[int]) -> Optional[tuple]:
+    """Identifies an item. Museums can use the same object id. None if the item is not complete."""
+    value = path if type == "local" else object_id
+    return (type, value) if type and value else None
+
+
+def _key(item: CollectionItem) -> Optional[tuple]:
+    return item_key(item.type, item.path, item.object_id)
+
+
+def _dict_key(item: dict) -> Optional[tuple]:
+    return item_key(item.get("type"), item.get("path"), item.get("object_id"))
 
 
 @dataclass
@@ -154,23 +168,12 @@ def add_items_to_collection(collection_id: str, items: list[CollectionItem]) -> 
     if not collection:
         return None
 
-    # Build set of existing items for dedup
-    existing = set()
-    for item in collection.items:
-        if item.type == "local" and item.path:
-            existing.add(("local", item.path))
-        elif item.type == "met" and item.object_id:
-            existing.add(("met", item.object_id))
+    existing = {_key(item) for item in collection.items}
 
     # Add new items, skipping duplicates
     added = 0
     for item in items:
-        key = None
-        if item.type == "local" and item.path:
-            key = ("local", item.path)
-        elif item.type == "met" and item.object_id:
-            key = ("met", item.object_id)
-
+        key = _key(item)
         if key and key not in existing:
             existing.add(key)
             collection.items.append(item)
@@ -190,20 +193,9 @@ def remove_items_from_collection(collection_id: str, item_keys: list[dict]) -> O
     if not collection:
         return None
 
-    # Build removal set
-    to_remove = set()
-    for key in item_keys:
-        if key.get("type") == "local" and key.get("path"):
-            to_remove.add(("local", key["path"]))
-        elif key.get("type") == "met" and key.get("object_id"):
-            to_remove.add(("met", key["object_id"]))
-
+    to_remove = {key for key in map(_dict_key, item_keys) if key}
     original_len = len(collection.items)
-    collection.items = [
-        item for item in collection.items
-        if (item.type == "local" and ("local", item.path) not in to_remove) or
-           (item.type == "met" and ("met", item.object_id) not in to_remove)
-    ]
+    collection.items = [item for item in collection.items if _key(item) not in to_remove]
 
     if len(collection.items) < original_len:
         save_collections(data)
@@ -218,29 +210,9 @@ def reorder_collection_items(collection_id: str, ordered_keys: list[dict]) -> Op
     if not collection:
         return None
 
-    # Build lookup by key
-    item_lookup = {}
-    for item in collection.items:
-        if item.type == "local" and item.path:
-            item_lookup[("local", item.path)] = item
-        elif item.type == "met" and item.object_id:
-            item_lookup[("met", item.object_id)] = item
+    # Reorder based on provided keys. The items that are not in the order list go to the end
+    wanted = {key: position for position, key in reversed(list(enumerate(map(_dict_key, ordered_keys))))}
+    collection.items.sort(key=lambda item: wanted.get(_key(item), len(ordered_keys)))
 
-    # Reorder based on provided keys
-    new_items = []
-    for key in ordered_keys:
-        lookup_key = None
-        if key.get("type") == "local" and key.get("path"):
-            lookup_key = ("local", key["path"])
-        elif key.get("type") == "met" and key.get("object_id"):
-            lookup_key = ("met", key["object_id"])
-
-        if lookup_key and lookup_key in item_lookup:
-            new_items.append(item_lookup.pop(lookup_key))
-
-    # Append any remaining items not in the order list
-    new_items.extend(item_lookup.values())
-
-    collection.items = new_items
     save_collections(data)
     return collection

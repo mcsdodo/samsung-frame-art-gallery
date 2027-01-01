@@ -1,0 +1,610 @@
+{
+ "cleveland_search": {
+  "info": {
+   "total": 12,
+   "parameters": {
+    "skip": 0,
+    "limit": 2,
+    "type": "Painting",
+    "q": "monet",
+    "cc0": "",
+    "has_image": "1",
+    "select": "accession_number,accession_number_sortable,cover_accession_number,department,department,collection,classification_type,gallery",
+    "classification_type": "Painting",
+    "search": "monet"
+   }
+  },
+  "data": [
+   {
+    "id": 135382,
+    "title": "The Red Kerchief",
+    "creators": [
+     {
+      "description": "Claude Monet (French, 1840–1926)",
+      "role": "artist"
+     }
+    ],
+    "creation_date": "c. 1868–73",
+    "technique": "oil on fabric",
+    "type": "Painting",
+    "department": "Modern European Painting and Sculpture",
+    "url": "https://clevelandart.org/art/1958.39",
+    "images": {
+     "annotation": null,
+     "web": {
+      "url": "https://openaccess-cdn.clevelandart.org/1958.39/1958.39_web.jpg",
+      "width": "723",
+      "height": "900",
+      "filesize": "242663",
+      "filename": "1958.39_web.jpg"
+     },
+     "print": {
+      "url": "https://openaccess-cdn.clevelandart.org/1958.39/1958.39_print.jpg",
+      "width": "2732",
+      "height": "3400",
+      "filesize": "3767988",
+      "filename": "1958.39_print.jpg"
+     },
+     "full": {
+      "url": "https://openaccess-cdn.clevelandart.org/1958.39/1958.39_full.tif",
+      "width": "11652",
+      "height": "14500",
+      "filesize": "506893484",
+      "filename": "1958.39_full.tif"
+     }
+    },
+    "share_license_status": "CC0"
+   },
+   {
+    "id": 136510,
+    "title": "Water Lilies (Agapanthus)",
+    "creators": [
+     {
+      "description": "Claude Monet (French, 1840–1926)",
+      "role": "artist"
+     }
+    ],
+    "creation_date": "c. 1915–26",
+    "technique": "oil on canvas",
+    "type": "Painting",
+    "department": "Modern European Painting and Sculpture",
+    "url": "https://clevelandart.org/art/1960.81",
+    "images": {
+     "annotation": null,
+     "web": {
+      "url": "https://openaccess-cdn.clevelandart.org/1960.81/1960.81_web.jpg",
+      "width": "900",
+      "height": "419",
+      "filesize": "134866",
+      "filename": "1960.81_web.jpg"
+     },
+     "print": {
+      "url": "https://openaccess-cdn.clevelandart.org/1960.81/1960.81_print.jpg",
+      "width": "3400",
+      "height": "1581",
+      "filesize": "1728905",
+      "filename": "1960.81_print.jpg"
+     },
+     "full": {
+      "url": "https://openaccess-cdn.clevelandart.org/1960.81/1960.81_full.tif",
+      "width": "6388",
+      "height": "2970",
+      "filesize": "56943340",
+      "filename": "1960.81_full.tif"
+     }
+    },
+    "share_license_status": "CC0"
+   }
+  ]
+ },
+ "cleveland_artwork": {
+  "data": {
+   "id": 135382,
+   "title": "The Red Kerchief",
+   "creators": [
+    {
+     "description": "Claude Monet (French, 1840–1926)",
+     "role": "artist"
+    }
+   ],
+   "creation_date": "c. 1868–73",
+   "technique": "oil on fabric",
+   "type": "Painting",
+   "department": "Modern European Painting and Sculpture",
+   "url": "https://clevelandart.org/art/1958.39",
+   "images": {
+    "annotation": null,
+    "web": {
+     "url": "https://openaccess-cdn.clevelandart.org/1958.39/1958.39_web.jpg",
+     "width": "723",
+     "height": "900",
+     "filesize": "242663",
+     "filename": "1958.39_web.jpg"
+    },
+    "print": {
+     "url": "https://openaccess-cdn.clevelandart.org/1958.39/1958.39_print.jpg",
+     "width": "2732",
+     "height": "3400",
+     "filesize": "3767988",
+     "filename": "1958.39_print.jpg"
+    },
+    "full": {
+     "url": "https://openaccess-cdn.clevelandart.org/1958.39/1958.39_full.tif",
+     "width": "11652",
+     "height": "14500",
+     "filesize": "506893484",
+     "filename": "1958.39_full.tif"
+    }
+   },
+   "share_license_status": "CC0"
+  }
+ },
+ "commons_files": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "ns": 6,
+     "title": "File:Massacre of the Mamelukes at Cairo (jpg version and without frame).jpg",
+     "missing": true,
+     "imagerepository": ""
+    },
+    {
+     "pageid": 155925,
+     "ns": 6,
+     "title": "File:Giovanni Battista Moroni - The Tailor (1565-1570).jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 7556472,
+       "width": 4568,
+       "height": 6000,
+       "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Giovanni_Battista_Moroni_-_The_Tailor_%281565-1570%29.jpg/960px-Giovanni_Battista_Moroni_-_The_Tailor_%281565-1570%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "thumbwidth": 960,
+       "thumbheight": 1261,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/5/50/Giovanni_Battista_Moroni_-_The_Tailor_%281565-1570%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Giovanni_Battista_Moroni_-_The_Tailor_(1565-1570).jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/155925",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "<div class=\"fn\">\n<div style=\"font-size:0.9em;display:inline-block;\">Italian:  <div style=\"display:inline-block\" dir=\"ltr\" lang=\"it\"><i>Il Tagliapanni</i></div></div><br><div style=\"font-weight:bold;display:inline-block;\"><div style=\"display:inline-block\" dir=\"ltr\" lang=\"en\"><i>The Tailor</i></div></div><div style=\"display: none;\">title QS:P1476,it:\"Il Tagliapanni\"</div><div style=\"display: none;\">label QS:Lit,\"Il Tagliapanni\"</div><div style=\"display: none;\">label QS:Lde,\"Der Schneider\"</div><div style=\"display: none;\">label QS:Len,\"The Tailor\"</div></div>",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Giovanni_Battista_Moroni\" class=\"extiw\" title=\"w:en:Giovanni Battista Moroni\"><span title=\"Italian painter (1525-1578)\">Giovanni Battista Moroni</span></a></bdi>",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "from 1565 until 1570<div style=\"display: none;\">date QS:P571,+1550-00-00T00:00:00Z/7,P580,+1565-00-00T00:00:00Z/9,P582,+1570-00-00T00:00:00Z/9</div>",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page",
+         "hidden": ""
+        },
+        "License": {
+         "value": "pd",
+         "source": "commons-templates",
+         "hidden": ""
+        }
+       },
+       "mime": "image/jpeg"
+      }
+     ]
+    },
+    {
+     "pageid": 158213,
+     "ns": 6,
+     "title": "File:Sir Joshua Reynolds - Lady Cockburn and Her Three Eldest Sons (1773-1775).jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 13407406,
+       "width": 4795,
+       "height": 6000,
+       "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Sir_Joshua_Reynolds_-_Lady_Cockburn_and_Her_Three_Eldest_Sons_%281773-1775%29.jpg/960px-Sir_Joshua_Reynolds_-_Lady_Cockburn_and_Her_Three_Eldest_Sons_%281773-1775%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "thumbwidth": 960,
+       "thumbheight": 1201,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/1/14/Sir_Joshua_Reynolds_-_Lady_Cockburn_and_Her_Three_Eldest_Sons_%281773-1775%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Sir_Joshua_Reynolds_-_Lady_Cockburn_and_Her_Three_Eldest_Sons_(1773-1775).jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/158213",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "<div class=\"fn\">\n<div style=\"font-weight:bold;display:inline-block;\"><div style=\"display:inline-block\" dir=\"ltr\" lang=\"en\"><i>Lady Cockburn and her Three Eldest Sons <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q6106762#P1476\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span></i></div></div><div style=\"display: none;\">title QS:P1476,en:\"Lady Cockburn and her Three Eldest Sons <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q6106762#P1476\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span>\"</div><div style=\"display: none;\">label QS:Len,\"Lady Cockburn and her Three Eldest Sons <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q6106762#P1476\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span>\"</div><div style=\"display: none;\">label QS:Lit,\"Ritratto di Lady Cockburn con tre dei suoi figli\"</div><div style=\"display: none;\">label QS:Lja,\"コウバーン夫人と三人の息子たち\"</div><div style=\"display: none;\">label QS:Lfr,\"Lady Cockburn et ses enfants\"</div><div style=\"display: none;\">label QS:Larz,\"السيده كوكبيرن وابناؤها الثلاثه الاكبر\"</div><div style=\"display: none;\">label QS:Lml,\"ലേഡി കോക്ബേൺ ആൻഡ് ഹെർ ത്രീ എൽഡെസ്റ്റ് സൺസ്\"</div><div style=\"display: none;\">label QS:Lru,\"Леди Коберн и трое её старших сыновей\"</div><div style=\"display: none;\">label QS:Les,\"Retrato de Lady Cockburn con sus tres hijos\"</div><div style=\"display: none;\">label QS:Luk,\"Леді Коберн і троє її старших синів\"</div><div style=\"display: none;\">label QS:Lsv,\"Lady Cockburn och hennes tre äldsta söner\"</div><div style=\"display: none;\">label QS:Lro,\"Lady Cockburn și cei trei fii mai mari ai săi\"</div><div style=\"display: none;\">label QS:Lda,\"Lady Cockburn og hendes tre ældste sønner\"</div></div>",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Joshua_Reynolds\" class=\"extiw\" title=\"w:en:Joshua Reynolds\"><span title=\"English painter (1723–1792)\">Joshua Reynolds</span></a></bdi>",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "dated by the institution in 1773, but based on the age of the younger child <a href=\"https://en.wikipedia.org/wiki/en:Sir_William_Cockburn,_11th_Baronet\" class=\"extiw\" title=\"w:en:Sir William Cockburn, 11th Baronet\"><span title=\"Dean of York (1773-1858)\">Sir William Cockburn, 11th Baronet</span></a> (1773-1858), it can be dated to circa 1774<div style=\"display: none;\">date QS:P571,+1774-00-00T00:00:00Z/9,P1480,Q5727902</div>",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page",
+         "hidden": ""
+        },
+        "License": {
+         "value": "pd",
+         "source": "commons-templates",
+         "hidden": ""
+        }
+       },
+       "mime": "image/jpeg"
+      }
+     ]
+    },
+    {
+     "pageid": 576935,
+     "ns": 6,
+     "title": "File:Carp Banners in Kyoto.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 1484548,
+       "width": 3000,
+       "height": 2514,
+       "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Carp_Banners_in_Kyoto.jpg/960px-Carp_Banners_in_Kyoto.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "thumbwidth": 960,
+       "thumbheight": 804,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/f/fc/Carp_Banners_in_Kyoto.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Carp_Banners_in_Kyoto.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/576935",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "<div class=\"fn\">\n<i>Carp Banners in Kyoto</i></div>",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Louis_Dumoulin\" class=\"extiw\" title=\"w:en:Louis Dumoulin\"><span title=\"French painter (1860-1924)\">Louis Dumoulin</span></a></bdi>",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "1888<div style=\"display: none;\">date QS:P571,+1888-00-00T00:00:00Z/9</div>",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page",
+         "hidden": ""
+        },
+        "License": {
+         "value": "pd",
+         "source": "commons-templates",
+         "hidden": ""
+        }
+       },
+       "mime": "image/jpeg"
+      }
+     ]
+    },
+    {
+     "pageid": 57366324,
+     "ns": 6,
+     "title": "File:Mr. and Mrs. I. N. Phelps Stokes MET DT1225.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 993270,
+       "width": 1773,
+       "height": 3722,
+       "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Mr._and_Mrs._I._N._Phelps_Stokes_MET_DT1225.jpg/960px-Mr._and_Mrs._I._N._Phelps_Stokes_MET_DT1225.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "thumbwidth": 960,
+       "thumbheight": 2015,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/9/93/Mr._and_Mrs._I._N._Phelps_Stokes_MET_DT1225.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Mr._and_Mrs._I._N._Phelps_Stokes_MET_DT1225.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/57366324",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "<div class=\"fn\">\nMr. and Mrs. I. N. Phelps Stokes</div>",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:John_Singer_Sargent\" class=\"extiw\" title=\"w:en:John Singer Sargent\"><span title=\"American painter (1856–1925)\">John Singer Sargent</span></a></bdi>",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "1897 <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q20173369#P571\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span>",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC0",
+         "source": "commons-desc-page",
+         "hidden": ""
+        },
+        "License": {
+         "value": "cc0",
+         "source": "commons-templates",
+         "hidden": ""
+        }
+       },
+       "mime": "image/jpeg"
+      }
+     ]
+    },
+    {
+     "pageid": 60934463,
+     "ns": 6,
+     "title": "File:The Goddess Bhairavi Devi with Shiva MET DP257990.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 3230875,
+       "width": 3913,
+       "height": 2776,
+       "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/The_Goddess_Bhairavi_Devi_with_Shiva_MET_DP257990.jpg/960px-The_Goddess_Bhairavi_Devi_with_Shiva_MET_DP257990.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "thumbwidth": 960,
+       "thumbheight": 681,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/1/15/The_Goddess_Bhairavi_Devi_with_Shiva_MET_DP257990.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:The_Goddess_Bhairavi_Devi_with_Shiva_MET_DP257990.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/60934463",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "<div class=\"fn\">\nThe Goddess Bhairavi Devi with Shiva</div>",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Payag\" class=\"extiw\" title=\"w:en:Payag\"><span title=\"Indian painter (1595–1655)\">Payag</span></a></bdi>",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "circa 1630<div style=\"display: none;\">date QS:P571,+1630-00-00T00:00:00Z/9,P1480,Q5727902</div>–35",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC0",
+         "source": "commons-desc-page",
+         "hidden": ""
+        },
+        "License": {
+         "value": "cc0",
+         "source": "commons-templates",
+         "hidden": ""
+        }
+       },
+       "mime": "image/jpeg"
+      }
+     ]
+    },
+    {
+     "pageid": 107979521,
+     "ns": 6,
+     "title": "File:The Giant 'Uj and the Prophets Moses, Jesus and Muhammad - Khalili Collection Islamic Art HIGHRES.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 4122145,
+       "width": 4125,
+       "height": 6961,
+       "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/The_Giant_%27Uj_and_the_Prophets_Moses%2C_Jesus_and_Muhammad_-_Khalili_Collection_Islamic_Art_HIGHRES.jpg/960px-The_Giant_%27Uj_and_the_Prophets_Moses%2C_Jesus_and_Muhammad_-_Khalili_Collection_Islamic_Art_HIGHRES.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "thumbwidth": 960,
+       "thumbheight": 1620,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/e/ef/The_Giant_%27Uj_and_the_Prophets_Moses%2C_Jesus_and_Muhammad_-_Khalili_Collection_Islamic_Art_HIGHRES.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:The_Giant_%27Uj_and_the_Prophets_Moses,_Jesus_and_Muhammad_-_Khalili_Collection_Islamic_Art_HIGHRES.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/107979521",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "The Giant 'Uj and the Prophets Moses, Jesus and Muhammad - Khalili Collection Islamic Art HIGHRES",
+         "source": "mediawiki-metadata"
+        },
+        "Artist": {
+         "value": "Khalili Collections",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY-SA 3.0 igo",
+         "source": "commons-desc-page",
+         "hidden": ""
+        }
+       },
+       "mime": "image/jpeg"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "commons_search": {
+  "batchcomplete": true,
+  "continue": {
+   "gsroffset": 4,
+   "continue": "gsroffset||"
+  },
+  "query": {
+   "searchinfo": {
+    "totalhits": 857
+   },
+   "pages": [
+    {
+     "pageid": 22174454,
+     "ns": 6,
+     "title": "File:Claude Monet - Woman with a Parasol - Madame Monet and Her Son - Google Art Project.jpg",
+     "index": 1,
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 17241228,
+       "width": 6001,
+       "height": 7455,
+       "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg/960px-Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "thumbwidth": 960,
+       "thumbheight": 1193,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/22174454",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "<div class=\"fn\">\n<div style=\"font-weight:bold;display:inline-block;\"><div style=\"display:inline-block\" dir=\"ltr\" lang=\"en\"><i>Woman with a Parasol - Madame Monet and Her Son <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q2395218#P1476\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span></i></div></div><div style=\"display: none;\">title QS:P1476,en:\"Woman with a Parasol - Madame Monet and Her Son <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q2395218#P1476\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span>\"</div><div style=\"display: none;\">label QS:Len,\"Woman with a Parasol - Madame Monet and Her Son <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q2395218#P1476\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span>\"</div><div style=\"display: none;\">label QS:Lit,\"La passeggiata\"</div><div style=\"display: none;\">label QS:Lcy,\"La Femme à l'ombrelle — Madame Monet et son fils\"</div><div style=\"display: none;\">label QS:Lfr,\"La Femme à l'ombrelle — Madame Monet et son fils\"</div><div style=\"display: none;\">label QS:Lmk,\"Жена со сонцобран – мадам Моне и нејзиниот син\"</div><div style=\"display: none;\">label QS:Lhr,\"Žena sa suncobranom\"</div><div style=\"display: none;\">label QS:Lar,\"النزهة (لوحة)\"</div><div style=\"display: none;\">label QS:Luz,\"Soyabon tutgan ayol\"</div><div style=\"display: none;\">label QS:Lhy,\"Զբոսանք։ Հովանոցով տիկինը\"</div><div style=\"display: none;\">label QS:Luk,\"Жінка з парасолькою\"</div><div style=\"display: none;\">label QS:Lde,\"Frau mit Sonnenschirm – Camille Monet und Sohn Jean auf dem Hügel\"</div><div style=\"display: none;\">label QS:Lvi,\"Người phụ nữ và chiếc dù - Quý bà Monet và con trai\"</div><div style=\"display: none;\">label QS:Lsr,\"Жена са сунцобраном – Мадам Моне и њен син\"</div><div style=\"display: none;\">label QS:Lfa,\"بانو با یک چتر آفتابی\"</div><div style=\"display: none;\">label QS:Lzh,\"打阳伞的女人\"</div><div style=\"display: none;\">label QS:Lda,\"Dame med parasol\"</div><div style=\"display: none;\">label QS:Ltr,\"Gezinti\"</div><div style=\"display: none;\">label QS:Lja,\"散歩、日傘をさす女性\"</div><div style=\"display: none;\">label QS:Lro,\"Femeie cu umbrelă de soare - Doamna Monet și fiul ei\"</div><div style=\"display: none;\">label QS:Lhe,\"אישה עם שמשייה - מאדאם מונה ובנה\"</div><div style=\"display: none;\">label QS:Lsv,\"Kvinna med parasoll\"</div><div style=\"display: none;\">label QS:Lpl,\"Kobieta z parasolką(Portret zony z synem)\"</div><div style=\"display: none;\">label QS:Lml,\"വുമൺ വിത് എ പാരസോൾ - മാഡം മോണറ്റ് ആന്റ് ഹെർ സൺ\"</div><div style=\"display: none;\">label QS:Lnl,\"La Promenade\"</div><div style=\"display: none;\">label QS:Lru,\"Прогулка. Дама с зонтиком\"</div><div style=\"display: none;\">label QS:Les,\"Mujer con sombrilla\"</div><div style=\"display: none;\">label QS:Lko,\"파라솔을 든 여인 - 모네 부인과 그 아들\"</div><div style=\"display: none;\">label QS:Lca,\"El passeig\"</div><div style=\"display: none;\">label QS:Lcs,\"Dáma se slunečníkem\"</div></div>",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Claude_Monet\" class=\"extiw\" title=\"w:en:Claude Monet\"><span title=\"French painter (1840–1926)\">Claude Monet</span></a></bdi>",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "1875 <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q2395218#P571\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span>",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page",
+         "hidden": ""
+        }
+       },
+       "mime": "image/jpeg"
+      }
+     ]
+    },
+    {
+     "pageid": 23750619,
+     "ns": 6,
+     "title": "File:Monet - Impression, Sunrise.jpg",
+     "index": 2,
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 7105965,
+       "width": 5773,
+       "height": 4478,
+       "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Monet_-_Impression%2C_Sunrise.jpg/960px-Monet_-_Impression%2C_Sunrise.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "thumbwidth": 960,
+       "thumbheight": 745,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/5/59/Monet_-_Impression%2C_Sunrise.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Monet_-_Impression,_Sunrise.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/23750619",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "<div class=\"fn\">\n<div style=\"font-weight:bold;display:inline-block;\"><div style=\"display:inline-block\" dir=\"ltr\" lang=\"en\"><i>Impression, Sunrise <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q328523#P1476\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span></i></div></div><div style=\"display: none;\">title QS:P1476,en:\"Impression, Sunrise <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q328523#P1476\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span>\"</div><div style=\"display: none;\">label QS:Len,\"Impression, Sunrise <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"https://www.wikidata.org/wiki/Q328523#P1476\" title=\"Edit this at Wikidata\"><img alt=\"Edit this at Wikidata\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/OOjs_UI_icon_edit-ltr-progressive.svg/20px-OOjs_UI_icon_edit-ltr-progressive.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"10\" height=\"10\" class=\"mw-file-element\" data-file-width=\"20\" data-file-height=\"20\"></a></span>\"</div><div style=\"display: none;\">label QS:Les,\"Impresión, sol naciente\"</div><div style=\"display: none;\">label QS:Lms,\"Impression, soleil levant\"</div><div style=\"display: none;\">label QS:Len-gb,\"Impression, Sunrise\"</div><div style=\"display: none;\">label QS:Lmzn,\"امپرسیون، روجا\"</div><div style=\"display: none;\">label QS:Lbg,\"Импресия, Изгряващо слънце\"</div><div style=\"display: none;\">label QS:Ltr,\"İzlenim: Gün Doğumu\"</div><div style=\"display: none;\">label QS:Lzh-hk,\"印象·日出\"</div><div style=\"display: none;\">label QS:Lsv,\"Impression. Soluppgång\"</div><div style=\"display: none;\">label QS:Luk,\"Враження. Схід сонця\"</div><div style=\"display: none;\">label QS:Lzh-hant,\"印象·日出\"</div><div style=\"display: none;\">label QS:Lzh-cn,\"印象·日出\"</div><div style=\"display: none;\">label QS:Luz,\"Taassurot. Quyoshning chiqishi\"</div><div style=\"display: none;\">label QS:Leo,\"Impreso, Sunleviĝo\"</div><div style=\"display: none;\">label QS:Lcs,\"Imprese, východ slunce\"</div><div style=\"display: none;\">label QS:Lfr,\"Impression, Soleil levant\"</div><div style=\"display: none;\">label QS:Lhr,\"Impresija\"</div><div style=\"display: none;\">label QS:Lvi,\"Ấn tượng, Mặt trời mọc\"</div><div style=\"display: none;\">label QS:Llv,\"Impresija. Saullēkts\"</div><div style=\"display: none;\">label QS:Lsr,\"Импресија\"</div><div style=\"display: none;\">label QS:Lpt-br,\"Impressão, nascer do sol\"</div><div style=\"display: none;\">label QS:Lzh-sg,\"印象·日出\"</div><div style=\"display: none;\">label QS:Llb,\"Impression, soleil levant\"</div><div style=\"display: none;\">label QS:Lnan,\"Ìn-siōng, ji̍t-chhut\"</div><div style=\"display: none;\">label QS:Lnb,\"Impresjon. Soloppgang\"</div><div style=\"display: none;\">label QS:Laz,\"Təəssürat, günəşin doğuşu\"</div><div style=\"display: none;\">label QS:Lar,\"انطباع، شروق الشمس\"</div><div style=\"display: none;\">label QS:Lbr,\"Santad da sav-heol\"</div><div style=\"display: none;\">label QS:Lyue,\"日出印象\"</div><div style=\"display: none;\">label QS:Lhu,\"Impresszió, a felkelő nap\"</div><div style=\"display: none;\">label QS:Leu,\"Inpresioa, eguzki atera berria\"</div><div style=\"display: none;\">label QS:Lca,\"Impressió, sol naixent\"</div><div style=\"display: none;\">label QS:Lde-ch,\"Impression, Sonnenaufgang\"</div><div style=\"display: none;\">label QS:Lcy,\"Impression, soleil levant\"</div><div style=\"display: none;\">label QS:Lhy,\"Տպավորություն, Արևածագ\"</div><div style=\"display: none;\">label QS:Lzh,\"印象·日出\"</div><div style=\"display: none;\">label QS:Lda,\"Indtryk. Solopgang\"</div><div style=\"display: none;\">label QS:Lka,\"შთაბეჭდილება, მზის ამოსვლა\"</div><div style=\"display: none;\">label QS:Lja,\"印象・日の出\"</div><div style=\"display: none;\">label QS:Lha,\"Zanen Ra'ayi, fitowar rana\"</div><div style=\"display: none;\">label QS:Larz,\"الانطباع\"</div><div style=\"display: none;\">label QS:Lhe,\"התרשמות, זריחה\"</div><div style=\"display: none;\">label QS:Lhi,\"इम्प्रेशन, सनराइज\"</div><div style=\"display: none;\">label QS:Lfi,\"Impressio\"</div><div style=\"display: none;\">label QS:Lhyw,\"Տպաւորութիւն, Արեւածագ\"</div><div style=\"display: none;\">label QS:Len-ca,\"Impression, Sunrise\"</div><div style=\"display: none;\">label QS:Lta,\"உணர்வுப்பதிவு\"</div><div style=\"display: none;\">label QS:Lit,\"Impressione. Levar del sole\"</div><div style=\"display: none;\">label QS:Lht,\"Enpresyon, solèy k ap leve\"</div><div style=\"display: none;\">label QS:Let,\"Impression, soleil levant\"</div><div style=\"display: none;\">label QS:Lko,\"인상, 해돋이\"</div><div style=\"display: none;\">label QS:Lscn,\"Mprissioni, suli nascenti\"</div><div style=\"display: none;\">label QS:Lpt,\"Impressão, nascer do sol\"</div><div style=\"display: none;\">label QS:Lsr-ec,\"Импресија, рађање сунца\"</div><div style=\"display: none;\">label QS:Lru,\"Впечатление. Восходящее солнце\"</div><div style=\"display: none;\">label QS:Llt,\"Įspūdis, saulėtekis\"</div><div style=\"display: none;\">label QS:Lsl,\"Impresija, vzhajajoče sonce\"</div><div style=\"display: none;\">label QS:Lde,\"Impression, Sonnenaufgang\"</div><div style=\"display: none;\">label QS:Lth,\"ความประทับใจของพระอาทิตย์ขึ้น\"</div><div style=\"display: none;\">label QS:Lfa,\"دریافتی از طلوع آفتاب\"</div><div style=\"display: none;\">label QS:Lid,\"Impression, soleil levant\"</div><div style=\"display: none;\">label QS:Lpl,\"Impresja, wschód słońca\"</div><div style=\"display: none;\">label QS:Lpnb,\"امپریشن، سورج چڑھنا\"</div><div style=\"display: none;\">label QS:Lzh-tw,\"印象·日出\"</div><div style=\"display: none;\">label QS:Lnl,\"Impression, soleil levant\"</div><div style=\"display: none;\">label QS:Lro,\"Impression, soleil levant\"</div><div style=\"display: none;\">label QS:Lmk,\"Импресија, изгрејсонце\"</div><div style=\"display: none;\">label QS:Lsh,\"Impresija\"</div><div style=\"display: none;\">label QS:Lgl,\"Impresión, sol nacente\"</div><div style=\"display: none;\">label QS:Lel,\"Εντύπωση, Ανατολή\"</div><div style=\"display: none;\">label QS:Lzh-hans,\"印象·日出\"</div></div>",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Claude_Monet\" class=\"extiw\" title=\"w:en:Claude Monet\"><span title=\"French painter (1840–1926)\">Claude Monet</span></a></bdi>",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "1872<div style=\"display: none;\">date QS:P571,+1872-00-00T00:00:00Z/9</div>",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page",
+         "hidden": ""
+        }
+       },
+       "mime": "image/jpeg"
+      }
+     ]
+    },
+    {
+     "pageid": 75999870,
+     "ns": 6,
+     "title": "File:Low Tide at Pourville, by Claude Monet, Cleveland Museum of Art, 1947.196.jpg",
+     "index": 3,
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 64959625,
+       "width": 15254,
+       "height": 11254,
+       "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Low_Tide_at_Pourville%2C_by_Claude_Monet%2C_Cleveland_Museum_of_Art%2C_1947.196.jpg/960px-Low_Tide_at_Pourville%2C_by_Claude_Monet%2C_Cleveland_Museum_of_Art%2C_1947.196.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "thumbwidth": 960,
+       "thumbheight": 708,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Low_Tide_at_Pourville%2C_by_Claude_Monet%2C_Cleveland_Museum_of_Art%2C_1947.196.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Low_Tide_at_Pourville,_by_Claude_Monet,_Cleveland_Museum_of_Art,_1947.196.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/75999870",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Low Tide at Pourville, near Dieppe, 1882",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Claude_Monet\" class=\"extiw\" title=\"w:en:Claude Monet\"><span title=\"French painter (1840–1926)\">Claude Monet</span></a></bdi>",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "1882<div style=\"display: none;\">date QS:P571,+1882-00-00T00:00:00Z/9</div>",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page",
+         "hidden": ""
+        }
+       },
+       "mime": "image/jpeg"
+      }
+     ]
+    },
+    {
+     "pageid": 137876300,
+     "ns": 6,
+     "title": "File:Barberini August 2023-Claude Monet - Raureif, 1875 - Sammlung Hasso Plattner.jpg",
+     "index": 4,
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 10636959,
+       "width": 4031,
+       "height": 3453,
+       "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Barberini_August_2023-Claude_Monet_-_Raureif%2C_1875_-_Sammlung_Hasso_Plattner.jpg/960px-Barberini_August_2023-Claude_Monet_-_Raureif%2C_1875_-_Sammlung_Hasso_Plattner.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "thumbwidth": 960,
+       "thumbheight": 822,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/f/f8/Barberini_August_2023-Claude_Monet_-_Raureif%2C_1875_-_Sammlung_Hasso_Plattner.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Barberini_August_2023-Claude_Monet_-_Raureif,_1875_-_Sammlung_Hasso_Plattner.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/137876300",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Barberini August 2023-Claude Monet - Raureif, 1875 - Sammlung Hasso Plattner",
+         "source": "mediawiki-metadata"
+        },
+        "DateTimeOriginal": {
+         "value": "2023-08-26 11:36:36",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "<a href=\"//commons.wikimedia.org/wiki/User:GodeNehler\" title=\"User:GodeNehler\">GodeNehler</a>",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY-SA 4.0",
+         "source": "commons-desc-page",
+         "hidden": ""
+        }
+       },
+       "mime": "image/jpeg"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "commons_busy": {
+  "error": {
+   "code": "cirrussearch-too-busy-error",
+   "info": "Search is currently too busy. Please try again later.",
+   "docref": "See https://commons.wikimedia.org/w/api.php for API usage. Subscribe to the mediawiki-api-announce mailing list at &lt;https://lists.wikimedia.org/postorius/lists/mediawiki-api-announce.lists.wikimedia.org/&gt; for notice of API deprecations and breaking changes."
+  },
+  "servedby": "mw-api-ext.eqiad.main-685f6bf4f9-bmlsz"
+ },
+ "met_search": {
+  "total": 5,
+  "objectIDs": [
+   437131,
+   435882
+  ]
+ },
+ "met_object": {
+  "objectID": 437131,
+  "primaryImage": "https://images.metmuseum.org/CRDImages/ep/original/DT1560.jpg",
+  "primaryImageSmall": "https://images.metmuseum.org/CRDImages/ep/web-large/DT1560.jpg",
+  "title": "The Bodmer Oak, Fontainebleau Forest",
+  "artistDisplayName": "Claude Monet",
+  "objectDate": "1865",
+  "medium": "Oil on canvas",
+  "department": "European Paintings",
+  "objectURL": "https://www.metmuseum.org/art/collection/search/437131"
+ }
+}

@@ -4,7 +4,7 @@
       <span class="folder-icon">📂</span>
     </div>
     <h2>This collection is empty</h2>
-    <p>Go to Local or Met Museum tab and click '+ Collection' to add artwork here.</p>
+    <p>Go to Local or Museums tab and click '+ Collection' to add artwork here.</p>
     <button class="cta-btn" @click="$emit('go-to-local')">
       Go to Local Images
     </button>

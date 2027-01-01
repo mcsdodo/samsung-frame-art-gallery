@@ -7,7 +7,6 @@ import tempfile
 import threading
 import time
 import unittest
-import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -23,11 +22,11 @@ from PIL import Image  # noqa: E402
 from src import main  # noqa: E402
 from src.api import collections as collections_api  # noqa: E402
 from src.api import images as images_api  # noqa: E402
-from src.api import met as met_api  # noqa: E402
 from src.api import tv as tv_api  # noqa: E402
 from src.services import (  # noqa: E402
-    collections, local_images, met_client, thumbnails, tv_settings, tv_uploads
+    collections, local_images, thumbnails, tv_settings, tv_uploads
 )
+from src.services.museums import MUSEUMS, MuseumBusyError  # noqa: E402
 from src.services.image_processor import generate_preview, process_for_tv  # noqa: E402
 from samsungframetv.exceptions import (  # noqa: E402
     ArtStorageFullError, ArtTemporarilyUnavailableError, ArtTimeoutError, ChannelTimeoutError, UnauthorizedError
@@ -37,10 +36,6 @@ from src import backfill_uploads  # noqa: E402
 from src.services import tv_client as tv_client_module  # noqa: E402
 from src.services import tv_discovery  # noqa: E402
 from src.services.tv_client import TVClient  # noqa: E402
-
-
-def http_error(code):
-    return urllib.error.HTTPError("http://x", code, "no", {}, None)
 
 
 def sideways_jpeg():
@@ -390,79 +385,18 @@ class Thumbnails(unittest.TestCase):
             self.assertFalse(thumbnails.get_cache_path(str(path)).exists())
 
 
-def met_object(i):
-    return {"objectID": i, "primaryImage": f"http://img/{i}.jpg", "title": f"T{i}"}
-
-
-class MetSearch(unittest.TestCase):
-    def setUp(self):
-        self.client = met_client.MetClient()
-        self.urls = []
-        patcher = mock.patch.object(met_client.time, "sleep")
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
-    def search(self, total, ids=(1, 2), objects=None, **kwargs):
-        def fetch(url):
-            self.urls.append(url)
-            if "/search?" in url:
-                return {"total": total, "objectIDs": list(ids) or None}
-            i = int(url.rsplit("/", 1)[1])
-            return (objects or met_object)(i)
-        with mock.patch.object(self.client, "_fetch_json", side_effect=fetch):
-            return asyncio.run(self.client.search(**kwargs))
-
-    def test_it_pages_on_the_server_with_all_filters(self):
-        r = self.search(422, query="blue sea", department_id=11, medium="Paintings", highlights_only=True, page=3, page_size=48)
-        self.assertEqual(self.urls[0], "https://collectionapi.metmuseum.org/public/collection/v1.1/search"
-                         "?hasImages=true&limit=48&offset=96&departmentId=11&medium=Paintings&isHighlight=true&q=blue+sea")
-        self.assertEqual((r["total"], r["has_more"], len(r["objects"]), r["skipped"]), (422, True, 2, 0))
-
-    def test_no_text_means_everything(self):
-        self.search(2)
-        self.assertTrue(self.urls[0].endswith("&q=%2A"))
-
-    def test_the_last_page_and_an_empty_result(self):
-        self.assertFalse(self.search(96, page=2, page_size=48)["has_more"])
-        self.assertEqual(self.search(0, ids=(), query="zzz")["objects"], [])
-
-    def test_it_stops_at_the_limit_of_the_museum(self):
-        r = self.search(14473, page=209, page_size=48)
-        self.assertIn("limit=16&offset=9984", self.urls[0])
-        self.assertFalse(r["has_more"])
-
-    def test_rate_limited_objects_are_counted_not_hidden(self):
-        def objects(i):
-            if i == 2:
-                raise http_error(403)
-            return met_object(i)
-        r = self.search(2, objects=objects)
-        self.assertEqual(([o["object_id"] for o in r["objects"]], r["skipped"]), ([1], 1))
-
-    def test_all_objects_rate_limited_is_an_error(self):
-        def objects(i):
-            raise http_error(403)
-        with self.assertRaises(met_client.MetRateLimitError):
-            self.search(2, objects=objects)
-
-    def test_a_removed_object_is_not_an_error(self):
-        def objects(i):
-            raise http_error(404)
-        self.assertEqual(self.search(2, objects=objects)["skipped"], 0)
-
-
 class CollectionCovers(unittest.TestCase):
     def test_the_cover_is_the_first_item(self):
         item = mock.Mock
         local = mock.Mock(items=[item(type="local", path="a b/c.jpg")])
         empty = mock.Mock(items=[])
         met = mock.Mock(items=[item(type="met", object_id=7, path=None)])
-        client = mock.Mock()
-        client.get_object.return_value = {"primaryImageSmall": "http://img/7.jpg"}
-        with mock.patch.object(collections_api, "get_met_client", return_value=client):
+        museum = mock.Mock()
+        museum.get.return_value = {"image_url_small": "http://img/7.jpg"}
+        with mock.patch.dict(MUSEUMS, met=museum):
             covers = [asyncio.run(collections_api.cover_thumbnail(c)) for c in (local, empty, met)]
             self.assertEqual(covers, ["/api/images/a%20b%2Fc.jpg/thumbnail", None, "http://img/7.jpg"])
-            client.get_object.side_effect = met_client.MetRateLimitError("x")
+            museum.get.side_effect = MuseumBusyError("x")
             self.assertIsNone(asyncio.run(collections_api.cover_thumbnail(met)))
 
 
@@ -732,13 +666,6 @@ class SentToTheTv(TempFolders):
         self.assertIs(result["retry"], False)
         self.assertIn("did not confirm", result["error"])
 
-        museum = mock.Mock()
-        museum.get_object.return_value = met_object(7)
-        museum.fetch_image.side_effect = OSError("slow")
-        with mock.patch.object(met_api, "get_met_client", return_value=museum):
-            r = asyncio.run(met_api.upload_met_artwork(met_api.MetUploadRequest(object_ids=[7])))["results"][0]
-        self.assertEqual((r["success"], r["retry"]), (False, True))
-
     def test_the_marks_belong_to_one_tv(self):
         (self.images / "sea.jpg").write_bytes(picture())
         self.connect()
@@ -747,24 +674,6 @@ class SentToTheTv(TempFolders):
         art.on_tv = ["MY_F0001"]
         self.assertEqual(self.artwork(), {"MY_F0001": None})
         self.assertFalse(self.marks()["sea.jpg"])
-
-    def test_museum_pictures(self):
-        self.connect()
-        obj = {**met_object(7), "title": "Wheat"}
-        museum = mock.Mock()
-        museum.get_object.return_value = obj
-        museum.fetch_image.return_value = picture()
-        museum.search = mock.AsyncMock(side_effect=lambda **k: {"objects": [{"object_id": 7}, {"object_id": 8}]})
-        with mock.patch.object(met_api, "get_met_client", return_value=museum), \
-                mock.patch.object(collections_api, "get_met_client", return_value=museum):
-            r = asyncio.run(met_api.upload_met_artwork(met_api.MetUploadRequest(object_ids=[7])))["results"][0]
-            self.assertEqual((r["success"], r["content_id"]), (True, "MY_F0001"))
-            for found in (asyncio.run(met_api.get_highlights()), asyncio.run(met_api.search_objects())):
-                self.assertEqual([o["on_tv"] for o in found["objects"]], [True, False])
-            c = collections.create_collection("c")
-            collections.add_items_to_collection(c.id, [collections.CollectionItem(type="met", object_id=7)])
-            self.assertTrue(collections_api.get_collection_items(c.id)["items"][0]["on_tv"])
-        self.assertEqual(tv_uploads.names("192.0.2.1"), {"MY_F0001": "Wheat"})
 
     def test_a_bad_file_or_disk_does_not_stop_the_app(self):
         (self.images / "sea.jpg").write_bytes(picture())

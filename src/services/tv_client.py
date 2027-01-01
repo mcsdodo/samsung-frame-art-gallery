@@ -360,6 +360,6 @@ def get_tv_client() -> Optional[TVClient]:
 
 
 def keys_on_tv(source: str) -> set[str]:
-    """Source keys ("local" paths or "met" object ids) that are on the current TV. Does not ask the TV."""
+    """Source keys (the paths of "local", or the object ids of a museum) that are on the current TV. Does not ask the TV."""
     client = get_tv_client()
     return tv_uploads.keys_on_tv(client.ip, source) if client else set()

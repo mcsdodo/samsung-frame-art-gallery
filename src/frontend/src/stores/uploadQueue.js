@@ -189,9 +189,9 @@ export const localJob = ({ path, name }, settings) => ({
   body: { paths: [path], ...settings }
 })
 
-export const metJob = ({ object_id, title, thumbnail }, settings) => ({
+export const museumJob = ({ source, object_id, title, thumbnail }, settings) => ({
   name: title || String(object_id),
   thumb: thumbnail,
-  endpoint: '/api/met/upload',
+  endpoint: `/api/museums/${source}/upload`,
   body: { object_ids: [object_id], ...settings }
 })

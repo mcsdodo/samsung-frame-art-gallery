@@ -7,7 +7,7 @@ const changes = ref(0)
 export const tvChanged = () => { changes.value++ }
 
 // Keeps the "On TV" marks of a panel up to date. A panel that is not visible waits until the
-// user opens it, because the museum limits the number of requests.
+// user opens it, because a museum limits the number of requests.
 // load: returns fresh items. items: returns the items on the page. Only on_tv changes, so the
 // selection and the scroll position stay.
 export function useTvMarks(tab, { load, items, key }) {

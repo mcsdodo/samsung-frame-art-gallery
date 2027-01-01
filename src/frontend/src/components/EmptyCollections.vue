@@ -8,7 +8,7 @@
       <span class="icon">📺</span>
     </div>
     <h2>Curate your favorite artwork</h2>
-    <p>Collect images from Local or Met Museum, then upload them to your TV in one go.</p>
+    <p>Collect images from Local or Museums, then upload them to your TV in one go.</p>
     <button class="cta-btn" @click="$emit('create')">
       + Create First Collection
     </button>

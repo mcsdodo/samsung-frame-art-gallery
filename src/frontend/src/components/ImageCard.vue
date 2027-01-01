@@ -119,7 +119,7 @@ const onTouchCancel = () => {
 
 const thumbnailUrl = computed(() => {
   if (imgError.value) return null
-  // Met images have direct thumbnail URL
+  // Museum images have a direct thumbnail URL
   if (props.image.thumbnail) {
     return props.image.thumbnail
   }
@@ -137,7 +137,7 @@ const displayName = computed(() => {
   if (props.isLocal) {
     return props.image.name
   }
-  // Met images have title
+  // Museum images have a title
   if (props.image.title) {
     return props.image.title
   }
@@ -146,7 +146,7 @@ const displayName = computed(() => {
 })
 
 const computedAspectRatio = computed(() => {
-  // The museum gives no image size, so use the size of the loaded thumbnail
+  // The Met gives no image size, so use the size of the loaded thumbnail
   const w = props.image.width || loadedSize.value?.width
   const h = props.image.height || loadedSize.value?.height
 

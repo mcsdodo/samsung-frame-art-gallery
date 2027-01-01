@@ -1,19 +1,22 @@
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { createBack } from '../utils/back.js'
+import { currentPlace, currentSearch } from '../utils/museums.js'
 import { isPhone } from './useScreen.js'
 
 // `label` is the name in the navigation, `title` the name in the header of the phone
 export const PLACES = [
   { id: 'local', label: 'Local', title: 'Local Images' },
-  { id: 'met', label: 'The Met', title: 'The Met' },
+  { id: 'museums', label: 'Museums', title: 'Museums' },
   { id: 'collections', label: 'Collections', title: 'Collections' },
   { id: 'tv', label: 'TV', title: 'TV Artwork' }
 ]
 
 const isSource = (id) => PLACES.some(p => p.id === id) && id !== 'tv'
 
-const urlTab = new URLSearchParams(window.location.search).get('tab')
-const savedPlaces = window.history.state?.back?.places || []
+// The query of the address at the start
+export const startSearch = currentSearch(window.location.search)
+const urlTab = new URLSearchParams(startSearch).get('tab')
+const savedPlaces = (window.history.state?.back?.places || []).map(currentPlace)
 
 // The place that the user opened last
 export const place = ref(isSource(urlTab) || urlTab === 'tv' ? urlTab : 'local')
@@ -29,8 +32,9 @@ const isVisible = (id) =>
 
 const back = createBack({
   history: window.history,
-  url: window.location.pathname + window.location.search,
+  url: window.location.pathname + startSearch,
   place: place.value,
+  currentPlace,
   onPlace: (id) => {
     place.value = id
     if (isSource(id)) sourceTab.value = id

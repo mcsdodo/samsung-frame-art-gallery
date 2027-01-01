@@ -196,8 +196,9 @@ import { useProcessing } from '../composables/useProcessing.js'
 import { isPhone } from '../composables/useScreen.js'
 import { useSelection } from '../composables/useSelection.js'
 import { useTvMarks } from '../composables/useTvMarks.js'
-import { uploadQueue, localJob, metJob } from '../stores/uploadQueue.js'
+import { uploadQueue, localJob, museumJob } from '../stores/uploadQueue.js'
 import { requestJson, jsonBody } from '../utils/api.js'
+import { previewRequests, toGridItem } from '../utils/museums.js'
 
 defineEmits(['preview'])
 const showToast = inject('showToast')
@@ -302,12 +303,7 @@ const loadCollectionItems = async () => {
           thumbnail: `/api/images/${encodeURIComponent(item.path)}/thumbnail`
         }
       } else {
-        return {
-          ...item,
-          _id: `met:${item.object_id}`,
-          content_id: `met_${item.object_id}`,
-          thumbnail: item.image_url_small || item.image_url
-        }
+        return toGridItem({ ...item, source: item.type })
       }
     })
 
@@ -396,7 +392,7 @@ const removeSelected = async () => {
     .filter(i => selectedIds.value.has(i._id))
     .map(i => i.type === 'local'
       ? { type: 'local', path: i.path }
-      : { type: 'met', object_id: i.object_id }
+      : { type: i.type, object_id: i.object_id }
     )
 
   try {
@@ -412,27 +408,20 @@ const removeSelected = async () => {
   }
 }
 
-// Local and Met images go to different endpoints
-const splitSelection = () => ({
-  paths: selectedImages.value.filter(i => i.type === 'local').map(i => i.path),
-  objectIds: selectedImages.value.filter(i => i.type === 'met').map(i => i.object_id)
-})
-
 const {
   cropPercent, mattePercent,
   showPreview, previewIndex, previewLoading, previews, openPreview
 } = useProcessing(selectedIds, async () => {
-  const { paths, objectIds } = splitSelection()
   const settings = { crop_percent: cropPercent.value, matte_percent: mattePercent.value }
-  const requests = []
-  if (paths.length > 0) {
-    requests.push(requestJson('/api/tv/preview', jsonBody('POST', { paths, ...settings })))
-  }
-  if (objectIds.length > 0) {
-    requests.push(requestJson('/api/met/preview', jsonBody('POST', { object_ids: objectIds, ...settings })))
-  }
-  const results = await Promise.all(requests)
-  return results.flatMap(data => data.previews || [])
+  const paths = selectedImages.value.filter(i => i.type === 'local').map(i => i.path)
+  const requests = previewRequests(selectedImages.value, settings)
+  if (paths.length > 0) requests.unshift({ url: '/api/tv/preview', body: { paths, ...settings } })
+  const results = await Promise.allSettled(requests.map(({ url, body }) => requestJson(url, jsonBody('POST', body))))
+  const failed = results.filter(r => r.status === 'rejected')
+  if (failed.length === results.length) throw failed[0].reason
+  // A museum that is busy does not stop the others
+  if (failed.length > 0) showToast(`Some previews are missing: ${failed[0].reason.message}`, 'error')
+  return results.flatMap(r => r.value?.previews || [])
 })
 
 const uploadFromPreview = (display) => {
@@ -443,7 +432,7 @@ const uploadFromPreview = (display) => {
 const upload = (display) => {
   const settings = { crop_percent: cropPercent.value, matte_percent: mattePercent.value }
   uploadQueue.enqueue(
-    selectedImages.value.map(i => (i.type === 'local' ? localJob : metJob)(i, settings)),
+    selectedImages.value.map(i => (i.type === 'local' ? localJob : museumJob)(i, settings)),
     { display }
   )
   selectedIds.value = new Set()

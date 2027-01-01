@@ -1,6 +1,6 @@
 # Samsung Frame Art Gallery
 
-A self-hosted web application for managing artwork on Samsung Frame TVs. Browse your local image collection or discover public domain masterpieces from the Metropolitan Museum of Art, then upload them to your TV with customizable framing options.
+A self-hosted web application for managing artwork on Samsung Frame TVs. Browse your local image collection or discover public domain masterpieces from The Metropolitan Museum of Art, the Cleveland Museum of Art and Wikimedia Commons, then upload them to your TV with customizable framing options.
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Python](https://img.shields.io/badge/python-3.11+-blue.svg)
@@ -10,7 +10,7 @@ A self-hosted web application for managing artwork on Samsung Frame TVs. Browse 
 
 ### Image Sources
 - **Local Images** - Browse your personal image collection with folder navigation and smart thumbnails
-- **Met Museum Collection** - Discover and upload public domain artwork from The Metropolitan Museum of Art's open collection (400,000+ works)
+- **Museums** - Discover and upload public domain artwork from The Metropolitan Museum of Art (400,000+ works), the Cleveland Museum of Art and Wikimedia Commons
 - **Collections** - Put local images and museum works together in named collections, and upload them as one group
 
 ### TV Integration
@@ -45,7 +45,7 @@ The screenshots show public domain works from The Metropolitan Museum of Art on 
 |:---:|:---:|:---:|
 | <img src="screenshots/phone-01-local.jpg" width="260" alt="Local images on a phone, with the navigation at the bottom"> | <img src="screenshots/phone-02-selection.jpg" width="260" alt="Two selected images on a phone, with the upload buttons at the bottom"> | <img src="screenshots/phone-03-preview.jpg" width="260" alt="Preview on a phone, with sliders for the matte and the crop"> |
 
-| The Met | Collections | TV artwork |
+| Museums | Collections | TV artwork |
 |:---:|:---:|:---:|
 | <img src="screenshots/phone-04-met.jpg" width="260" alt="Museum search on a phone"> | <img src="screenshots/phone-05-collections.jpg" width="260" alt="List of the collections on a phone"> | <img src="screenshots/phone-06-tv.jpg" width="260" alt="Artwork on the TV, with the slideshow controls, on a phone"> |
 
@@ -54,10 +54,10 @@ Browse your images next to the artwork on the TV. "On TV" marks the images that 
 
 ![Local images and TV artwork](screenshots/01-local-images.jpg)
 
-### Met Museum Collection Search
-Search and browse public domain artwork from The Metropolitan Museum of Art.
+### Museum Search
+Search and browse public domain artwork from three museums. The picture shows The Metropolitan Museum of Art.
 
-![Met Museum search](screenshots/02-met-museum.jpg)
+![Museum search](screenshots/02-met-museum.jpg)
 
 ### Collections
 Keep local images and museum works together.
@@ -85,7 +85,7 @@ Fill the entire frame, and drag to select the visible part.
 
 - Docker and Docker Compose
 - Samsung Frame TV (or any Samsung TV with Art Mode) on the same network
-- A folder of images (optional - you can also use the Met Museum collection)
+- A folder of images (optional - you can also use the museums)
 
 ### Installation
 
@@ -205,16 +205,25 @@ All uploads go into one queue, one image at a time. The progress shows at the bo
 - The app does not send the image that was in transfer at that time again by itself, because it can be on the TV. It shows as failed, with "Retry".
 - If the app is open in two tabs, only one of them sends a queue. This is safest with HTTPS or on `localhost`, where the browser has locks. With plain HTTP, the tabs ask each other, so a stored queue starts after about one second.
 
-### Met Museum Tab
+### Museums Tab
 
-1. Browse highlighted works or filter by medium (Paintings, Drawings, etc.)
-2. Use search to find specific artworks. A search starts with all media and without the "Highlights" filter.
+1. Select the museum in the first list. The browser remembers it.
+
+   | Museum | Start page | Filters |
+   |--------|------------|---------|
+   | The Met | Highlighted paintings | Medium, department, highlights |
+   | Cleveland | Highlighted paintings | Type, highlights |
+   | Wikimedia Commons | Famous paintings | - |
+
+2. Use search to find specific artworks. A search starts without the "Highlights" filter, and with all media or types. If you change the museum, the app keeps the search text and clears the selection.
 3. Select works and preview/upload just like local images
-4. All Met Museum images are public domain - free to use
+4. All images are in the public domain or have the CC0 license - free to use
+
+The largest images of Cleveland have 3400 px, so the app shows the low resolution warning for them.
 
 ### Collections Tab
 
-1. Select images on the Local Images tab or the Met Museum tab, then click "+ Collection"
+1. Select images on the Local Images tab or the Museums tab, then click "+ Collection"
 2. Select a collection, or create a new one
 3. Open the Collections tab to preview the images and to upload them to the TV
 
@@ -290,7 +299,7 @@ samsung-frame-art-gallery/
 │   ├── api/
 │   │   ├── images.py           # Local image endpoints
 │   │   ├── tv.py               # TV control & upload endpoints
-│   │   ├── met.py              # Met Museum API endpoints
+│   │   ├── museums.py          # Museum endpoints
 │   │   └── collections.py      # Collection endpoints
 │   ├── services/
 │   │   ├── tv_client.py        # Samsung TV WebSocket client
@@ -301,7 +310,7 @@ samsung-frame-art-gallery/
 │   │   ├── data_store.py       # The writable data folder
 │   │   ├── local_images.py     # Image folder, and the photos from the phone
 │   │   ├── collections.py      # Persistent collections
-│   │   ├── met_client.py       # Met Museum API client
+│   │   ├── museums/            # The Met, Cleveland and Wikimedia Commons
 │   │   ├── image_processor.py  # Crop, matte, reframe processing
 │   │   ├── thumbnails.py       # Local image thumbnails
 │   │   └── preview_cache.py    # Preview generation cache
@@ -313,7 +322,7 @@ samsung-frame-art-gallery/
 │       │   ├── utils/          # Pure logic with unit tests
 │       │   ├── views/
 │       │   │   ├── LocalPanel.vue
-│       │   │   ├── MetPanel.vue
+│       │   │   ├── MuseumsPanel.vue
 │       │   │   ├── CollectionsPanel.vue
 │       │   │   └── TVPanel.vue
 │       │   └── components/
@@ -334,7 +343,7 @@ samsung-frame-art-gallery/
 - **Backend:** FastAPI, Python 3.11+, Pillow
 - **Frontend:** Vue 3.4, Vite 5
 - **TV Communication:** [samsungframetv](https://pypi.org/project/samsungframetv/), the PyPI package of [samsung-tv-ws-api](https://github.com/NickWaterton/samsung-tv-ws-api)
-- **External APIs:** [Met Museum Collection API](https://metmuseum.github.io/)
+- **External APIs:** [Met Museum Collection API](https://metmuseum.github.io/), [Cleveland Museum of Art Open Access API](https://openaccess-api.clevelandart.org/), [Wikimedia Commons API](https://commons.wikimedia.org/w/api.php)
 - **Infrastructure:** Docker, Docker Compose
 
 ## API Reference
@@ -349,16 +358,16 @@ samsung-frame-art-gallery/
 | GET | `/api/images/{path}/thumbnail` | Get image thumbnail |
 | GET | `/api/images/{path}/full` | Get full image |
 
-### Met Museum
+### Museums
+
+`{source}` is `met`, `cleveland` or `commons`.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/met/departments` | List museum departments |
-| GET | `/api/met/highlights` | Get highlighted artworks |
-| GET | `/api/met/search?q=` | Search artworks |
-| GET | `/api/met/object/{id}` | Get artwork details |
-| POST | `/api/met/preview` | Generate processed preview |
-| POST | `/api/met/upload` | Upload artwork to TV |
+| GET | `/api/museums/{source}/departments` | List departments (only The Met) |
+| GET | `/api/museums/{source}/search` | Search artworks (`q`, `page`, `page_size`). The Met: `department_id`, `medium`, `highlights`. Cleveland: `type`, `highlights` |
+| POST | `/api/museums/{source}/preview` | Generate processed preview |
+| POST | `/api/museums/{source}/upload` | Upload artwork to TV |
 
 ### TV Control
 
@@ -429,11 +438,12 @@ Tested with Samsung Frame TVs. Should work with any Samsung TV that supports Art
 - Check that images volume is mounted correctly
 - Verify read permissions on the images directory
 
-### Met Museum images not loading
+### Museum images not loading
 
-- The Met API may be slow for large searches
+- A museum can limit the number of requests for some minutes. Wait, then click "Try again", or use another museum
+- The search of Wikimedia Commons is often too busy. Its start page does not use the search
 - Some artworks don't have high-resolution images available
-- Network connectivity to `collectionapi.metmuseum.org` required
+- The server needs access to `collectionapi.metmuseum.org`, `openaccess-api.clevelandart.org` and `commons.wikimedia.org`. The server and the browser also need access to the image servers of the museums
 
 ## Contributing
 
@@ -454,5 +464,5 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - [ryankaz](https://github.com/ryankaz) - the move to the new Met Museum search, with its tests ([#4](https://github.com/mcsdodo/samsung-frame-art-gallery/pull/4))
 - [siddharthjaswal](https://github.com/siddharthjaswal) - the upload queue, the sort order, "Hide on TV", the script for older pictures, and the TV library from PyPI ([#5](https://github.com/mcsdodo/samsung-frame-art-gallery/pull/5))
 - [samsung-tv-ws-api](https://github.com/NickWaterton/samsung-tv-ws-api) - Samsung TV WebSocket API library
-- [The Metropolitan Museum of Art Collection API](https://metmuseum.github.io/) - Public domain artwork access
+- [The Metropolitan Museum of Art](https://metmuseum.github.io/), the [Cleveland Museum of Art](https://www.clevelandart.org/open-access) and [Wikimedia Commons](https://commons.wikimedia.org/) - Public domain artwork access
 - Samsung for creating the Frame TV with Art Mode

@@ -16,8 +16,8 @@
       @preview="(img) => $emit('preview', img, true)"
     />
 
-    <MetPanel
-      v-show="sourceTab === 'met'"
+    <MuseumsPanel
+      v-show="sourceTab === 'museums'"
       @preview="(img) => $emit('preview', img, false)"
     />
 
@@ -32,7 +32,7 @@
 <script setup>
 import { ref, watch, provide, onMounted } from 'vue'
 import LocalPanel from '../views/LocalPanel.vue'
-import MetPanel from '../views/MetPanel.vue'
+import MuseumsPanel from '../views/MuseumsPanel.vue'
 import CollectionsPanel from '../views/CollectionsPanel.vue'
 import { place, sourceTab, goTo } from '../composables/useBack.js'
 import { isPhone } from '../composables/useScreen.js'
@@ -43,7 +43,7 @@ const collectionsPanel = ref(null)
 
 const tabs = [
   { id: 'local', label: 'Local Images' },
-  { id: 'met', label: 'Metropolitan Museum of Art' },
+  { id: 'museums', label: 'Museums' },
   { id: 'collections', label: 'Collections' }
 ]
 
@@ -52,7 +52,7 @@ provide('openCollection', (id) => {
   collectionsPanel.value.openCollection(id)
 })
 
-// Check for local images and switch to Met if none exist
+// Check for local images and switch to Museums if none exist
 onMounted(async () => {
   // Only auto-switch if no tab specified in URL
   if (!new URLSearchParams(window.location.search).get('tab')) {
@@ -61,7 +61,7 @@ onMounted(async () => {
       const data = await res.json()
       // The user can open another place before the reply comes
       if ((!data.images || data.images.length === 0) && place.value === 'local') {
-        goTo('met', { replace: true })
+        goTo('museums', { replace: true })
       }
     } catch (e) {
       // If fetch fails, stay on local tab

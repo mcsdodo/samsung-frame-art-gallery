@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Frame Art Gallery mockup: Metropolitan Museum of Art</title>
+<title>Frame Art Gallery mockup: Museums</title>
 <style>
 /* ===== Shared mockup CSS (copy this block to every mockup file) =====
    The values copy the scoped styles of src/frontend/src. The app has only a dark theme. */
@@ -185,11 +185,11 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 </head>
 <body>
 <header class="page">
-<h1>Metropolitan Museum of Art (current state)</h1>
-<p>The Met tab: browse, search and upload public domain art. It shares the preview, the full image and the collection picker with <a href="local.html">Local</a>.</p>
+<h1>Museums (current state)</h1>
+<p>The Museums tab: browse, search and upload public domain art from The Met, Cleveland and Wikimedia Commons. It shares the preview, the full image and the collection picker with <a href="local.html">Local</a>.</p>
 <p>The data is invented, and the pictures are plain gradients. The source is <code>mockups/met.html</code>.</p>
 <p>An orange dashed box with the tag "Proposal (task NN)" marks a change that is not built yet. This page has no open proposal.</p>
-<div class="pagenav"><a href="index.html">All mockups</a> <a href="local.html">Local</a> <span class="here">Met</span> <a href="collections.html">Collections</a> <a href="tv.html">TV</a></div>
+<div class="pagenav"><a href="index.html">All mockups</a> <a href="local.html">Local</a> <span class="here">Museums</span> <a href="collections.html">Collections</a> <a href="tv.html">TV</a></div>
 </header>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-local" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-met" viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></symbol><symbol id="i-coll" viewBox="0 0 24 24"><path d="M5.5 9h13A1.5 1.5 0 0 1 20 10.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-8A1.5 1.5 0 0 1 5.5 9z"/><path d="M6 6h12M8 3h8"/></symbol><symbol id="i-tv" viewBox="0 0 24 24"><path d="M4.5 5h15A1.5 1.5 0 0 1 21 6.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5z"/><path d="M8 21h8"/></symbol><symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></symbol><symbol id="i-up" viewBox="0 0 20 20"><path d="M5 12.5l5-5 5 5"/></symbol><symbol id="i-down" viewBox="0 0 20 20"><path d="M5 7.5l5 5 5-5"/></symbol><symbol id="i-x" viewBox="0 0 20 20"><path d="M6 6l8 8M14 6l-8 8"/></symbol></svg>
@@ -199,7 +199,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <section class="frame" data-board="met-browse">
 <h2>1. Browse</h2>
 <div class="window pc"><div class="apphdr"><span class="t">Samsung Frame Art Gallery</span><span class="tvbtn">&#128250;<i class="on"></i></span></div>
-<div class="split"><div class="side"><div class="tabs"><span>Local Images</span><span class="on">Metropolitan Museum of Art</span><span>Collections</span></div><div class="phead"><span class="ctl"><span class="inp search ph">Search artwork...</span><span class="sel">Paintings</span><span class="sel">All Departments</span><span class="lab"><span class="cb on">&#10003;</span> Highlights</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/48 loaded, 212 total)</span></div>
+<div class="split"><div class="side"><div class="tabs"><span>Local Images</span><span class="on">Museums</span><span>Collections</span></div><div class="phead"><span class="ctl"><span class="sel">The Met</span><span class="inp search ph">Search artwork...</span><span class="sel">Paintings</span><span class="sel">All Departments</span><span class="lab"><span class="cb on">&#10003;</span> Highlights</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/48 loaded, 212 total)</span></div>
 <div class="grid">
   <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span><b class="tv">On TV</b></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
@@ -216,10 +216,11 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 </div></div>
 <div class="abar"><span class="muted">0 selected</span><div class="acts"><span class="btn off">Display</span><span class="btn dan off">Delete (0)</span></div></div></div></div></div>
 <ul class="ann">
+  <li>The first list is the museum: "The Met", "Cleveland" or "Wikimedia Commons" (see frame 7). This frame shows The Met.</li>
   <li>Without a search text, the start state is "Paintings", "All Departments" and "Highlights" on.</li>
-  <li>The media are Paintings, Sculpture, Photographs, Drawings, Prints, Ceramics, Textiles, Furniture and "All Media". The departments come from <code>GET /api/met/departments</code>.</li>
-  <li>All the filters work together. Browse and search use the same endpoint: <code>GET /api/met/search</code>.</li>
-  <li>If the museum limits the requests, a message says how many images could not load.</li>
+  <li>The media are Paintings, Sculpture, Photographs, Drawings, Prints, Ceramics, Textiles, Furniture and "All Media". The departments come from <code>GET /api/museums/met/departments</code>.</li>
+  <li>All the filters work together. Browse and search use the same endpoint: <code>GET /api/museums/{source}/search</code>.</li>
+  <li>If the museum keeps some images back, a message says how many images could not load.</li>
   <li>A filter change goes into the URL, clears the selection and loads page 1.</li>
   <li>The card shows the title. "On TV" has the same meaning as in Local. The count gives the loaded images and the total of the museum result.</li>
   <li>"Select All" selects the loaded images.</li>
@@ -229,7 +230,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 
 <section class="frame half" data-board="met-search">
 <h2>2. Search, and a selection</h2>
-<div class="window panel" style="height:560px"><div class="col"><div class="phead"><span class="ctl"><span class="inp search"><span>harbour</span><span>&times;</span></span><span class="sel">All Media</span><span class="sel">All Departments</span><span class="lab"><span class="cb"></span> Highlights</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (2/38)</span><span class="btn line sm">Deselect All</span></div>
+<div class="window panel" style="height:560px"><div class="col"><div class="phead"><span class="ctl"><span class="sel">The Met</span><span class="inp search"><span>harbour</span><span>&times;</span></span><span class="sel">All Media</span><span class="sel">All Departments</span><span class="lab"><span class="cb"></span> Highlights</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (2/38)</span><span class="btn line sm">Deselect All</span></div>
 <div class="grid">
   <div><div class="icard a4 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a1 sel1" style="aspect-ratio:16/9"><span class="cb on">&#10003;</span><div class="nm"><span>River Bridge</span><b class="tv">On TV</b></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
@@ -240,20 +241,21 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <li>A search text starts with "All Media" and with "Highlights" off, because the start filters hide most of the results. The controls show this.</li>
   <li>A filter that the user set stays for this search and for the next one.</li>
   <li>The &times; shows only with text. It clears the search and goes back to browse. The filters that the user did not change get their start values again.</li>
-  <li>"Upload (2)" adds the images to the upload queue (see <a href="local.html">Local</a>, frame 13). Each image goes with <code>POST /api/met/upload</code>.</li>
-  <li>The search text is in the URL as <code>?q=</code> and "All Media" as <code>medium=all</code>. So a link opens the same result.</li>
+  <li>"Upload (2)" adds the images to the upload queue (see <a href="local.html">Local</a>, frame 13). Each image goes with <code>POST /api/museums/{source}/upload</code>.</li>
+  <li>The museum is in the URL as <code>museum=met</code>, the search text as <code>q=</code> and "All Media" as <code>medium=all</code>. So a link opens the same result.</li>
 </ul>
 </section>
 
 <section class="frame half" data-board="met-loading-more">
 <h2>3. Load more</h2>
-<div class="window panel" style="height:420px"><div class="col"><div class="phead"><span class="ctl"><span class="inp search ph">Search artwork...</span><span class="sel">Paintings</span><span class="sel">All Departments</span><span class="lab"><span class="cb on">&#10003;</span> Highlights</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/48 loaded, 212 total)</span></div><div style="height:190px;overflow:hidden"><div class="grid">
+<div class="window panel" style="height:420px"><div class="col"><div class="phead"><span class="ctl"><span class="sel">The Met</span><span class="inp search ph">Search artwork...</span><span class="sel">Paintings</span><span class="sel">All Departments</span><span class="lab"><span class="cb on">&#10003;</span> Highlights</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/48 loaded, 212 total)</span></div><div style="height:190px;overflow:hidden"><div class="grid">
   <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span><b class="tv">On TV</b></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
   <div><div class="icard a6" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>Woman in a Garden</span></div></div><div class="icard a3" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>Winter Street</span></div></div></div>
 </div></div><div class="more"><span class="spin"></span>Loading more...</div></div></div></div>
 <ul class="ann">
   <li>A scroll near the end first shows the loaded images, 24 at a time. Then it loads the next page from the museum. The list keeps the place of the user.</li>
+  <li>The server removes pictures that are not free. If a page then has fewer than 24 pictures, the app loads the next pages at once, at most 5 pages.</li>
 </ul>
 </section>
 
@@ -262,7 +264,8 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div class="stage"><div class="dlg" style="width:500px;border-radius:8px;padding:1.5rem;gap:1rem"><b style="color:#ffaa00;font-size:1.17rem">Low Resolution Warning</b><span style="color:#aaa;line-height:1.2">The following images may be smaller than your TV's 4K resolution (3840 &times; 2160) and could appear pixelated:</span><div><div style="display:flex;justify-content:space-between;padding:0.5rem;border-bottom:1px solid var(--line)"><b style="color:white">Red Hills</b><span style="color:#ff6666;font-family:monospace">3000 &times; 2000</span></div><div style="display:flex;justify-content:space-between;padding:0.5rem;border-bottom:1px solid var(--line)"><b style="color:white">River Bridge</b><span style="color:#ff6666;font-family:monospace">Resolution unknown</span></div></div><div style="display:flex;justify-content:flex-end;gap:1rem"><span class="btn">Cancel</span><span class="btn pri">Upload Anyway</span></div></div></div>
 <ul class="ann">
   <li>It opens from "Upload", "Upload &amp; Display" and "Upload All", also in the phone preview, if a selected image is smaller than 3840 x 2160 in width or in height.</li>
-  <li>If a size is unknown, the app loads the full image first to measure it. If that fails, the row says "Resolution unknown".</li>
+  <li>The Met gives no size. If a size is unknown, the app loads the full image first to measure it. If that fails, the row says "Resolution unknown".</li>
+  <li>The largest image of Cleveland has 3400 px, so the warning opens for each picture of Cleveland.</li>
   <li>While the app measures the images, the upload buttons are disabled.</li>
   <li>"Upload Anyway" adds all the images to the upload queue (see <a href="local.html">Local</a>, frame 13), and the selection clears. "Cancel" keeps the selection and adds nothing.</li>
 </ul>
@@ -278,18 +281,42 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 
 <section class="frame" data-board="met-phone">
 <h2>6. The phone layout</h2>
-<div class="row"><div><p class="cap">The start page</p><div class="window phone"><div class="phdr"><span class="t">The Met</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="phead"><span class="inp ph" style="width:100%">Search artwork...</span><span class="sel" style="flex:1">Paintings</span><span class="sel" style="flex:1"><span style="overflow:hidden">All Departments</span></span><span class="lab"><span class="cb on">&#10003;</span> Highlights</span></div><div class="gbox"><div class="grid">
+<div class="row"><div><p class="cap">The start page</p><div class="window phone"><div class="phdr"><span class="t">Museums</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="phead"><span style="display:flex;gap:8px;width:100%"><span class="sel">The Met</span><span class="inp ph" style="flex:1">Search artwork...</span></span><span class="sel" style="flex:1">Paintings</span><span class="sel" style="flex:1"><span style="overflow:hidden">All Departments</span></span><span class="lab"><span class="cb on">&#10003;</span> Highlights</span></div><div class="gbox"><div class="grid">
   <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a6" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>Woman in a Garden</span></div></div><div class="icard a3" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>Winter Street</span></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
-</div></div><div class="bnav"><span><svg><use href="#i-local"/></svg>Local</span><span class="on"><svg><use href="#i-met"/></svg>The Met</span><span><svg><use href="#i-coll"/></svg>Collections</span><span><svg><use href="#i-tv"/></svg>TV</span></div></div></div>
-<div><p class="cap">A search with a selection</p><div class="window phone"><div class="phdr psel"><span class="hb x">&times;</span><span class="t">2 selected</span><span class="hb">Select All</span><span class="hb" style="max-width:112px">+ Collection</span></div><div class="phead"><span class="inp" style="width:100%"><span>harbour</span><span style="color:#888">&times;</span></span><span class="sel" style="flex:1">All Media</span><span class="sel" style="flex:1"><span style="overflow:hidden">All Departments</span></span><span class="lab"><span class="cb"></span> Highlights</span></div><div class="gbox"><div class="grid">
+</div></div><div class="bnav"><span><svg><use href="#i-local"/></svg>Local</span><span class="on"><svg><use href="#i-met"/></svg>Museums</span><span><svg><use href="#i-coll"/></svg>Collections</span><span><svg><use href="#i-tv"/></svg>TV</span></div></div></div>
+<div><p class="cap">A search with a selection</p><div class="window phone"><div class="phdr psel"><span class="hb x">&times;</span><span class="t">2 selected</span><span class="hb">Select All</span><span class="hb" style="max-width:112px">+ Collection</span></div><div class="phead"><span style="display:flex;gap:8px;width:100%"><span class="sel">The Met</span><span class="inp" style="flex:1"><span>harbour</span><span style="color:#888">&times;</span></span></span><span class="sel" style="flex:1">All Media</span><span class="sel" style="flex:1"><span style="overflow:hidden">All Departments</span></span><span class="lab"><span class="cb"></span> Highlights</span></div><div class="gbox"><div class="grid">
   <div><div class="icard a4 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a6 sel1" style="aspect-ratio:4/5"><span class="cb on">&#10003;</span><div class="nm"><span>Woman in a Garden</span></div></div><div class="icard a3" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>Winter Street</span></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
 </div></div><div class="abar"><span class="btn">Preview</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
 <ul class="ann">
-  <li>The search has its own line. The filters share the line below it, so a long name is cut.</li>
+  <li>The museum and the search share the first line. The filters share the line below it, so a long name is cut. Wikimedia Commons has no filters, so it has only the first line.</li>
   <li>The total number of results does not show on the phone.</li>
   <li>The header, the action bar and the preview with a selection work as in <a href="local.html">Local</a> (frames 10 and 11). The preview has no "Re-framing".</li>
+</ul>
+</section>
+
+<section class="frame" data-board="met-sources">
+<h2>7. The other museums</h2>
+<div class="row"><div><p class="cap">Cleveland</p><div class="window panel" style="width:600px;height:290px"><div class="col"><div class="phead"><span class="ctl"><span class="sel">Cleveland</span><span class="inp search ph">Search artwork...</span><span class="sel">Paintings</span><span class="lab"><span class="cb on">&#10003;</span> Highlights</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/48 loaded, 63 total)</span></div><div class="grid">
+  <div><div class="icard a2" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Mountain Lake</span><b class="tv">On TV</b></div></div></div>
+  <div><div class="icard a6" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Two Boats</span></div></div></div>
+  <div><div class="icard a3" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Autumn Forest</span></div></div></div>
+</div></div></div></div>
+<p class="cap" style="margin-top:16px">Wikimedia Commons does not answer</p><div class="window panel" style="width:600px;height:290px"><div class="col"><div class="phead"><span class="ctl"><span class="sel">Wikimedia Commons</span><span class="inp search ph">Search artwork...</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/0)</span></div><div class="msg" style="flex-direction:column;gap:1rem;color:#ff9999;text-align:center">Could not load the artwork: Wikimedia Commons is too busy now. Try again in a minute<span class="btn">Try again</span></div></div></div></div></div>
+<div><p class="cap">Wikimedia Commons on the phone</p><div class="window phone"><div class="phdr"><span class="t">Museums</span><span class="tvbtn">&#128250;<i class="on"></i></span></div><div class="phead"><span style="display:flex;gap:8px;width:100%"><span class="sel" style="flex:none">Wikimedia Commons</span><span class="inp ph" style="flex:1">Search artwork...</span></span></div><div class="gbox"><div class="grid">
+  <div><div class="icard a5" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>Girl with a Lamp</span></div></div><div class="icard a1" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>City at Night</span></div></div></div>
+  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Storm on the Coast</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Bowl of Plums</span></div></div></div>
+</div></div><div class="bnav"><span><svg><use href="#i-local"/></svg>Local</span><span class="on"><svg><use href="#i-met"/></svg>Museums</span><span><svg><use href="#i-coll"/></svg>Collections</span><span><svg><use href="#i-tv"/></svg>TV</span></div></div></div></div>
+<ul class="ann">
+  <li>Each museum shows only its own filters. Cleveland has the type (Paintings, Prints, Drawings, Photographs, "All Types") and "Highlights". Wikimedia Commons has no filters.</li>
+  <li>Cleveland starts with "Paintings" and "Highlights" on. Wikimedia Commons starts with a fixed list of famous paintings. The rules for a search text are the same as in frame 2.</li>
+  <li>Another museum keeps the search text and searches at once. The selection clears, because one upload has one museum.</li>
+  <li>Each museum keeps the filters that the user set, until the page loads again. After that, only the museum in the URL keeps them.</li>
+  <li>The browser remembers the choice. The URL has it as <code>museum=cleveland</code>, and the URL comes first. A link does not change the choice that the browser remembers.</li>
+  <li>An old link with <code>tab=met</code> opens The Met.</li>
+  <li>If a museum is busy or does not answer, its message shows with "Try again". The other museums continue to work.</li>
+  <li>The large view, the preview, the collections, the upload queue and the "On TV" marks work the same for each museum.</li>
 </ul>
 </section>
 

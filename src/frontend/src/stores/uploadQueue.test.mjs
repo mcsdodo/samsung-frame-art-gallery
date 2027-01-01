@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createUploadQueue, sendJob, localJob, metJob, RETRY_DELAYS_MS, MAX_TRIES } from './uploadQueue.js'
+import { createUploadQueue, sendJob, localJob, museumJob, RETRY_DELAYS_MS, MAX_TRIES } from './uploadQueue.js'
 
 // answers: name -> list of results, one for each try. Without an entry, the image arrives
 function setup(answers = {}, { display } = {}) {
@@ -177,13 +177,13 @@ test('sendJob: a lost connection is not safe to repeat', async () => {
 test('the jobs have one image, and a copy of the settings', () => {
   const settings = { crop_percent: 5, matte_percent: 10 }
   const local = localJob({ path: 'a b/c.jpg', name: 'c.jpg' }, settings)
-  const met = metJob({ object_id: 7, title: '', thumbnail: '/t' }, settings)
+  const museum = museumJob({ source: 'cleveland', object_id: 7, title: '', thumbnail: '/t' }, settings)
   settings.crop_percent = 50
   assert.deepEqual(local, {
     name: 'c.jpg', thumb: '/api/images/a%20b%2Fc.jpg/thumbnail', endpoint: '/api/tv/upload',
     body: { paths: ['a b/c.jpg'], crop_percent: 5, matte_percent: 10 }
   })
-  assert.deepEqual(met, {
-    name: '7', thumb: '/t', endpoint: '/api/met/upload', body: { object_ids: [7], crop_percent: 5, matte_percent: 10 }
+  assert.deepEqual(museum, {
+    name: '7', thumb: '/t', endpoint: '/api/museums/cleveland/upload', body: { object_ids: [7], crop_percent: 5, matte_percent: 10 }
   })
 })
