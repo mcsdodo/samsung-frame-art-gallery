@@ -69,7 +69,9 @@ The HTML files are the source. The private claude.ai canvas is generated from th
 ├── docker-compose.yml
 ├── requirements.txt
 ├── mockups/                    # UI mockups: one HTML file per panel, and the registry
+├── screenshots/                # Pictures of README.md: PC 1400x900, phone 390x844 at 2x (phone-*.jpg), JPEG
 ├── scripts/                    # Mockup canvas generator and drift check
+├── tests/                      # Backend tests
 └── _tasks/                     # Design docs, plans, implementation notes
 ```
 
@@ -97,6 +99,7 @@ The HTML files are the source. The private claude.ai canvas is generated from th
 | `GET /api/met/highlights` | Get Met Museum highlights |
 | `GET /api/met/search` | Search Met collection |
 | `POST /api/met/upload` | Download from Met and upload to TV |
+| `GET, POST /api/tv/slideshow` | Read or change the slideshow |
 | `/api/collections/*` | Collections and their items |
 | `GET /api/health` | Health check, without a call to the TV |
 
@@ -175,6 +178,10 @@ npm run build
 25. **Stored choices** - Use `useStored(key, choices)` for a choice that the browser remembers. The first choice is the default. The sort orders are in `utils/sort.js`
 26. **Slow image folder** - Never read the image folder in an `async` handler: one slow file stops all requests, also the health check. Use a handler without `async`, or `asyncio.to_thread()`
 27. **Place in a list** - `ImageGrid.vue` keeps the scroll position if a new list has the same objects in the same order (`isSameList`). Keep the object of each picture when you load a list again, as `TVPanel.vue` does
+
+## Screenshots of the README
+
+This repo is public. Never take the pictures from the live app: it shows the real TV and private photos. Start a second container with its own `DATA_DIR`, public domain images, and a simulated TV (replace the methods of `TVClient` that call the TV, and use an address such as `192.0.2.10`). Install a colour emoji font, or the TV icon is black. Set `install-offer-answered` in `localStorage`, or the installation sheet covers the phone pictures. The museum answers 403 after some searches, so take its pictures first. If a screen changes, take its picture again.
 
 ## Common Tasks
 

@@ -11,11 +11,13 @@ A self-hosted web application for managing artwork on Samsung Frame TVs. Browse 
 ### Image Sources
 - **Local Images** - Browse your personal image collection with folder navigation and smart thumbnails
 - **Met Museum Collection** - Discover and upload public domain artwork from The Metropolitan Museum of Art's open collection (400,000+ works)
+- **Collections** - Put local images and museum works together in named collections, and upload them as one group
 
 ### TV Integration
 - **Auto TV Discovery** - Automatically finds Samsung Frame TVs on your network, also from a Docker bridge network
 - **Upload Queue** - Send many images and continue to browse. The queue shows the progress, and it has a "Retry" for each image that failed
 - **Art Management** - View, display, and delete artwork on your TV
+- **Slideshow** - Start the slideshow of the TV, and set its interval and the shuffle mode
 - **Names and Marks** - The TV list shows the name of each picture that the app sent, and the source pictures show "On TV"
 - **Sort and Hide** - Sort the local images and the TV artwork, and hide the local images that are already on the TV
 - **Live Preview** - See exactly how your images will look before uploading
@@ -35,25 +37,47 @@ A self-hosted web application for managing artwork on Samsung Frame TVs. Browse 
 
 ## Screenshots
 
-### Local Images with Masonry Layout
-Browse your image collection with a beautiful masonry grid and TV artwork panel.
+The screenshots show public domain works from The Metropolitan Museum of Art on a simulated TV.
 
-![Local Images](screenshots/01-local-images.png)
+### Phone
+
+| Local images | Selection | Preview |
+|:---:|:---:|:---:|
+| <img src="screenshots/phone-01-local.jpg" width="260" alt="Local images on a phone, with the navigation at the bottom"> | <img src="screenshots/phone-02-selection.jpg" width="260" alt="Two selected images on a phone, with the upload buttons at the bottom"> | <img src="screenshots/phone-03-preview.jpg" width="260" alt="Preview on a phone, with sliders for the matte and the crop"> |
+
+| The Met | Collections | TV artwork |
+|:---:|:---:|:---:|
+| <img src="screenshots/phone-04-met.jpg" width="260" alt="Museum search on a phone"> | <img src="screenshots/phone-05-collections.jpg" width="260" alt="List of the collections on a phone"> | <img src="screenshots/phone-06-tv.jpg" width="260" alt="Artwork on the TV, with the slideshow controls, on a phone"> |
+
+### Local Images and TV Artwork
+Browse your images next to the artwork on the TV. "On TV" marks the images that are already there.
+
+![Local images and TV artwork](screenshots/01-local-images.jpg)
 
 ### Met Museum Collection Search
 Search and browse public domain artwork from The Metropolitan Museum of Art.
 
-![Met Museum Search](screenshots/02-met-museum.png)
+![Met Museum search](screenshots/02-met-museum.jpg)
+
+### Collections
+Keep local images and museum works together.
+
+![Collections](screenshots/05-collections.jpg)
+
+### Upload Queue
+Continue to browse while the app uploads. An image that failed shows its reason and a "Retry" button.
+
+![Upload queue](screenshots/06-upload-queue.jpg)
 
 ### Preview with Crop & Matte
-See how your images will look with cropping and automatic matting before upload.
+See how your images will look with the crop and the matte before the upload.
 
-![Preview Modal](screenshots/03-preview-modal.png)
+![Preview with crop and matte](screenshots/03-preview-modal.jpg)
 
 ### Re-framing Mode
-Fill the entire frame with draggable positioning for single images.
+Fill the entire frame, and drag to select the visible part.
 
-![Re-framing Preview](screenshots/04-reframe-preview.png)
+![Re-framing preview](screenshots/04-reframe-preview.jpg)
 
 ## Quick Start
 
@@ -67,7 +91,7 @@ Fill the entire frame with draggable positioning for single images.
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/samsung-frame-art-gallery.git
+   git clone https://github.com/mcsdodo/samsung-frame-art-gallery.git
    cd samsung-frame-art-gallery
    ```
 
@@ -188,12 +212,23 @@ All uploads go into one queue, one image at a time. The progress shows at the bo
 3. Select works and preview/upload just like local images
 4. All Met Museum images are public domain - free to use
 
+### Collections Tab
+
+1. Select images on the Local Images tab or the Met Museum tab, then click "+ Collection"
+2. Select a collection, or create a new one
+3. Open the Collections tab to preview the images and to upload them to the TV
+
+You can rename or delete a collection, and remove images from it. This does not delete the image files or the pictures on the TV.
+
+On a phone, tap the name of the collection to change to another collection. To rename or delete a collection, tap "..." in that list.
+
 ### TV Panel
 
 1. View all artwork currently stored on your TV
 2. Select one picture and click "Display" to show it
 3. Delete artwork you no longer want
 4. Sort the artwork by "Newest first" or "Oldest first"
+5. Select "Slideshow" to start the slideshow of the TV. Then set the interval (5 to 60 minutes) and "Shuffle"
 
 ### Names for Older Pictures
 
@@ -210,6 +245,8 @@ Do not upload pictures while it runs with `--apply`.
 
 - **Android:** tap "Install" in the offer on the first visit. Chrome offers the installation only on an HTTPS address, so put the app behind a reverse proxy with a certificate.
 - **iPhone:** tap the Share button of the browser, then "Add to Home Screen", then "Add".
+
+<img src="screenshots/phone-07-install.jpg" width="260" alt="The installation steps on an iPhone">
 
 To see the offer again, tap the TV button in the header, then "Install app".
 
@@ -259,6 +296,7 @@ samsung-frame-art-gallery/
 │   │   ├── tv_client.py        # Samsung TV WebSocket client
 │   │   ├── tv_discovery.py     # TV search: multicast, and each address of the home network
 │   │   ├── tv_settings.py      # Persistent TV selection
+│   │   ├── tv_thumbnail_cache.py # Thumbnails of the TV artwork
 │   │   ├── tv_uploads.py       # Names and "On TV" marks of the uploaded pictures
 │   │   ├── data_store.py       # The writable data folder
 │   │   ├── local_images.py     # Image folder, and the photos from the phone
@@ -283,6 +321,10 @@ samsung-frame-art-gallery/
 ├── docker/
 │   └── Dockerfile              # Multi-stage build
 ├── .github/workflows/build.yml # Tests, image build and publish
+├── mockups/                    # UI mockups: one HTML file per panel
+├── screenshots/                # Pictures of this README
+├── scripts/                    # Mockup tools
+├── tests/                      # Backend tests
 ├── docker-compose.yml
 └── requirements.txt
 ```
@@ -327,11 +369,14 @@ samsung-frame-art-gallery/
 | GET | `/api/tv/settings` | Get saved TV selection |
 | POST | `/api/tv/settings` | Save TV selection |
 | GET | `/api/tv/artwork` | List artwork on TV |
+| GET | `/api/tv/artwork/{id}/thumbnail` | Get the thumbnail of an artwork on the TV |
 | GET | `/api/tv/artwork/current` | Get currently displayed artwork |
 | POST | `/api/tv/artwork/current` | Display specific artwork |
 | DELETE | `/api/tv/artwork/{id}` | Delete artwork from TV |
 | POST | `/api/tv/preview` | Generate upload preview |
 | POST | `/api/tv/upload` | Upload local images to TV |
+| GET, POST | `/api/tv/slideshow` | Read or change the slideshow |
+| GET | `/api/tv/config` | Default crop and matte |
 
 ### Collections
 
