@@ -66,7 +66,7 @@ The HTML files are the source. The private claude.ai canvas is generated from th
 
 - **Backend:** FastAPI 0.109+, Python 3.11, Pillow, httpx, uvicorn
 - **Frontend:** Vue 3.4, Vite 5
-- **TV API:** samsung-tv-ws-api (WebSocket-based)
+- **TV API:** samsung-tv-ws-api (WebSocket-based), module `samsungframetv`, pinned to a commit in `requirements.txt`
 - **External API:** Met Museum Collection API
 - **Container:** Docker with multi-stage build
 
@@ -101,6 +101,9 @@ cd src/frontend
 npm install
 npm run dev
 
+# Backend tests (from the repo root)
+python -m unittest discover tests
+
 # Frontend unit tests
 cd src/frontend
 npm test
@@ -131,7 +134,10 @@ npm run build
 7. **Settings persistence** - JSON file in `/app/data/tv_settings.json`
 8. **Frontend API calls** - Use `requestJson()` in `src/frontend/src/utils/api.js`: a plain `fetch` does not fail on an HTTP error. The upload endpoints answer 200 with one result per image, so check them with `uploadOutcome()`
 9. **Messages** - `App.vue` provides `showToast`, `setTvConnected` and `refreshTvStatus`. Get them with `inject()`
-10. **MasonryWall must stay mounted** - Hide `ImageGrid` and its grid with `v-show`, not `v-if`. The library throws if it unmounts while it redraws
+10. **TV library results** - `upload()` returns the content id as text, or `None` if the TV did not confirm. The slideshow status has the minutes in `value` and the type `slideshow` or `shuffleslideshow`. Read the library source before an upgrade: the module had another name before 4.x
+11. **Met API** - Search uses `/v1.1/search` with `limit` and `offset` (maximum 10,000 together). The museum retired the `/v1/search` address in October 2026. It answers 403 after many object requests, and its objects have no image size
+12. **EXIF orientation** - Open each image with `exif_transpose`. If you change the content of a cached thumbnail or preview, change `CACHE_VERSION` in `thumbnails.py` and the prefix in `preview_cache.py`
+13. **MasonryWall must stay mounted** - Hide `ImageGrid` and its grid with `v-show`, not `v-if`. The library throws if it unmounts while it redraws
 
 ## Common Tasks
 

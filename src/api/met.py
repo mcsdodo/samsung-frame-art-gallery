@@ -3,7 +3,7 @@ from pydantic import BaseModel
 import asyncio
 import base64
 
-from src.services.met_client import get_met_client
+from src.services.met_client import get_met_client, MetRateLimitError
 from src.services.tv_client import get_tv_client, TVClient
 from src.services.image_processor import generate_preview, process_for_tv
 from src.services.preview_cache import get_preview_cache
@@ -27,39 +27,39 @@ async def get_departments():
     return {"departments": departments}
 
 
+async def _search(**kwargs) -> dict:
+    """Search, and turn an error of the museum into a message for the user."""
+    try:
+        return await get_met_client().search(**kwargs)
+    except MetRateLimitError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"The museum did not answer: {e}")
+
+
 @router.get("/highlights")
 async def get_highlights(page: int = 1, page_size: int = 48, medium: str = None):
     """Get highlighted artworks, paginated."""
-    client = get_met_client()
-    return await client.get_highlights_async(page, page_size, medium)
-
-
-@router.get("/medium/{medium}")
-async def get_by_medium(medium: str, page: int = 1, page_size: int = 48, highlights: bool = False):
-    """Get artworks by medium (e.g., Paintings, Sculpture), paginated."""
-    client = get_met_client()
-    return await client.get_by_medium_async(medium, page, page_size, highlights)
-
-
-@router.get("/objects")
-async def get_objects(department_id: int, page: int = 1, page_size: int = 48, highlights: bool = False):
-    """Get artworks by department, paginated."""
-    client = get_met_client()
-    return await client.get_by_department_async(department_id, page, page_size, highlights)
+    return await _search(medium=medium, highlights_only=True, page=page, page_size=page_size)
 
 
 @router.get("/search")
-async def search_objects(q: str, department_id: int = None, medium: str = None, highlights: bool = False, page: int = 1, page_size: int = 48):
-    """Search artworks by keyword, optionally filtered by department, medium, or highlights."""
-    client = get_met_client()
-    return await client.search_async(q, department_id, medium, highlights, page, page_size)
+async def search_objects(q: str = "*", department_id: int = None, medium: str = None, highlights: bool = False, page: int = 1, page_size: int = 48):
+    """Search artworks. All filters are optional. Without q, all artworks match."""
+    return await _search(
+        query=q, department_id=department_id, medium=medium,
+        highlights_only=highlights, page=page, page_size=page_size
+    )
 
 
 @router.get("/object/{object_id}")
 async def get_object(object_id: int):
     """Get single object details."""
     client = get_met_client()
-    obj = await asyncio.to_thread(client.get_object, object_id)
+    try:
+        obj = await asyncio.to_thread(client.get_object, object_id)
+    except MetRateLimitError as e:
+        raise HTTPException(status_code=503, detail=str(e))
     if not obj:
         raise HTTPException(status_code=404, detail="Object not found")
     return obj

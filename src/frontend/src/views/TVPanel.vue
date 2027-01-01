@@ -22,11 +22,7 @@
           </label>
           <template v-if="slideshowEnabled">
             <select v-model.number="slideshowDuration" @change="updateSlideshow" :disabled="slideshowLoading" class="duration-select">
-              <option :value="5">5 min</option>
-              <option :value="10">10 min</option>
-              <option :value="15">15 min</option>
-              <option :value="30">30 min</option>
-              <option :value="60">1 hr</option>
+              <option v-for="minutes in durations" :key="minutes" :value="minutes">{{ durationLabel(minutes) }}</option>
             </select>
             <label class="toggle-label">
               <input
@@ -83,7 +79,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, inject } from 'vue'
+import { ref, computed, onMounted, inject } from 'vue'
 import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
 import { requestJson, jsonBody, itemCount } from '../utils/api.js'
@@ -106,6 +102,17 @@ const slideshowEnabled = ref(false)
 const slideshowDuration = ref(15)
 const slideshowShuffle = ref(true)
 const slideshowLoading = ref(false)
+
+// The TV can have another value, set with its remote control or the phone app
+const durations = computed(() =>
+  [...new Set([5, 10, 15, 30, 60, slideshowDuration.value])].sort((a, b) => a - b)
+)
+
+const durationLabel = (minutes) => {
+  if (minutes % 1440 === 0) return itemCount(minutes / 1440, 'day')
+  if (minutes % 60 === 0) return `${minutes / 60} hr`
+  return `${minutes} min`
+}
 
 const loadArtwork = async () => {
   loading.value = true
@@ -141,13 +148,12 @@ const loadSlideshowStatus = async () => {
   try {
     const data = await requestJson('/api/tv/slideshow')
     if (!data.error) {
-      // Parse the response - format varies by TV
-      slideshowEnabled.value = data.value !== 'off' && data.value !== '0'
-      if (data.duration) {
-        slideshowDuration.value = parseInt(data.duration) || 15
-      }
-      if (data.type !== undefined) {
-        slideshowShuffle.value = data.type === true || data.type === 'shuffle'
+      // value: "off" or the minutes as text. type: "slideshow" or "shuffleslideshow"
+      const minutes = parseInt(data.value)
+      slideshowEnabled.value = minutes > 0
+      if (minutes > 0) {
+        slideshowDuration.value = minutes
+        slideshowShuffle.value = data.type === 'shuffleslideshow'
       }
     }
   } catch (e) {

@@ -50,11 +50,11 @@ def main() -> int:
     # Import library
     print_header("1. Library Import")
     try:
-        from samsungtvws import SamsungTVWS
-        print_result("Import samsungtvws", True)
+        from samsungframetv import SamsungTVWS
+        print_result("Import samsungframetv", True)
         results["passed"] += 1
     except ImportError as e:
-        print_result("Import samsungtvws", False, error=str(e))
+        print_result("Import samsungframetv", False, error=str(e))
         results["failed"] += 1
         print("\n\033[91mCannot proceed without library. Exiting.\033[0m")
         return 1

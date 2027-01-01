@@ -131,7 +131,7 @@ import CropSettings from '../components/CropSettings.vue'
 import PreviewModal from '../components/PreviewModal.vue'
 import ResolutionWarning from '../components/ResolutionWarning.vue'
 import CollectionPicker from '../components/CollectionPicker.vue'
-import { requestJson, jsonBody, uploadOutcome } from '../utils/api.js'
+import { requestJson, jsonBody, uploadOutcome, itemCount } from '../utils/api.js'
 
 const emit = defineEmits(['uploaded', 'preview'])
 const showToast = inject('showToast')
@@ -260,52 +260,14 @@ const loadArtwork = async (append = false) => {
   }
 
   try {
-    let endpoint
+    // Without a search text, the same endpoint lists all artworks that match the filters
+    const params = new URLSearchParams({ page: currentPage.value })
+    if (activeSearch.value) params.set('q', activeSearch.value)
+    if (selectedDepartment.value) params.set('department_id', selectedDepartment.value)
+    if (selectedMedium.value) params.set('medium', selectedMedium.value)
+    if (highlightsOnly.value) params.set('highlights', 'true')
 
-    if (activeSearch.value) {
-      // Search mode
-      const params = new URLSearchParams({
-        q: activeSearch.value,
-        page: currentPage.value
-      })
-      if (selectedDepartment.value) {
-        params.set('department_id', selectedDepartment.value)
-      }
-      if (selectedMedium.value) {
-        params.set('medium', selectedMedium.value)
-      }
-      if (highlightsOnly.value) {
-        params.set('highlights', 'true')
-      }
-      endpoint = `/api/met/search?${params}`
-    } else if (selectedMedium.value) {
-      // Medium browse mode (default: Paintings)
-      const params = new URLSearchParams({
-        page: currentPage.value
-      })
-      if (selectedDepartment.value) {
-        params.set('department_id', selectedDepartment.value)
-      }
-      if (highlightsOnly.value) {
-        params.set('highlights', 'true')
-      }
-      endpoint = `/api/met/medium/${encodeURIComponent(selectedMedium.value)}?${params}`
-    } else if (selectedDepartment.value) {
-      // Department browse mode
-      const params = new URLSearchParams({
-        department_id: selectedDepartment.value,
-        page: currentPage.value
-      })
-      if (highlightsOnly.value) {
-        params.set('highlights', 'true')
-      }
-      endpoint = `/api/met/objects?${params}`
-    } else {
-      // All artworks (no filter) - use highlights endpoint
-      endpoint = `/api/met/highlights?page=${currentPage.value}`
-    }
-
-    const data = await requestJson(endpoint)
+    const data = await requestJson(`/api/met/search?${params}`)
     loadError.value = null
 
     // Transform for ImageGrid compatibility
@@ -321,6 +283,10 @@ const loadArtwork = async (append = false) => {
     } else {
       artwork.value = newArtwork
       selectedIds.value = new Set()
+    }
+
+    if (data.skipped > 0) {
+      showToast(`${itemCount(data.skipped, 'image')} could not load: the museum limits the number of requests`, 'error')
     }
 
     hasMore.value = data.has_more

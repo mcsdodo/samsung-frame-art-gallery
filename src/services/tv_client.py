@@ -2,7 +2,7 @@ import logging
 import threading
 import time
 from typing import Optional
-from samsungtvws import SamsungTVWS
+from samsungframetv import SamsungTVWS
 
 from src.services.tv_thumbnail_cache import TVThumbnailCache
 from src.services.tv_settings import load_settings
@@ -138,12 +138,15 @@ class TVClient:
     def upload_artwork(self, image_data: bytes, display: bool = False) -> dict:
         tv = self._get_tv()
         # Always use no matte - we add our own white matte server-side
-        result = tv.art().upload(image_data, matte="none", portrait_matte="none")
-        if display and result:
-            content_id = result.get("content_id")
-            if content_id:
-                tv.art().select_image(content_id)
-        return result or {}
+        # The library returns the content id as text, or None if the TV did not confirm in time
+        content_id = tv.art().upload(image_data, matte="none", portrait_matte="none")
+        if not content_id:
+            raise RuntimeError(
+                "The TV did not confirm the image. It can still appear: refresh the TV list before you send it again"
+            )
+        if display:
+            tv.art().select_image(content_id)
+        return {"content_id": content_id}
 
     def _fetch_thumbnail_from_tv(self, content_id: str) -> Optional[bytes]:
         """Fetch thumbnail from TV using appropriate API based on TV version."""

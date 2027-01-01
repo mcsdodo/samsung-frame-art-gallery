@@ -6,14 +6,23 @@ import time
 from pathlib import Path
 from typing import Optional
 from dataclasses import dataclass
+import urllib.error
+import urllib.parse
 import urllib.request
 import json
 
 _LOGGER = logging.getLogger(__name__)
 
 MET_API_BASE = "https://collectionapi.metmuseum.org/public/collection/v1"
+MET_SEARCH_URL = "https://collectionapi.metmuseum.org/public/collection/v1.1/search"
+MET_SEARCH_WINDOW = 10000  # The museum refuses offset + limit above this
+RATE_LIMIT_CODES = (403, 429)  # The museum answers 403 after many requests
 MET_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 DIMENSIONS_CACHE_DIR = Path(os.environ.get("THUMBNAILS_DIR", "/thumbnails")) / "met_dims"
+
+
+class MetRateLimitError(Exception):
+    """The museum refuses requests for a short time."""
 
 
 @dataclass
@@ -67,7 +76,10 @@ class MetClient:
         return departments
 
     def get_object(self, object_id: int, retries: int = 3) -> Optional[dict]:
-        """Get single object details. Cached for 1h. Retries with backoff on 429."""
+        """Get single object details. Cached for 1h. Retries with backoff on a rate limit.
+
+        Returns None if the object cannot be loaded. Raises MetRateLimitError if the limit stays.
+        """
         cache_key = f"object:{object_id}"
         cached = self._get_cached(cache_key)
         if cached:
@@ -83,53 +95,19 @@ class MetClient:
                     self._set_cached(cache_key, data, self._objects_ttl)
                 return data
             except urllib.error.HTTPError as e:
-                if e.code == 429 and attempt < retries - 1:
-                    wait = 2 ** attempt  # 1s, 2s, 4s
-                    _LOGGER.warning(f"Rate limited on object {object_id}, waiting {wait}s...")
-                    time.sleep(wait)
-                    continue
+                if e.code in RATE_LIMIT_CODES:
+                    if attempt < retries - 1:
+                        wait = 2 ** attempt  # 1s, 2s, 4s
+                        _LOGGER.warning(f"Rate limited on object {object_id}, waiting {wait}s...")
+                        time.sleep(wait)
+                        continue
+                    raise MetRateLimitError("The museum limits the number of requests. Try again in a minute") from e
                 _LOGGER.warning(f"HTTP error fetching object {object_id}: {e}")
                 return None
             except Exception as e:
                 _LOGGER.warning(f"Failed to fetch object {object_id}: {e}")
                 return None
         return None
-
-    def batch_fetch_objects(self, object_ids: list[int]) -> list[dict]:
-        """Fetch multiple objects, filtering those without images and deduplicating by image URL."""
-        results = []
-        seen_images = set()
-        for obj_id in object_ids:
-            obj = self.get_object(obj_id)
-            if obj and (obj.get("primaryImage") or obj.get("primaryImageSmall")):
-                # Normalize to simpler format for frontend
-                primary = obj.get("primaryImage") or obj.get("primaryImageSmall")
-
-                # Skip duplicate images (different objects can share same photo)
-                if primary in seen_images:
-                    continue
-                seen_images.add(primary)
-
-                is_low_res = not obj.get("primaryImage")
-                width = obj.get("primaryImageWidth") or 0
-                height = obj.get("primaryImageHeight") or 0
-
-                # Skip dimension fetching during list - frontend uses 16:9 fallback
-                results.append({
-                    "object_id": obj.get("objectID"),
-                    "title": obj.get("title", "Untitled"),
-                    "artist": obj.get("artistDisplayName", "Unknown"),
-                    "date": obj.get("objectDate", ""),
-                    "medium": obj.get("medium", ""),
-                    "department": obj.get("department", ""),
-                    "image_url": primary,
-                    "image_url_small": obj.get("primaryImageSmall", primary),
-                    "width": width,
-                    "height": height,
-                    "is_low_res": is_low_res,
-                    "met_url": obj.get("objectURL", "")
-                })
-        return results
 
     def _normalize_object(self, obj: dict, fetch_missing_dims: bool = False) -> Optional[dict]:
         """Normalize raw API object to frontend format. Returns None if no image.
@@ -167,285 +145,86 @@ class MetClient:
             "met_url": obj.get("objectURL", "")
         }
 
-    async def batch_fetch_objects_async(self, object_ids: list[int], max_concurrent: int = 5) -> list[dict]:
-        """Fetch objects in parallel with concurrency limit."""
+    async def _fetch_objects(self, object_ids: list[int], max_concurrent: int = 5) -> tuple[list[dict], int]:
+        """Fetch objects in parallel. Returns the objects with an image, and the number
+        of objects that the rate limit of the museum kept back."""
         semaphore = asyncio.Semaphore(max_concurrent)
 
         async def fetch_one(obj_id: int) -> Optional[dict]:
             async with semaphore:
                 return await asyncio.to_thread(self.get_object, obj_id)
 
-        # Fetch all objects in parallel
-        tasks = [fetch_one(obj_id) for obj_id in object_ids]
-        raw_objects = await asyncio.gather(*tasks)
+        raw_objects = await asyncio.gather(*map(fetch_one, object_ids), return_exceptions=True)
 
-        # Normalize and deduplicate
         results = []
         seen_images = set()
+        limited = []
         for obj in raw_objects:
+            if isinstance(obj, MetRateLimitError):
+                limited.append(obj)
+                continue
+            if isinstance(obj, BaseException):
+                raise obj
             normalized = self._normalize_object(obj)
-            if normalized:
-                img_url = normalized["image_url"]
-                if img_url not in seen_images:
-                    seen_images.add(img_url)
-                    results.append(normalized)
+            # Different objects can share the same photo
+            if normalized and normalized["image_url"] not in seen_images:
+                seen_images.add(normalized["image_url"])
+                results.append(normalized)
 
-        return results
+        if limited and not results:
+            raise limited[0]
+        return results, len(limited)
 
-    def _get_object_ids(self, endpoint: str, cache_key: str) -> list[int]:
-        """Fetch and cache object IDs from search/objects endpoint."""
-        cached = self._get_cached(cache_key)
+    def _search_page(self, params: dict) -> dict:
+        """Get one page of object ids and the total. Cached for 1h."""
+        url = f"{MET_SEARCH_URL}?{urllib.parse.urlencode(params)}"
+        cached = self._get_cached(url)
         if cached:
             return cached
 
-        data = self._fetch_json(endpoint)
-        object_ids = data.get("objectIDs") or []
-        # Cache for 1 hour
-        self._set_cached(cache_key, object_ids, self._objects_ttl)
-        return object_ids
+        data = self._fetch_json(url)
+        page = {"ids": data.get("objectIDs") or [], "total": data.get("total") or 0}
+        self._set_cached(url, page, self._objects_ttl)
+        return page
 
-    def get_highlights(self, page: int = 1, page_size: int = 24, medium: Optional[str] = None) -> dict:
-        """Get highlighted artworks with images, paginated."""
-        if medium:
-            cache_key = f"highlights:{medium}:ids"
-            url = f"{MET_API_BASE}/search?isHighlight=true&hasImages=true&medium={medium}&q=*"
-        else:
-            cache_key = "highlights:ids"
-            url = f"{MET_API_BASE}/search?isHighlight=true&hasImages=true&q=*"
-        all_ids = self._get_object_ids(url, cache_key)
+    async def search(
+        self,
+        query: str = "*",
+        department_id: Optional[int] = None,
+        medium: Optional[str] = None,
+        highlights_only: bool = False,
+        page: int = 1,
+        page_size: int = 48
+    ) -> dict:
+        """Search artworks with images. All filters are optional and work together."""
+        offset = (page - 1) * page_size
+        limit = min(page_size, MET_SEARCH_WINDOW - offset)
+        if limit <= 0:
+            return {"objects": [], "total": 0, "page": page, "page_size": page_size, "has_more": False, "skipped": 0}
 
-        total = len(all_ids)
-        start = (page - 1) * page_size
-        end = start + page_size
-        page_ids = all_ids[start:end]
-
-        objects = self.batch_fetch_objects(page_ids)
-
-        return {
-            "objects": objects,
-            "total": total,
-            "page": page,
-            "page_size": page_size,
-            "has_more": end < total
-        }
-
-    def get_by_medium(self, medium: str, page: int = 1, page_size: int = 24, highlights_only: bool = False) -> dict:
-        """Get artworks by medium (e.g., Paintings, Sculpture), paginated."""
-        import urllib.parse
-        encoded_medium = urllib.parse.quote(medium)
-
-        highlight_suffix = ":highlights" if highlights_only else ""
-        cache_key = f"medium:{medium}{highlight_suffix}:ids"
-
-        highlight_param = "&isHighlight=true" if highlights_only else ""
-        url = f"{MET_API_BASE}/search?hasImages=true&medium={encoded_medium}{highlight_param}&q=*"
-        all_ids = self._get_object_ids(url, cache_key)
-
-        total = len(all_ids)
-        start = (page - 1) * page_size
-        end = start + page_size
-        page_ids = all_ids[start:end]
-
-        objects = self.batch_fetch_objects(page_ids)
-
-        return {
-            "objects": objects,
-            "total": total,
-            "page": page,
-            "page_size": page_size,
-            "has_more": end < total
-        }
-
-    def get_by_department(self, department_id: int, page: int = 1, page_size: int = 24, highlights_only: bool = False) -> dict:
-        """Get artworks by department with images, paginated."""
-        highlight_suffix = ":highlights" if highlights_only else ""
-        cache_key = f"department:{department_id}{highlight_suffix}:ids"
-
-        highlight_param = "&isHighlight=true" if highlights_only else ""
-        url = f"{MET_API_BASE}/search?departmentId={department_id}&hasImages=true{highlight_param}&q=*"
-        all_ids = self._get_object_ids(url, cache_key)
-
-        total = len(all_ids)
-        start = (page - 1) * page_size
-        end = start + page_size
-        page_ids = all_ids[start:end]
-
-        objects = self.batch_fetch_objects(page_ids)
-
-        return {
-            "objects": objects,
-            "total": total,
-            "page": page,
-            "page_size": page_size,
-            "has_more": end < total
-        }
-
-    def search(self, query: str, department_id: Optional[int] = None, medium: Optional[str] = None, highlights_only: bool = False, page: int = 1, page_size: int = 24) -> dict:
-        """Search artworks by keyword, optionally filtered by department, medium, or highlights."""
-        import urllib.parse
-        encoded_query = urllib.parse.quote(query)
-
-        # Build cache key and URL
-        # IMPORTANT: q parameter must come LAST for Met API to work correctly
-        params = ["hasImages=true"]
-        cache_parts = [f"search:{query}"]
-
+        params = {"hasImages": "true", "limit": limit, "offset": offset}
         if department_id:
-            params.append(f"departmentId={department_id}")
-            cache_parts.append(f"dept:{department_id}")
+            params["departmentId"] = department_id
         if medium:
-            encoded_medium = urllib.parse.quote(medium)
-            params.append(f"medium={encoded_medium}")
-            cache_parts.append(f"medium:{medium}")
+            params["medium"] = medium
         if highlights_only:
-            params.append("isHighlight=true")
-            cache_parts.append("highlights")
+            params["isHighlight"] = "true"
+        params["q"] = query or "*"
 
-        # q must be last
-        params.append(f"q={encoded_query}")
-
-        cache_key = ":".join(cache_parts) + ":ids"
-        url = f"{MET_API_BASE}/search?" + "&".join(params)
-
-        all_ids = self._get_object_ids(url, cache_key)
-
-        total = len(all_ids)
-        start = (page - 1) * page_size
-        end = start + page_size
-        page_ids = all_ids[start:end]
-
-        objects = self.batch_fetch_objects(page_ids)
+        found = await asyncio.to_thread(self._search_page, params)
+        objects, skipped = await self._fetch_objects(found["ids"])
 
         return {
             "objects": objects,
-            "total": total,
+            "total": found["total"],
             "page": page,
             "page_size": page_size,
-            "has_more": end < total,
-            "query": query
-        }
-
-    # Async versions for parallel fetching
-    async def get_highlights_async(self, page: int = 1, page_size: int = 24, medium: Optional[str] = None) -> dict:
-        """Get highlighted artworks with images, paginated (async parallel fetch)."""
-        if medium:
-            cache_key = f"highlights:{medium}:ids"
-            url = f"{MET_API_BASE}/search?isHighlight=true&hasImages=true&medium={medium}&q=*"
-        else:
-            cache_key = "highlights:ids"
-            url = f"{MET_API_BASE}/search?isHighlight=true&hasImages=true&q=*"
-
-        all_ids = await asyncio.to_thread(self._get_object_ids, url, cache_key)
-        total = len(all_ids)
-        start = (page - 1) * page_size
-        end = start + page_size
-        page_ids = all_ids[start:end]
-
-        objects = await self.batch_fetch_objects_async(page_ids)
-
-        return {
-            "objects": objects,
-            "total": total,
-            "page": page,
-            "page_size": page_size,
-            "has_more": end < total
-        }
-
-    async def get_by_medium_async(self, medium: str, page: int = 1, page_size: int = 24, highlights_only: bool = False) -> dict:
-        """Get artworks by medium, paginated (async parallel fetch)."""
-        import urllib.parse
-        encoded_medium = urllib.parse.quote(medium)
-
-        highlight_suffix = ":highlights" if highlights_only else ""
-        cache_key = f"medium:{medium}{highlight_suffix}:ids"
-
-        highlight_param = "&isHighlight=true" if highlights_only else ""
-        url = f"{MET_API_BASE}/search?hasImages=true&medium={encoded_medium}{highlight_param}&q=*"
-
-        all_ids = await asyncio.to_thread(self._get_object_ids, url, cache_key)
-        total = len(all_ids)
-        start = (page - 1) * page_size
-        end = start + page_size
-        page_ids = all_ids[start:end]
-
-        objects = await self.batch_fetch_objects_async(page_ids)
-
-        return {
-            "objects": objects,
-            "total": total,
-            "page": page,
-            "page_size": page_size,
-            "has_more": end < total
-        }
-
-    async def get_by_department_async(self, department_id: int, page: int = 1, page_size: int = 24, highlights_only: bool = False) -> dict:
-        """Get artworks by department, paginated (async parallel fetch)."""
-        highlight_suffix = ":highlights" if highlights_only else ""
-        cache_key = f"department:{department_id}{highlight_suffix}:ids"
-
-        highlight_param = "&isHighlight=true" if highlights_only else ""
-        url = f"{MET_API_BASE}/search?departmentId={department_id}&hasImages=true{highlight_param}&q=*"
-
-        all_ids = await asyncio.to_thread(self._get_object_ids, url, cache_key)
-        total = len(all_ids)
-        start = (page - 1) * page_size
-        end = start + page_size
-        page_ids = all_ids[start:end]
-
-        objects = await self.batch_fetch_objects_async(page_ids)
-
-        return {
-            "objects": objects,
-            "total": total,
-            "page": page,
-            "page_size": page_size,
-            "has_more": end < total
-        }
-
-    async def search_async(self, query: str, department_id: Optional[int] = None, medium: Optional[str] = None, highlights_only: bool = False, page: int = 1, page_size: int = 24) -> dict:
-        """Search artworks by keyword (async parallel fetch)."""
-        import urllib.parse
-        encoded_query = urllib.parse.quote(query)
-
-        params = ["hasImages=true"]
-        cache_parts = [f"search:{query}"]
-
-        if department_id:
-            params.append(f"departmentId={department_id}")
-            cache_parts.append(f"dept:{department_id}")
-        if medium:
-            encoded_medium = urllib.parse.quote(medium)
-            params.append(f"medium={encoded_medium}")
-            cache_parts.append(f"medium:{medium}")
-        if highlights_only:
-            params.append("isHighlight=true")
-            cache_parts.append("highlights")
-
-        params.append(f"q={encoded_query}")
-        cache_key = ":".join(cache_parts) + ":ids"
-        url = f"{MET_API_BASE}/search?" + "&".join(params)
-
-        all_ids = await asyncio.to_thread(self._get_object_ids, url, cache_key)
-        total = len(all_ids)
-        start = (page - 1) * page_size
-        end = start + page_size
-        page_ids = all_ids[start:end]
-
-        objects = await self.batch_fetch_objects_async(page_ids)
-
-        return {
-            "objects": objects,
-            "total": total,
-            "page": page,
-            "page_size": page_size,
-            "has_more": end < total,
-            "query": query
+            "has_more": offset + limit < min(found["total"], MET_SEARCH_WINDOW),
+            "skipped": skipped
         }
 
     def fetch_image(self, image_url: str) -> bytes:
         """Download image bytes from Met servers."""
-        import urllib.parse
-
         # URL-encode path to handle spaces and special chars
         parsed = urllib.parse.urlparse(image_url)
         encoded_path = urllib.parse.quote(parsed.path)
@@ -493,9 +272,7 @@ class MetClient:
         try:
             from PIL import Image
             from io import BytesIO
-            import urllib.parse
-
-            # URL-encode path to handle spaces and special chars
+                # URL-encode path to handle spaces and special chars
             parsed = urllib.parse.urlparse(image_url)
             encoded_path = urllib.parse.quote(parsed.path)
             encoded_url = urllib.parse.urlunparse(parsed._replace(path=encoded_path))

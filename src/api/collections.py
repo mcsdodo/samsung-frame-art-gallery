@@ -1,3 +1,4 @@
+from urllib.parse import quote
 import os
 import asyncio
 from pathlib import Path
@@ -16,7 +17,7 @@ from src.services.collections import (
     reorder_collection_items,
     CollectionItem,
 )
-from src.services.met_client import get_met_client
+from src.services.met_client import get_met_client, MetRateLimitError
 from src.services.thumbnails import get_image_dimensions
 
 IMAGES_DIR = Path(os.environ.get("IMAGES_DIR", "/images"))
@@ -44,19 +45,36 @@ class ReorderItemsRequest(BaseModel):
     order: list[dict]  # Items in desired order
 
 
+async def cover_thumbnail(collection) -> Optional[str]:
+    """Thumbnail URL of the first item, or None."""
+    if not collection.items:
+        return None
+    item = collection.items[0]
+    if item.type == "local":
+        return f"/api/images/{quote(item.path, safe='')}/thumbnail"
+    try:
+        # One try only: a cover must not make the list slow
+        obj = await asyncio.to_thread(get_met_client().get_object, item.object_id, 1)
+    except MetRateLimitError:
+        return None
+    return (obj or {}).get("primaryImageSmall") or None
+
+
 @router.get("")
 async def list_collections():
     """List all collections with item counts."""
     data = load_collections()
+    covers = await asyncio.gather(*(cover_thumbnail(c) for c in data.collections))
     return {
         "collections": [
             {
                 "id": c.id,
                 "name": c.name,
                 "item_count": len(c.items),
-                "created_at": c.created_at
+                "created_at": c.created_at,
+                "preview_thumbnail": cover
             }
-            for c in data.collections
+            for c, cover in zip(data.collections, covers)
         ]
     }
 
@@ -151,7 +169,10 @@ async def get_collection_items(collection_id: str):
 
         elif item.type == "met" and item.object_id:
             # Resolve Met object
-            obj = await asyncio.to_thread(met_client.get_object, item.object_id)
+            try:
+                obj = await asyncio.to_thread(met_client.get_object, item.object_id)
+            except MetRateLimitError:
+                obj = None
             if obj and (obj.get("primaryImage") or obj.get("primaryImageSmall")):
                 primary = obj.get("primaryImage") or obj.get("primaryImageSmall")
                 resolved_items.append({

@@ -1,7 +1,7 @@
 """Image processing for TV upload: cropping and auto-matte."""
 import io
 import os
-from PIL import Image
+from PIL import Image, ImageOps
 
 TARGET_RATIO = 16 / 9  # Samsung Frame TV aspect ratio
 DEFAULT_MATTE_PERCENT = int(os.environ.get("DEFAULT_MATTE_PERCENT", "10"))
@@ -35,7 +35,7 @@ def process_for_tv(
         matte_percent = DEFAULT_MATTE_PERCENT
 
     # Load image
-    img = Image.open(io.BytesIO(image_data))
+    img = _open_upright(image_data)
 
     # Convert to RGB if necessary (handle RGBA, palette, etc.)
     if img.mode in ('RGBA', 'P', 'LA'):
@@ -61,6 +61,11 @@ def process_for_tv(
     output = io.BytesIO()
     img.save(output, format='PNG', optimize=True)
     return output.getvalue()
+
+
+def _open_upright(image_data: bytes) -> Image.Image:
+    """Open an image and apply its EXIF orientation. The TV ignores it, but phone photos need it."""
+    return ImageOps.exif_transpose(Image.open(io.BytesIO(image_data)))
 
 
 def _crop_image(img: Image.Image, crop_percent: int) -> Image.Image:
@@ -169,7 +174,7 @@ def generate_preview(
         Tuple of (original_thumbnail, processed_thumbnail) as JPEG bytes
     """
     # Original thumbnail
-    original = Image.open(io.BytesIO(image_data))
+    original = _open_upright(image_data)
     if original.mode not in ('RGB', 'L'):
         original = original.convert('RGB')
     original.thumbnail((400, 400), Image.Resampling.LANCZOS)

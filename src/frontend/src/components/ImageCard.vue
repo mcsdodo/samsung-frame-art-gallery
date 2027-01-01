@@ -19,7 +19,7 @@
       :src="thumbnailUrl"
       :alt="displayName"
       @error="imgError = true"
-      @load="imgLoaded = true"
+      @load="onImageLoaded"
       :class="{ loaded: imgLoaded }"
     />
     <div v-else class="placeholder">
@@ -51,6 +51,12 @@ const cardRef = ref(null)
 const isVisible = ref(false)
 const imgError = ref(false)
 const imgLoaded = ref(false)
+const loadedSize = ref(null)
+
+const onImageLoaded = (e) => {
+  imgLoaded.value = true
+  loadedSize.value = { width: e.target.naturalWidth, height: e.target.naturalHeight }
+}
 const longPressTimer = ref(null)
 const LONG_PRESS_DELAY = 500
 
@@ -139,8 +145,9 @@ const displayName = computed(() => {
 })
 
 const computedAspectRatio = computed(() => {
-  const w = props.image.width
-  const h = props.image.height
+  // The museum gives no image size, so use the size of the loaded thumbnail
+  const w = props.image.width || loadedSize.value?.width
+  const h = props.image.height || loadedSize.value?.height
 
   if (!w || !h) {
     return 16 / 9  // Default fallback

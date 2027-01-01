@@ -26,7 +26,7 @@ class PreviewCache:
         reframe_offset_y: float = 0.5
     ) -> str:
         """Generate cache key from identifier and processing parameters."""
-        key_string = f"{identifier}|crop={crop_percent}|matte={matte_percent}|reframe={reframe_enabled}|ox={reframe_offset_x:.2f}|oy={reframe_offset_y:.2f}"
+        key_string = f"v2|{identifier}|crop={crop_percent}|matte={matte_percent}|reframe={reframe_enabled}|ox={reframe_offset_x:.2f}|oy={reframe_offset_y:.2f}"
         return hashlib.md5(key_string.encode()).hexdigest()
 
     def _original_path(self, cache_key: str) -> Path:

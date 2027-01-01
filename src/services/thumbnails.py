@@ -4,7 +4,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from io import BytesIO
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageOps
 
 logger = logging.getLogger(__name__)
 
@@ -13,11 +13,13 @@ CACHE_DIR = Path(os.environ.get("THUMBNAILS_DIR", "/thumbnails"))
 IMAGES_DIR = Path(os.environ.get("IMAGES_DIR", "/images"))
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg"}
 MAX_WORKERS = 4
+CACHE_VERSION = "v2"  # v2: EXIF orientation. Change it when the cached content changes
+EXIF_ORIENTATION = 0x0112
 
 
 def get_dimensions_cache_path(image_path: str) -> Path:
     """Generate cache path for image dimensions JSON."""
-    hash_key = hashlib.md5(f"{image_path}|dims".encode()).hexdigest()
+    hash_key = hashlib.md5(f"{image_path}|dims|{CACHE_VERSION}".encode()).hexdigest()
     return CACHE_DIR / f"{hash_key}.dims"
 
 
@@ -43,6 +45,9 @@ def get_image_dimensions(image_path: Path) -> tuple[int, int]:
     try:
         with Image.open(image_path) as img:
             width, height = img.size
+            # Orientations 5 to 8 show the image on its side
+            if img.getexif().get(EXIF_ORIENTATION) in (5, 6, 7, 8):
+                width, height = height, width
     except Exception as e:
         logger.warning(f"Failed to read dimensions for {image_path}: {e}")
         return (0, 0)  # Frontend will fall back to 16:9
@@ -55,7 +60,7 @@ def get_image_dimensions(image_path: Path) -> tuple[int, int]:
 
 def get_cache_path(image_path: str, size: int = 200) -> Path:
     """Generate cache path using MD5 hash of image path and size."""
-    hash_key = hashlib.md5(f"{image_path}|size={size}".encode()).hexdigest()
+    hash_key = hashlib.md5(f"{image_path}|size={size}|{CACHE_VERSION}".encode()).hexdigest()
     return CACHE_DIR / f"{hash_key}.jpg"
 
 
@@ -74,6 +79,7 @@ def generate_thumbnail(image_path: Path, size: int = 200) -> bytes:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
     with Image.open(image_path) as img:
+        img = ImageOps.exif_transpose(img)
         img.thumbnail((size, size), Image.Resampling.LANCZOS)
 
         if img.mode in ("RGBA", "P"):
@@ -112,14 +118,14 @@ def get_valid_cache_keys(size: int = 200) -> set[str]:
     """Get set of valid cache keys for current images."""
     images = get_all_images()
     # Must match the format used in get_cache_path()
-    return {hashlib.md5(f"{p}|size={size}".encode()).hexdigest() for p in images}
+    return {hashlib.md5(f"{p}|size={size}|{CACHE_VERSION}".encode()).hexdigest() for p in images}
 
 
 def get_valid_dims_keys() -> set[str]:
     """Get set of valid dimension cache keys for current images."""
     images = get_all_images()
     # Must match the format used in get_dimensions_cache_path()
-    return {hashlib.md5(f"{p}|dims".encode()).hexdigest() for p in images}
+    return {hashlib.md5(f"{p}|dims|{CACHE_VERSION}".encode()).hexdigest() for p in images}
 
 
 def cleanup_orphaned_thumbnails() -> int:

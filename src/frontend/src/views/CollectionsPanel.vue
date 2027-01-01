@@ -113,8 +113,8 @@
         :selected-collection="selectedCollection"
         @select="selectCollection"
         @create="showNewModal = true"
-        @rename="(c) => { selectedCollectionId = c.id; showRenameModal = true }"
-        @delete="(c) => { selectedCollectionId = c.id; confirmDelete() }"
+        @rename="(c) => { selectCollection(c.id); showRenameModal = true }"
+        @delete="(c) => { selectCollection(c.id); confirmDelete() }"
       />
 
       <div v-if="!selectedCollectionId" class="empty-state">
@@ -318,6 +318,7 @@ const goToLocal = () => {
 }
 
 const selectCollection = (id) => {
+  if (id === selectedCollectionId.value) return
   selectedCollectionId.value = id
   loadCollectionItems()
 }

@@ -335,7 +335,13 @@ const loadOriginalImage = async () => {
   offsetY.value = 0.5
 }
 
-watch(() => [props.reframeEnabled, props.selectedPaths], loadOriginalImage, { immediate: true })
+// Watch the path itself: the parent passes a new array at each render, and the
+// position must not go back to the centre then
+watch(
+  () => (props.reframeEnabled && props.selectedPaths.length === 1 ? props.selectedPaths[0] : null),
+  loadOriginalImage,
+  { immediate: true }
+)
 
 onUnmounted(() => {
   canvasObserver.disconnect()

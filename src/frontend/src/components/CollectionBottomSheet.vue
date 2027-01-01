@@ -20,14 +20,14 @@
             <h3 class="sheet-title">Your Collections</h3>
 
             <div class="sheet-list">
-              <button
+              <div
                 v-for="collection in collections"
                 :key="collection.id"
                 class="sheet-item"
                 :class="{ selected: selectedId === collection.id }"
-                @click="selectAndClose(collection.id)"
                 @contextmenu.prevent="showContextMenu($event, collection)"
               >
+                <button class="item-select" @click="selectAndClose(collection.id)">
                 <div class="item-thumbnail">
                   <img
                     v-if="collection.preview_thumbnail"
@@ -41,7 +41,13 @@
                   <span class="item-count">{{ itemCount(collection.item_count, 'item') }}</span>
                 </div>
                 <span v-if="selectedId === collection.id" class="item-check">✓</span>
-              </button>
+                </button>
+                <button
+                  class="item-menu"
+                  :aria-label="`Options for ${collection.name}`"
+                  @click="showContextMenu($event, collection)"
+                >&#8943;</button>
+              </div>
             </div>
 
             <button class="create-btn" @click="$emit('create'); isExpanded = false">
@@ -102,8 +108,9 @@ const selectAndClose = (id) => {
 }
 
 const showContextMenu = (event, collection) => {
-  contextMenu.x = event.clientX
-  contextMenu.y = event.clientY
+  // Keep the menu inside the window
+  contextMenu.x = Math.max(8, Math.min(event.clientX, window.innerWidth - 128))
+  contextMenu.y = Math.min(event.clientY, window.innerHeight - 120)
   contextMenu.collection = collection
   contextMenu.show = true
 }
@@ -111,6 +118,8 @@ const showContextMenu = (event, collection) => {
 const handleRename = () => {
   emit('rename', contextMenu.collection)
   contextMenu.show = false
+  // The sheet would cover the rename dialog
+  isExpanded.value = false
 }
 
 const handleDelete = () => {
@@ -201,14 +210,32 @@ const handleDelete = () => {
 .sheet-item {
   display: flex;
   align-items: center;
+  background: var(--collection-card-bg);
+  border-radius: 8px;
+}
+
+.item-select {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
   gap: 0.75rem;
   padding: 0.75rem;
-  background: var(--collection-card-bg);
+  background: none;
   border: none;
-  border-radius: 8px;
   color: white;
   cursor: pointer;
   text-align: left;
+}
+
+.item-menu {
+  width: 44px;
+  height: 44px;
+  background: none;
+  border: none;
+  color: white;
+  font-size: 1.25rem;
+  cursor: pointer;
 }
 
 .sheet-item.selected {
@@ -273,6 +300,7 @@ const handleDelete = () => {
 
 .context-menu {
   position: fixed;
+  width: 120px;
   z-index: 1002;
   background: #2a2a4e;
   border-radius: 8px;

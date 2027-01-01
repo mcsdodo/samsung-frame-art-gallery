@@ -226,7 +226,6 @@ samsung-frame-art-gallery/
 |--------|----------|-------------|
 | GET | `/api/met/departments` | List museum departments |
 | GET | `/api/met/highlights` | Get highlighted artworks |
-| GET | `/api/met/medium/{medium}` | Get artworks by medium |
 | GET | `/api/met/search?q=` | Search artworks |
 | GET | `/api/met/object/{id}` | Get artwork details |
 | POST | `/api/met/preview` | Generate processed preview |

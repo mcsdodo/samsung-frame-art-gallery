@@ -151,7 +151,8 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <ul class="ann">
   <li>The start state is "Paintings", "All Departments" and "Highlights" on.</li>
   <li>The media are Paintings, Sculpture, Photographs, Drawings, Prints, Ceramics, Textiles, Furniture and "All Media". The departments come from <code>GET /api/met/departments</code>.</li>
-  <li>The endpoint depends on the filters: <code>/api/met/medium/{medium}</code>, then <code>/api/met/objects</code> with only a department, then <code>/api/met/highlights</code> with no filter.</li>
+  <li>All the filters work together. Browse and search use the same endpoint: <code>GET /api/met/search</code>.</li>
+  <li>If the museum limits the requests, a message says how many images could not load.</li>
   <li>A filter change goes into the URL, clears the selection and loads page 1.</li>
   <li>The card shows the title. The count gives the loaded images and the total of the museum result.</li>
   <li>"Select All" selects the loaded images.</li>
@@ -168,7 +169,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <div><div class="icard a6" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>Woman in a Garden</span></div></div><div class="icard a3" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>Winter Street</span></div></div></div>
 </div></div><div class="abar"><div class="crop"><span>Crop: <span class="inp num">5</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev">Preview</span></div><div class="acts"><span class="btn">+ Collection</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
 <ul class="ann">
-  <li>The search starts 500 ms after the last key, or at once with Enter. It calls <code>GET /api/met/search</code> with the filters.</li>
+  <li>The search starts 500 ms after the last key, or at once with Enter. The filters stay active.</li>
   <li>The &times; shows only with text. It clears the search and goes back to browse.</li>
   <li>The search text is in the URL as <code>?q=</code>, so a link opens the same result.</li>
 </ul>

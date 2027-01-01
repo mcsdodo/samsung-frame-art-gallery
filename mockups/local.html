@@ -209,8 +209,8 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <ul class="ann">
   <li>It opens from "Preview" with "Re-framing" on and one image selected. Crop and Matte are disabled while "Re-framing" is on.</li>
   <li>The canvas is at most 800 px wide, and narrower on a small screen.</li>
-  <li>The blue window is the 16:9 part that the TV shows. A drag moves the window. The start position is the centre.</li>
-  <li>When the drag ends, the app stores the position and calls <code>POST /api/tv/preview</code>. The dialog does not show that result.</li>
+  <li>The blue window is the 16:9 part that the TV shows. A drag moves the window. The start position is the centre, and the window stays where the drag ends.</li>
+  <li>When the drag ends, the app stores the position.</li>
   <li>"Upload All" sends the position with the image.</li>
 </ul>
 </section>
