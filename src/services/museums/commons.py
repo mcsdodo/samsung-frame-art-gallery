@@ -21,7 +21,7 @@ SEARCH_WINDOW = 10000  # The search refuses offset + limit above this
 FREE_LICENSES = ("public domain", "cc0")
 # The server renders only some widths. 960 and 3840 are two of them
 SMALL_WIDTH, LARGE_WIDTH = 960, 3840
-MAX_IDS = 50  # of one request
+MAX_IDS = 50  # of one request. It is also the limit for a search: more files come without their data
 IMAGE_INFO = {
     "action": "query", "format": "json", "formatversion": 2,
     "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata", "iiurlwidth": SMALL_WIDTH,
@@ -48,8 +48,10 @@ class _Text(HTMLParser):
         if tag in self.EMPTY:
             self.parts.append(" ")
             return
-        style = (dict(attrs).get("style") or "").replace(" ", "").lower()
-        if self.hidden or "display:none" in style or tag in ("script", "style"):
+        attrs = {name: value or "" for name, value in attrs}
+        hidden = "display:none" in attrs.get("style", "").replace(" ", "").lower()
+        footnote = "reference" in attrs.get("class", "").split()
+        if self.hidden or hidden or footnote or tag in ("script", "style"):
             self.hidden += 1
         elif tag in ("div", "p", "li"):
             self.parts.append(" ")
@@ -75,8 +77,15 @@ def plain_text(html: str) -> str:
 
 def title_of(html: str, file_name: str) -> str:
     """A painting can have its name in many languages. The hidden part has the English one."""
-    english = re.search(r'(?:P1476,en:|\bLen,)"([^"]+)"', html or "")
+    # The name can contain links, and their attributes have quotes too
+    english = re.search(r'(?:P1476,en:|\bLen,)"(.+?)"\s*</div>', html or "", re.DOTALL)
     return plain_text(english.group(1) if english else html) or file_name.removeprefix("File:").rsplit(".", 1)[0]
+
+
+def artist_of(html: str) -> str:
+    """Files of the Google Art Project have a line about the life of the artist: "Name (1817 - 1900) ..."."""
+    text = plain_text(html)
+    return text.split(" (")[0] if text.endswith("Details on Google Art Project") else text
 
 
 class Commons(Museum):
@@ -92,6 +101,7 @@ class Commons(Museum):
             raise MuseumError(f"{self.name} did not answer: {plain_text(error.get('info') or 'unknown error')}")
 
     def search(self, query: str, filters: Filters, page: int, page_size: int) -> dict:
+        page_size = min(page_size, MAX_IDS)
         offset = (page - 1) * page_size
         if not query:
             return self._start(offset, page, page_size)
@@ -169,7 +179,7 @@ class Commons(Museum):
         return self.artwork(
             object_id=page["pageid"],
             title=title_of(meta.get("ObjectName"), page.get("title", "")),
-            artist=plain_text(meta.get("Artist")),
+            artist=artist_of(meta.get("Artist")),
             date=plain_text(meta.get("DateTimeOriginal")),
             image_url=large,
             image_url_small=small,

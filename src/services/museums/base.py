@@ -31,6 +31,10 @@ class MuseumBusyError(MuseumError):
     """The museum refuses requests for a short time."""
 
 
+class MuseumDownError(MuseumError):
+    """There is no connection to the museum, or it does not answer in time."""
+
+
 class NotFoundError(MuseumError):
     """The museum does not have this page."""
 
@@ -114,7 +118,10 @@ class Museum:
         """The artworks by id, and one error for each artwork that the museum kept back."""
         object_ids = list(object_ids)
         found, errors = {}, []
-        blocked: list[MuseumBusyError] = []  # After this, do not ask for the other artworks
+        # Do not ask for the other artworks if the museum is busy, or after the second connection error:
+        # each one can take API_TIMEOUT. One connection error alone can be an accident
+        blocked: list[MuseumError] = []
+        down: list[MuseumDownError] = []
 
         def load(object_id: int) -> None:
             try:
@@ -127,6 +134,10 @@ class Museum:
                 errors.append(e)
                 if isinstance(e, MuseumBusyError):
                     blocked.append(e)
+                elif isinstance(e, MuseumDownError):
+                    down.append(e)
+                    if len(down) > 1:
+                        blocked.append(e)
 
         with ThreadPoolExecutor(max_workers=5) as pool:
             list(pool.map(load, object_ids))
@@ -192,7 +203,7 @@ class Museum:
                 raise NotFoundError(f"{self.name} does not have this page") from e
             raise MuseumError(f"{self.name} did not answer: HTTP error {e.code}") from e
         except CONNECTION_ERRORS as e:
-            raise MuseumError(f"{self.name} did not answer: {getattr(e, 'reason', e)}") from e
+            raise MuseumDownError(f"{self.name} did not answer: {getattr(e, 'reason', e)}") from e
 
     def check_answer(self, answer: dict) -> None:
         """For a museum that reports an error with the HTTP status 200."""
@@ -213,7 +224,9 @@ class Museum:
                 wait = 2 ** attempt  # 1 s, 2 s
                 _LOGGER.warning(f"{self.name} is busy, next try in {wait} s")
                 time.sleep(wait)
-            except (*CONNECTION_ERRORS, ValueError) as e:
+            except CONNECTION_ERRORS as e:
+                raise MuseumDownError(f"{self.name} did not answer: {e}") from e
+            except ValueError as e:
                 raise MuseumError(f"{self.name} did not answer: {e}") from e
 
     def fetch_image(self, url: str) -> bytes:

@@ -4,8 +4,10 @@ import io
 import json
 import os
 import tempfile
+import threading
 import unittest
 import urllib.error
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 from urllib.parse import parse_qs, parse_qsl, urlsplit
@@ -22,7 +24,7 @@ from src.api import museums as museums_api  # noqa: E402
 from src.services import collections, preview_cache, tv_client, tv_uploads  # noqa: E402
 from src.services.museums import MUSEUMS, Filters, MuseumBusyError, MuseumError, base, commons  # noqa: E402
 from src.services.museums.cleveland import Cleveland  # noqa: E402
-from src.services.museums.commons import START_IDS, Commons, plain_text, title_of  # noqa: E402
+from src.services.museums.commons import START_IDS, Commons, artist_of, plain_text, title_of  # noqa: E402
 from src.services.museums.met import Met  # noqa: E402
 
 FIXTURES = json.loads((Path(__file__).parent / "fixtures" / "museums.json").read_text())
@@ -173,6 +175,18 @@ class MetSearch(MetTest):
             self.search(page_size=100)
         self.assertLessEqual(len(self.urls), 1 + 5 * 3 + 5 * 3)
 
+    def test_no_connection_stops_the_other_requests(self):
+        self.object = lambda i: TimeoutError("timed out")
+        with self.assertRaisesRegex(MuseumError, "The Met did not answer: timed out"):
+            self.search(page_size=100)
+        self.assertLessEqual(len(self.urls), 1 + 2 * 5)
+
+    def test_one_timeout_does_not_stop_the_other_requests(self):
+        self.total = 48
+        self.object = lambda i: TimeoutError("timed out") if i == 1 else met_object(i)
+        ids, r = self.search(page_size=48)
+        self.assertEqual((ids, r["skipped"]), (list(range(2, 49)), 1))
+
     def test_a_removed_object_is_not_an_error(self):
         self.object = lambda i: http_error(404)
         self.assertEqual(self.search()[1]["skipped"], 0)
@@ -226,6 +240,17 @@ class ClevelandSearch(MuseumTest):
         self.assertEqual(len(self.calls), 1)
         self.assertEqual(Cleveland().get(135382), a)
 
+    def test_the_artist_of_a_copy_or_a_workshop(self):
+        memling = {"description": "Hans Memling (Netherlandish, 1494)", "role": "artist"}
+        for creators, artist in (
+            ([memling], "Hans Memling"), ([], "Unknown"), (None, "Unknown"), ([{"qualifier": "near the"}], "Unknown"),
+            ([{**memling, "qualifier": "workshop of"}], "Workshop of Hans Memling"),
+            ([memling, {"description": "Workshop", "qualifier": "and"}], "Hans Memling"),
+        ):
+            with self.subTest(creators):
+                self.reply = lambda url, form: {"data": {**FIXTURES["cleveland_artwork"]["data"], "creators": creators}}
+                self.assertEqual(Cleveland().get(1)["artist"], artist)
+
     def test_only_free_images_and_never_the_tiff(self):
         obj = FIXTURES["cleveland_artwork"]["data"]
         full, web = obj["images"]["full"], obj["images"]["web"]
@@ -274,6 +299,17 @@ class CommonsSearch(MuseumTest):
         self.reply = lambda url, form: {"batchcomplete": True, "query": {"searchinfo": {"totalhits": 0}}}
         r = self.museum.search("zzz", Filters(), 1, 4)
         self.assertEqual((r["objects"], r["total"], r["has_more"]), ([], 0, False))
+
+    def test_a_page_has_at_most_50_files(self):
+        # The museum sends the data of only 50 files, and the next page must start after them
+        self.museum.search("monet", Filters(), 2, 100)
+        form = self.calls[0][1]
+        self.assertEqual((form["gsrlimit"], form["gsroffset"]), ("50", "50"))
+        self.reply = lambda url, form: {"query": {"pages": []}}
+        for page in (1, 2):
+            r = Commons().search("", Filters(), page, 100)
+            self.assertEqual(self.calls[-1][1]["pageids"], "|".join(map(str, START_IDS[50 * page - 50:50 * page])))
+            self.assertEqual((r["page_size"], r["has_more"]), (50, True))
 
     def test_a_busy_search_gets_more_tries_and_then_a_clear_message(self):
         answers = [FIXTURES["commons_busy"], FIXTURES["commons_busy"], FIXTURES["commons_search"]]
@@ -337,6 +373,23 @@ class CommonsSearch(MuseumTest):
             a = self.museum._read(page)
             for name in ("title", "artist", "date"):
                 self.assertNotRegex(a[name] if a else "", "<|QS:|&amp;")
+
+    def test_texts_with_links_and_footnotes(self):
+        for html, title in (
+            ('<i>King</i><div style="display: none;">label QS:Lde,"Karl I."</div><div style="display: none;">label QS:Len,'
+             '"Equestrian portrait of <a href="https://en.wikipedia.org/wiki/Charles_I" class="extiw" title="en:Charles I">'
+             'Charles I</a>"</div>', "Equestrian portrait of Charles I"),
+            ('<i>x</i><div style="display: none;">title QS:P1476,en:"Arrangement in Grey and Black No. 1<sup id="cite_ref-1" '
+             'class="reference"><a href="#cite_note-1"><span class="cite-bracket">[</span>N 1</a></sup>"</div>'
+             '<div style="display: none;">label QS:Len,"Mother"</div>', "Arrangement in Grey and Black No. 1"),
+        ):
+            self.assertEqual(title_of(html, "File:x.jpg"), title)
+        for html, artist in (
+            ('<div class="fn value">\nHovhannes Aivazovsky (1817 - 1900) \u2013 painter (Russian)<br> Born in Feodosia.<br> '
+             '<a href="http://www.googleartproject.com/artist/x/1/">Details on Google Art Project</a></div>', "Hovhannes Aivazovsky"),
+            ("Pieter Brueghel (II)", "Pieter Brueghel (II)"), (None, ""),
+        ):
+            self.assertEqual(artist_of(html), artist)
 
     def test_a_large_portrait_becomes_smaller(self):
         artwork = {"image_url": "https://x/a.jpg", "image_url_small": "https://x/b.jpg", "width": 3840, "height": 5760}
@@ -529,6 +582,50 @@ class MuseumRoutes(MuseumTest):
         self.assertEqual(len(stored()), 3)
         collections.remove_items_from_collection(cid, [items[0]])
         self.assertEqual(stored(), [keys[2], keys[1]])
+
+    def test_museums_without_a_connection_do_not_stop_a_collection(self):
+        both = threading.Barrier(2)
+        answer = self.reply
+
+        def reply(url, form):
+            if "wikimedia" in url:
+                return answer(url, form)
+            if url.endswith("/1") or "/1?" in url:
+                both.wait(5)  # The Met and Cleveland load at the same time
+            return TimeoutError("timed out")
+        self.reply = reply
+        images = Path(os.environ["IMAGES_DIR"])
+        images.mkdir(exist_ok=True)
+        self.addCleanup((images / "mixed.jpg").unlink)
+        (images / "mixed.jpg").write_bytes(picture())
+        items = [{"type": s, "object_id": i} for s in ("met", "cleveland") for i in range(1, 51)]
+        items += [{"type": "commons", "object_id": 155925}, {"type": "local", "path": "mixed.jpg"}]
+        cid = request("/api/collections", {"name": "c"})[1]["id"]
+        request(f"/api/collections/{cid}/items", {"items": items})
+        r = request(f"/api/collections/{cid}/items")[1]
+        self.assertEqual(([i["type"] for i in r["items"]], r["unavailable_count"]), (["commons", "local"], 100))
+        self.assertFalse(both.broken)
+        self.assertLessEqual(len(self.calls), 2 * 2 * 5 + 1)
+
+    def test_covers_do_not_block_the_other_threads(self):
+        for number in range(12):
+            cid = request("/api/collections", {"name": f"c{number}"})[1]["id"]
+            request(f"/api/collections/{cid}/items", {"items": [{"type": "commons", "object_id": number + 1}]})
+        release = threading.Event()
+        self.addCleanup(release.set)
+        self.reply = lambda url, form: release.wait(10) and TimeoutError("timed out")
+
+        async def run():
+            asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(2))
+            covers = asyncio.create_task(collections_api.list_collections())
+            while len(self.calls) < 2:
+                await asyncio.sleep(0.01)
+            try:
+                await asyncio.wait_for(asyncio.to_thread(str), 2)
+            finally:
+                release.set()
+            return await covers
+        self.assertEqual({c["preview_thumbnail"] for c in asyncio.run(run())["collections"]}, {None})
 
     def test_old_collections_and_records_stay_valid(self):
         collections.COLLECTIONS_FILE.write_text(json.dumps({"version": 1, "collections": [{

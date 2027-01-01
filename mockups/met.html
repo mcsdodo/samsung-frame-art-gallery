@@ -219,6 +219,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <li>The first list is the museum: "The Met", "Cleveland" or "Wikimedia Commons" (see frame 7). This frame shows The Met.</li>
   <li>Without a search text, the start state is "Paintings", "All Departments" and "Highlights" on.</li>
   <li>The media are Paintings, Sculpture, Photographs, Drawings, Prints, Ceramics, Textiles, Furniture and "All Media". The departments come from <code>GET /api/museums/met/departments</code>.</li>
+  <li>The list of the departments is at most 188 px wide, so that the museum list fits on the same line. The name of a chosen department can be cut.</li>
   <li>All the filters work together. Browse and search use the same endpoint: <code>GET /api/museums/{source}/search</code>.</li>
   <li>If the museum keeps some images back, a message says how many images could not load.</li>
   <li>A filter change goes into the URL, clears the selection and loads page 1.</li>
@@ -253,8 +254,14 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
   <div><div class="icard a6" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>Woman in a Garden</span></div></div><div class="icard a3" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>Winter Street</span></div></div></div>
 </div></div><div class="more"><span class="spin"></span>Loading more...</div></div></div></div>
+<p class="cap" style="margin-top:16px">The next page did not load</p><div class="window panel" style="height:390px"><div class="col"><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/48 loaded, 857 total)</span></div><div class="grid">
+  <div><div class="icard a4" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>Storm on the Coast</span></div></div></div>
+  <div><div class="icard a5" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>City at Night</span></div></div></div>
+  <div><div class="icard a2" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>Bowl of Plums</span></div></div></div>
+</div><div class="msg" style="flex-direction:column;gap:1rem;color:#ff9999;text-align:center">Could not load more artwork: Wikimedia Commons is too busy now. Try again in a minute<span class="btn">Try again</span></div></div></div></div>
 <ul class="ann">
   <li>A scroll near the end first shows the loaded images, 24 at a time. Then it loads the next page from the museum. The list keeps the place of the user.</li>
+  <li>If the next page does not load, the message shows below the pictures, and for a short time also as a toast. "Try again" asks for the same page. The pictures and the selection stay. A scroll does not ask again.</li>
   <li>The server removes pictures that are not free. If a page then has fewer than 24 pictures, the app loads the next pages at once, at most 5 pages.</li>
 </ul>
 </section>

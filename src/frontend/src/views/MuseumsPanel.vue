@@ -40,7 +40,7 @@
           <option value="Photograph">Photographs</option>
           <option value="">All Types</option>
         </select>
-        <select v-if="'department' in filters" v-model="filters.department" @change="onFilterChange('department')">
+        <select v-if="'department' in filters" class="department" v-model="filters.department" @change="onFilterChange('department')">
           <option :value="null">All Departments</option>
           <option
             v-for="dept in departments"
@@ -70,7 +70,7 @@
       :has-more-external="hasMore"
       :total-count="totalCount"
       :error="loadError"
-      @retry="loadArtwork()"
+      @retry="loadArtwork(artwork.length > 0)"
       @toggle="toggleSelection"
       @select-all="selectAll"
       @preview="(img) => $emit('preview', img)"
@@ -309,13 +309,10 @@ const loadArtwork = async (append = false) => {
   } catch (e) {
     console.error('Failed to load artwork:', e)
     if (number !== searchNumber) return
-    if (append) {
-      // A new scroll asks for the same page
-      showToast(`Could not load more artwork: ${e.message}`, 'error')
-    } else {
-      hasMore.value = false
-      loadError.value = `Could not load the artwork: ${e.message}`
-    }
+    // "Try again" asks for the same page
+    if (!append) hasMore.value = false
+    loadError.value = `Could not load ${append ? 'more' : 'the'} artwork: ${e.message}`
+    if (append) showToast(loadError.value, 'error')
   } finally {
     if (number === searchNumber) {
       loading.value = false
@@ -572,6 +569,13 @@ defineExpose({ loadMore, hasMore })
 /* As wide as the name of the museum, so that the filters stay on one line */
 .source {
   field-sizing: content;
+}
+
+/* Some names are long. This is the room that the list of the museums needs on the same line */
+@media (min-width: 768px) {
+  .department {
+    max-width: 188px;
+  }
 }
 
 .highlights-filter {

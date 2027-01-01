@@ -48,12 +48,15 @@ class Cleveland(Museum):
         image = large if large.get("url") else web
         if not image.get("url") or obj.get("share_license_status") != "CC0":
             return None
-        creators = obj.get("creators") or [{}]
+        creator = (obj.get("creators") or [{}])[0]
+        # "Claude Monet (French, 1840-1926)"
+        artist = (creator.get("description") or "").split(" (")[0]
+        if artist and (qualifier := creator.get("qualifier")):  # "workshop of", "attributed to"
+            artist = f"{qualifier[0].upper()}{qualifier[1:]} {artist}"
         return self.artwork(
             object_id=obj["id"],
             title=obj.get("title"),
-            # "Claude Monet (French, 1840-1926)"
-            artist=(creators[0].get("description") or "").split(" (")[0],
+            artist=artist,
             date=obj.get("creation_date"),
             medium=obj.get("technique"),
             department=obj.get("department"),

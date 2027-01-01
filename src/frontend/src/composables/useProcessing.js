@@ -18,16 +18,22 @@ export function useProcessing(selectedIds, fetchPreviews) {
   const previewLoading = ref(false)
   const previews = ref([])
 
+  let lastRequest = 0
+
+  // A slow answer for an older selection must not replace the preview of the new one
   const loadPreviews = async () => {
+    const request = ++lastRequest
     previewLoading.value = true
     previews.value = []
     try {
-      previews.value = await fetchPreviews()
+      const loaded = await fetchPreviews()
+      if (request === lastRequest) previews.value = loaded
     } catch (e) {
+      if (request !== lastRequest) return
       console.error('Preview failed:', e)
       showToast(`Could not make the preview: ${e.message}`, 'error')
     } finally {
-      previewLoading.value = false
+      if (request === lastRequest) previewLoading.value = false
     }
   }
 

@@ -1,6 +1,7 @@
 from urllib.parse import quote
 import asyncio
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Optional
@@ -17,13 +18,16 @@ from src.services.collections import (
     CollectionItem,
 )
 from src.services.local_images import is_valid_image, resolve_image
-from src.services.museums import MUSEUMS
+from src.services.museums import MUSEUMS, Museum
 from src.services.thumbnails import get_image_dimensions
 from src.services.tv_client import keys_on_tv
 
 _LOGGER = logging.getLogger(__name__)
 
 router = APIRouter()
+
+# The covers have their own threads: a museum that hangs must not stop the calls to the TV
+cover_threads = ThreadPoolExecutor(max_workers=16, thread_name_prefix="cover")
 
 
 class CreateCollectionRequest(BaseModel):
@@ -58,7 +62,7 @@ async def cover_thumbnail(collection) -> Optional[str]:
         return None
     try:
         # One try only: a cover must not make the list slow
-        artwork = await asyncio.to_thread(museum.get, item.object_id, 1)
+        artwork = await asyncio.get_running_loop().run_in_executor(cover_threads, museum.get, item.object_id, 1)
     except Exception:
         return None
     return artwork["image_url_small"] if artwork else None
@@ -144,19 +148,22 @@ async def delete_existing_collection(collection_id: str):
 
 def museum_artworks(items: list[CollectionItem]) -> dict[tuple[str, int], dict]:
     """The artworks of the museum items, by type and object id. An item that does not load is not in it."""
-    artworks = {}
-    for museum in MUSEUMS.values():
-        ids = [item.object_id for item in items if item.type == museum.id and item.object_id]
-        if not ids:
-            continue
+    ids = {id: [i.object_id for i in items if i.type == id and i.object_id] for id in MUSEUMS}
+
+    def load(museum: Museum) -> dict[tuple[str, int], dict]:
         try:
-            found, _ = museum.get_many(ids)
+            found, _ = museum.get_many(ids[museum.id])
         except Exception:  # One museum must not stop the others
             _LOGGER.exception(f"Failed to load the artworks of {museum.name}")
-            continue
+            return {}
         on_tv = keys_on_tv(museum.id)
-        artworks |= {(museum.id, i): {**artwork, "on_tv": str(i) in on_tv} for i, artwork in found.items()}
-    return artworks
+        return {(museum.id, i): {**artwork, "on_tv": str(i) in on_tv} for i, artwork in found.items()}
+
+    museums = [m for m in MUSEUMS.values() if ids[m.id]]
+    if not museums:
+        return {}
+    with ThreadPoolExecutor(len(museums)) as pool:
+        return {key: artwork for found in pool.map(load, museums) for key, artwork in found.items()}
 
 
 # Without "async" it runs in a thread: a slow network folder must not stop the other requests

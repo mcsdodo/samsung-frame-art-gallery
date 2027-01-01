@@ -58,6 +58,11 @@
           <div class="spinner"></div>
           <span>Loading more...</span>
         </div>
+        <!-- The next page failed. A short list cannot scroll to ask for it again -->
+        <div v-else-if="error && !hasMoreInternal" class="load-error" role="alert">
+          <p>{{ error }}</p>
+          <button @click="$emit('retry')">Try again</button>
+        </div>
       </div>
     </div>
   </div>
@@ -113,8 +118,9 @@ const loadMore = () => {
   if (hasMoreInternal.value) {
     // Still have local images to reveal
     displayCount.value = Math.min(displayCount.value + BATCH_SIZE, props.images.length)
-  } else if (props.hasMoreExternal) {
-    // Need to fetch more from API
+  } else if (props.hasMoreExternal && !props.error) {
+    // Need to fetch more from API. After an error only the button asks again: the message changes the
+    // height of the list, and that is a new scroll
     emit('load-more')
   }
 }
