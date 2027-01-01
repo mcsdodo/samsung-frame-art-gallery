@@ -95,8 +95,6 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .a5 { background: linear-gradient(135deg, #d9a5a0, #6b3a4b); } .a6 { background: linear-gradient(135deg, #c2b280, #4a4a2a); }
 .abar { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; background: var(--bar); border-top: 1px solid var(--line); gap: 1rem; flex-wrap: wrap; }
 .abar .acts { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.crop { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; font-size: 0.9rem; color: #aaa; }
-.crop > span { display: flex; align-items: center; gap: 0.5rem; }
 .muted { color: #888; font-size: 0.9rem; }
 /* Dialogs */
 .over { position: absolute; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; }
@@ -137,15 +135,42 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .window.phone .abar { flex: none; flex-wrap: nowrap; gap: 8px; padding: 8px 12px; }
 .window.phone .abar .btn { min-height: 44px; padding: 0 14px; font-size: 14px; display: flex; align-items: center; justify-content: center; }
 .window.phone .abar .btn.pri { flex: 1; padding: 0 8px; }
-.wall { flex: none; padding: 16px; background: #07070d; }
-.wall > div { aspect-ratio: 16/9; background: white; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.pset { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 16px; color: #ccc; background: var(--bar); }
+/* The editor (PictureEditor.vue) */
+.ed { display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--bar); }
+.ed .est { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; overflow: hidden; background: #07070d; }
+.ed .fr { position: relative; width: calc(100% - 48px); aspect-ratio: 16/9; background: white; }
+.ed .fr > div { position: absolute; }
+.ed .fr::after { content: ""; position: absolute; inset: 0; box-shadow: 0 0 0 2px var(--blue), 0 0 0 2000px rgba(7,7,13,0.7); }
+.ed .hint { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 12px; background: rgba(7,7,13,0.75); color: white; font-size: 13px; white-space: nowrap; }
+.ed .phdr { height: 52px; border: none; }
+.ed .phdr .t { font-size: 1rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.ed .ctl2 { display: grid; gap: 8px; padding: 12px; color: #ccc; font-size: 14px; }
+.ed .md { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ed .md > span { height: 54px; display: grid; justify-items: center; align-content: center; gap: 5px; border-radius: 4px; background: var(--line); font: 500 13px Arial, sans-serif; white-space: nowrap; }
+.ed .md > span.on { background: var(--blue); color: white; }
+.ed .md i { position: relative; width: 32px; height: 18px; border: 1.5px solid currentColor; border-radius: 2px; }
+.ed .md i b { position: absolute; background: currentColor; }
+.ed .fall, .ed .nx { display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--field); color: white; font: 500 14px Arial, sans-serif; }
+.ed .fall { height: 44px; }
+.ed .fall.off { opacity: 0.5; }
+.ed .nx { margin-left: auto; padding: 0 16px; }
+.ed .stp { display: flex; gap: 6px; height: 48px; }
+.ed .stp > i { position: relative; width: 48px; height: 48px; flex: none; border-radius: 4px; border: 2px solid transparent; }
+.ed .stp > i.on { border-color: var(--blue); }
 .slid > span { display: flex; justify-content: space-between; }
+.slid > span strong { color: #ffaa00; font-weight: 500; }
 .slid > div { height: 44px; display: flex; align-items: center; position: relative; }
 .slid > div::before { content: ""; flex: 1; height: 7px; border-radius: 4px; border: 1px solid #767676; background: linear-gradient(var(--blue), var(--blue)) 0 0 / var(--v) 100% no-repeat #3b3b3b; }
 .slid > div::after { content: ""; position: absolute; left: calc(var(--v) - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--blue); }
-.rfr { display: flex; align-items: center; gap: 12px; min-height: 44px; }
-.rfr .cb { width: 20px; height: 20px; line-height: 18px; }
+.ed.side2 { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 320px; }
+.ed.side2 .est { grid-row: 1 / -1; }
+.ed.side2 .phdr, .ed.side2 .ctl2, .ed.side2 .abar { grid-column: 2; }
+.ed.side2 .ctl2 { align-content: start; gap: 16px; padding: 12px 16px; }
+.ed .abar .btn { min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.ed .abar .btn.pri { flex: 1; }
+.emark { position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; border-radius: 4px; background: var(--blue); }
+.emark svg { display: block; width: 14px; margin: 3px; fill: none; stroke: white; stroke-width: 2; }
+.stp .emark { top: 2px; right: 2px; }
 .ptoast { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 0.75rem 1.5rem; border-radius: 8px; color: white; background: #2d5a3d; }
 .ptoast.err { background: #5a2d2d; }
 /* The list settings, and the upload progress (UploadDock.vue) */
@@ -186,7 +211,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <body>
 <header class="page">
 <h1>Museums (current state)</h1>
-<p>The Museums tab: browse, search and upload public domain art from The Met, Cleveland and Wikimedia Commons. It shares the preview, the full image and the collection picker with <a href="local.html">Local</a>.</p>
+<p>The Museums tab: browse, search and upload public domain art from The Met, Cleveland and Wikimedia Commons. It shares the editor, the full image and the collection picker with <a href="local.html">Local</a>.</p>
 <p>The data is invented, and the pictures are plain gradients. The source is <code>mockups/met.html</code>.</p>
 <p>An orange dashed box with the tag "Proposal (task NN)" marks a change that is not built yet. This page has no open proposal.</p>
 <div class="pagenav"><a href="index.html">All mockups</a> <a href="local.html">Local</a> <span class="here">Museums</span> <a href="collections.html">Collections</a> <a href="tv.html">TV</a></div>
@@ -204,7 +229,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span><b class="tv">On TV</b></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
   <div><div class="icard a6" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>Woman in a Garden</span></div></div><div class="icard a3" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>Winter Street</span></div></div></div>
-</div></div><div class="abar"><div class="crop"><span>Crop: <span class="inp num">5</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev off">Preview</span></div><div class="acts"><span class="btn off">+ Collection</span><span class="btn off">Upload (0)</span><span class="btn pri off">Upload &amp; Display</span></div></div></div>
+</div></div><div class="abar"><span class="btn off">Edit</span><div class="acts"><span class="btn off">+ Collection</span><span class="btn off">Upload (0)</span><span class="btn pri off">Upload &amp; Display</span></div></div></div>
 <div class="vline"></div>
 <div class="side"><div class="tabs"><span>&nbsp;</span></div>
 <div class="phead"><span class="ctl"><span class="h">TV Artwork</span><span class="slide"><span class="lab"><span class="cb"></span> Slideshow</span></span></span><span class="lset"><span class="sel">Newest first</span><span class="btn line">Refresh</span></span></div>
@@ -225,7 +250,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <li>A filter change goes into the URL, clears the selection and loads page 1.</li>
   <li>The card shows the title. "On TV" has the same meaning as in Local. The count gives the loaded images and the total of the museum result.</li>
   <li>"Select All" selects the loaded images.</li>
-  <li>This tab has no "Re-framing".</li>
+  <li>"Edit" opens the editor (frame 4).</li>
 </ul>
 </section>
 
@@ -236,7 +261,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <div><div class="icard a4 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a1 sel1" style="aspect-ratio:16/9"><span class="cb on">&#10003;</span><div class="nm"><span>River Bridge</span><b class="tv">On TV</b></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
   <div><div class="icard a6" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>Woman in a Garden</span></div></div><div class="icard a3" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>Winter Street</span></div></div></div>
-</div></div><div class="abar"><div class="crop"><span>Crop: <span class="inp num">5</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev">Preview</span></div><div class="acts"><span class="btn">+ Collection</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
+</div></div><div class="abar"><span class="btn">Edit</span><div class="acts"><span class="btn">+ Collection</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
 <ul class="ann">
   <li>The search starts 500 ms after the last key, or at once with Enter.</li>
   <li>A search text starts with "All Media" and with "Highlights" off, because the start filters hide most of the results. The controls show this.</li>
@@ -266,15 +291,14 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 </ul>
 </section>
 
-<section class="frame half" data-board="met-low-resolution">
-<h2>4. Low resolution warning</h2>
-<div class="stage"><div class="dlg" style="width:500px;border-radius:8px;padding:1.5rem;gap:1rem"><b style="color:#ffaa00;font-size:1.17rem">Low Resolution Warning</b><span style="color:#aaa;line-height:1.2">The following images may be smaller than your TV's 4K resolution (3840 &times; 2160) and could appear pixelated:</span><div><div style="display:flex;justify-content:space-between;padding:0.5rem;border-bottom:1px solid var(--line)"><b style="color:white">Red Hills</b><span style="color:#ff6666;font-family:monospace">3000 &times; 2000</span></div><div style="display:flex;justify-content:space-between;padding:0.5rem;border-bottom:1px solid var(--line)"><b style="color:white">River Bridge</b><span style="color:#ff6666;font-family:monospace">Resolution unknown</span></div></div><div style="display:flex;justify-content:flex-end;gap:1rem"><span class="btn">Cancel</span><span class="btn pri">Upload Anyway</span></div></div></div>
+<section class="frame half" data-board="met-editor">
+<h2>4. The editor</h2>
+<div class="window phone"><div class="ed "><div class="phdr pprev"><span class="t">Woman in a Garden</span><span class="hb">Done</span></div><div class="est"><div class="fr"><div class="a6" style="left:0.0%;top:-22.2%;width:100.0%;height:222.2%"></div></div></div><div class="ctl2"><div class="md"><span class="x0"><i><b style="inset:0"></b></i>Fill screen</span><span class="x0"><i><b style="top:0;bottom:0;left:8px;right:8px"></b></i>Whole picture</span><span class="x0"><i><b style="top:3px;bottom:3px;left:10px;right:10px"></b></i>With border</span></div><div class="slid"><span>Zoom</span><div style="--v:48%"></div></div></div><div class="abar"><span class="btn">Upload (1)</span><span class="btn pri">Upload &amp; Display</span></div></div></div>
 <ul class="ann">
-  <li>It opens from "Upload", "Upload &amp; Display" and "Upload All", also in the phone preview, if the image for the TV, with its crop and matte, has fewer than 3840 x 2160 pixels.</li>
-  <li>The Met gives no size. If a size is unknown, the app loads the full image first to measure it. If that fails, the row says "Resolution unknown".</li>
-  <li>The largest image of Cleveland has 3400 px. With the usual matte this is large enough, and no warning opens.</li>
-  <li>While the app measures the images, the upload buttons are disabled.</li>
-  <li>"Upload Anyway" adds all the images to the upload queue (see <a href="local.html">Local</a>, frame 13), and the selection clears. "Cancel" keeps the selection and adds nothing.</li>
+  <li>"Edit" opens the same editor as in <a href="local.html">Local</a> (frames 4, 5 and 11).</li>
+  <li>It uses the small picture of the grid, so a large zoom looks soft. The TV gets the full picture.</li>
+  <li>The Met gives no size. The editor then uses the ratio of the small picture, and it does not show "Low resolution". The row in the upload queue shows it after the upload.</li>
+  <li>An upload does not ask about the resolution, and the browser does not load the full picture.</li>
 </ul>
 </section>
 
@@ -295,11 +319,11 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div><p class="cap">A search with a selection</p><div class="window phone"><div class="phdr psel"><span class="hb x">&times;</span><span class="t">2 selected</span><span class="hb">Select All</span><span class="hb" style="max-width:112px">+ Collection</span></div><div class="phead"><span style="display:flex;gap:8px;width:100%"><span class="sel">The Met</span><span class="inp" style="flex:1"><span>harbour</span><span style="color:#888">&times;</span></span></span><span class="sel" style="flex:1">All Media</span><span class="sel" style="flex:1"><span style="overflow:hidden">All Departments</span></span><span class="lab"><span class="cb"></span> Highlights</span></div><div class="gbox"><div class="grid">
   <div><div class="icard a4 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>Harbour at Dawn</span></div></div><div class="icard a6 sel1" style="aspect-ratio:4/5"><span class="cb on">&#10003;</span><div class="nm"><span>Woman in a Garden</span></div></div><div class="icard a3" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>Winter Street</span></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a1" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>River Bridge</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>Still Life with Pears</span></div></div></div>
-</div></div><div class="abar"><span class="btn">Preview</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
+</div></div><div class="abar"><span class="btn">Edit</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
 <ul class="ann">
   <li>The museum and the search share the first line. The filters share the line below it, so a long name is cut. Wikimedia Commons has no filters, so it has only the first line.</li>
   <li>The total number of results does not show on the phone.</li>
-  <li>The header, the action bar and the preview with a selection work as in <a href="local.html">Local</a> (frames 10 and 11). The preview has no "Re-framing".</li>
+  <li>The header, the action bar and the editor with a selection work as in <a href="local.html">Local</a> (frames 10 and 11).</li>
 </ul>
 </section>
 
@@ -323,7 +347,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <li>The browser remembers the choice. The URL has it as <code>museum=cleveland</code>, and the URL comes first. A link does not change the choice that the browser remembers.</li>
   <li>An old link with <code>tab=met</code> opens The Met.</li>
   <li>If a museum is busy or does not answer, its message shows with "Try again". The other museums continue to work.</li>
-  <li>The large view, the preview, the collections, the upload queue and the "On TV" marks work the same for each museum.</li>
+  <li>The large view, the editor, the collections, the upload queue and the "On TV" marks work the same for each museum.</li>
 </ul>
 </section>
 

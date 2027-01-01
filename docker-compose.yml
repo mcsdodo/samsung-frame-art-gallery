@@ -11,6 +11,5 @@ services:
       - ./data:/app/data
     environment:
       - TV_IP=${TV_IP:-}
-      - DEFAULT_CROP_PERCENT=${DEFAULT_CROP_PERCENT:-5}
       - DEFAULT_MATTE_PERCENT=${DEFAULT_MATTE_PERCENT:-10}
     restart: unless-stopped

@@ -1,0 +1,62 @@
+{
+  "about": [
+    "Cutouts of task 22, for the backend and the frontend tests. The numbers are exact fractions, not output of the app.",
+    "cutout: x and w are parts of the picture width, y of the height. start: the mode of a picture without a cutout.",
+    "output: the image for the TV. picture: the place of the picture in it (left, top, right, bottom). source: the part of the original picture.",
+    "used: the cutout that the server uses, if the sent one is outside the limits (min_w, max_w).",
+    "Tolerance: 0.000001 for cutouts, 1 pixel for boxes, 0 for output and low_res."
+  ],
+  "pictures": [
+    {"name": "landscape 3:2", "width": 6000, "height": 4000, "start": "fill", "fill": {"x": 0.0, "y": 0.078125, "w": 1.0}, "whole": {"x": -0.092592593, "y": 0.0, "w": 1.185185185}, "border": {"x": -0.27037037, "y": -0.15, "w": 1.540740741}, "min_w": 0.25, "max_w": 2.251851852},
+    {"name": "landscape 4:3", "width": 4592, "height": 3056, "start": "fill", "fill": {"x": 0.0, "y": 0.077388743, "w": 1.0}, "whole": {"x": -0.091560201, "y": 0.0, "w": 1.183120403}, "border": {"x": -0.269337979, "y": -0.15026178, "w": 1.538675958}, "min_w": 0.25, "max_w": 2.249787069},
+    {"name": "square", "width": 3000, "height": 3000, "start": "fill", "fill": {"x": 0.0, "y": 0.21875, "w": 1.0}, "whole": {"x": -0.388888889, "y": 0.0, "w": 1.777777778}, "border": {"x": -0.566666667, "y": -0.1, "w": 2.133333333}, "min_w": 0.25, "max_w": 2.844444444},
+    {"name": "portrait 2:3", "width": 4000, "height": 6000, "start": "border", "fill": {"x": 0.0, "y": 0.3125, "w": 1.0}, "whole": {"x": -0.833333333, "y": 0.0, "w": 2.666666667}, "border": {"x": -1.1, "y": -0.1, "w": 3.2}, "min_w": 0.25, "max_w": 4.266666667},
+    {"name": "phone portrait", "width": 3024, "height": 4032, "start": "border", "fill": {"x": 0.0, "y": 0.2890625, "w": 1.0}, "whole": {"x": -0.685185185, "y": 0.0, "w": 2.37037037}, "border": {"x": -0.922222222, "y": -0.1, "w": 2.844444444}, "min_w": 0.25, "max_w": 3.792592593},
+    {"name": "exactly 16:9", "width": 3840, "height": 2160, "start": "fill", "fill": {"x": 0.0, "y": 0.0, "w": 1.0}, "whole": {"x": 0.0, "y": 0.0, "w": 1.0}, "border": {"x": -0.177777778, "y": -0.177777778, "w": 1.355555556}, "min_w": 0.25, "max_w": 2.066666667},
+    {"name": "nearly 16:9", "width": 3000, "height": 1688, "start": "fill", "fill": {"x": 0.0, "y": 0.000148104, "w": 1.0}, "whole": {"x": -0.000148148, "y": 0.0, "w": 1.000296296}, "border": {"x": -0.177925926, "y": -0.177725118, "w": 1.355851852}, "min_w": 0.25, "max_w": 2.066962963},
+    {"name": "slightly higher than 16:9", "width": 1920, "height": 1200, "start": "fill", "fill": {"x": 0.0, "y": 0.05, "w": 1.0}, "whole": {"x": -0.055555556, "y": 0.0, "w": 1.111111111}, "border": {"x": -0.233333333, "y": -0.16, "w": 1.466666667}, "min_w": 0.25, "max_w": 2.177777778},
+    {"name": "small", "width": 800, "height": 600, "start": "fill", "fill": {"x": 0.0, "y": 0.125, "w": 1.0}, "whole": {"x": -0.166666667, "y": 0.0, "w": 1.333333333}, "border": {"x": -0.344444444, "y": -0.133333333, "w": 1.688888889}, "min_w": 0.25, "max_w": 2.4},
+    {"name": "odd", "width": 1001, "height": 777, "start": "fill", "fill": {"x": 0.0, "y": 0.137668919, "w": 1.0}, "whole": {"x": -0.18997669, "y": 0.0, "w": 1.37995338}, "border": {"x": -0.367754468, "y": -0.128828829, "w": 1.735508936}, "min_w": 0.25, "max_w": 2.446620047},
+    {"name": "one pixel higher than wide", "width": 2999, "height": 3000, "start": "border", "fill": {"x": 0.0, "y": 0.21884375, "w": 1.0}, "whole": {"x": -0.389185284, "y": 0.0, "w": 1.778370568}, "border": {"x": -0.567022341, "y": -0.1, "w": 2.134044682}, "min_w": 0.25, "max_w": 2.845392909},
+    {"name": "wide scroll 10:1", "width": 10000, "height": 1000, "start": "fill", "fill": {"x": 0.411111111, "y": 0.0, "w": 0.177777778}, "whole": {"x": 0.0, "y": -2.3125, "w": 1.0}, "border": {"x": -0.1, "y": -2.875, "w": 1.2}, "min_w": 0.044444444, "max_w": 1.6},
+    {"name": "tall scroll 1:10", "width": 1000, "height": 10000, "start": "border", "fill": {"x": 0.0, "y": 0.471875, "w": 1.0}, "whole": {"x": -8.388888889, "y": 0.0, "w": 17.777777778}, "border": {"x": -10.166666667, "y": -0.1, "w": 21.333333333}, "min_w": 0.25, "max_w": 28.444444444}
+  ],
+  "renders": [
+    {"name": "landscape 3:2, fill", "width": 6000, "height": 4000, "cutout": {"x": 0.0, "y": 0.078125, "w": 1.0}, "output": [3840, 2160], "low_res": false, "picture": [0.0, 0.0, 3840.0, 2160.0], "source": [0.0, 312.5, 6000.0, 3687.5]},
+    {"name": "portrait 2:3, fill", "width": 4000, "height": 6000, "cutout": {"x": 0.0, "y": 0.3125, "w": 1.0}, "output": [3840, 2160], "low_res": false, "picture": [0.0, 0.0, 3840.0, 2160.0], "source": [0.0, 1875.0, 4000.0, 4125.0]},
+    {"name": "nearly 16:9, fill", "width": 3000, "height": 1688, "cutout": {"x": 0.0, "y": 0.000148104, "w": 1.0}, "output": [2992, 1683], "low_res": false, "picture": [0.0, 0.0, 2992.0, 1683.0], "source": [0.0, 0.25, 3000.0, 1687.75]},
+    {"name": "small, fill", "width": 800, "height": 600, "cutout": {"x": 0.0, "y": 0.125, "w": 1.0}, "output": [800, 450], "low_res": true, "picture": [0.0, 0.0, 800.0, 450.0], "source": [0.0, 75.0, 800.0, 525.0]},
+    {"name": "wide scroll 10:1, fill", "width": 10000, "height": 1000, "cutout": {"x": 0.411111111, "y": 0.0, "w": 0.177777778}, "output": [1776, 999], "low_res": true, "picture": [0.0, 0.0, 1776.0, 999.0], "source": [4111.111, 0.0, 5888.889, 1000.0]},
+    {"name": "tall scroll 1:10, fill", "width": 1000, "height": 10000, "cutout": {"x": 0.0, "y": 0.471875, "w": 1.0}, "output": [992, 558], "low_res": true, "picture": [0.0, 0.0, 992.0, 558.0], "source": [0.0, 4718.75, 1000.0, 5281.25]},
+    {"name": "landscape 3:2, whole", "width": 6000, "height": 4000, "cutout": {"x": -0.092592593, "y": 0.0, "w": 1.185185185}, "output": [3840, 2160], "low_res": false, "picture": [300.0, 0.0, 3540.0, 2160.0], "source": [0.0, 0.0, 6000.0, 4000.0]},
+    {"name": "portrait 2:3, whole", "width": 4000, "height": 6000, "cutout": {"x": -0.833333333, "y": 0.0, "w": 2.666666667}, "output": [3840, 2160], "low_res": false, "picture": [1200.0, 0.0, 2640.0, 2160.0], "source": [0.0, 0.0, 4000.0, 6000.0]},
+    {"name": "nearly 16:9, whole", "width": 3000, "height": 1688, "cutout": {"x": -0.000148148, "y": 0.0, "w": 1.000296296}, "output": [2992, 1683], "low_res": false, "picture": [0.0, 0.0, 2992.0, 1683.0], "source": [0.0, 0.0, 3000.0, 1688.0]},
+    {"name": "small, whole", "width": 800, "height": 600, "cutout": {"x": -0.166666667, "y": 0.0, "w": 1.333333333}, "output": [1056, 594], "low_res": true, "picture": [132.0, 0.0, 924.0, 594.0], "source": [0.0, 0.0, 800.0, 600.0]},
+    {"name": "wide scroll 10:1, whole", "width": 10000, "height": 1000, "cutout": {"x": 0.0, "y": -2.3125, "w": 1.0}, "output": [3840, 2160], "low_res": false, "picture": [0.0, 888.0, 3840.0, 1272.0], "source": [0.0, 0.0, 10000.0, 1000.0]},
+    {"name": "tall scroll 1:10, whole", "width": 1000, "height": 10000, "cutout": {"x": -8.388888889, "y": 0.0, "w": 17.777777778}, "output": [3840, 2160], "low_res": false, "picture": [1812.0, 0.0, 2028.0, 2160.0], "source": [0.0, 0.0, 1000.0, 10000.0]},
+    {"name": "landscape 3:2, border", "width": 6000, "height": 4000, "cutout": {"x": -0.27037037, "y": -0.15, "w": 1.540740741}, "output": [3840, 2160], "low_res": false, "picture": [673.846, 249.231, 3166.154, 1910.769], "source": [0.0, 0.0, 6000.0, 4000.0]},
+    {"name": "portrait 2:3, border", "width": 4000, "height": 6000, "cutout": {"x": -1.1, "y": -0.1, "w": 3.2}, "output": [3840, 2160], "low_res": false, "picture": [1320.0, 180.0, 2520.0, 1980.0], "source": [0.0, 0.0, 4000.0, 6000.0]},
+    {"name": "nearly 16:9, border", "width": 3000, "height": 1688, "cutout": {"x": -0.177925926, "y": -0.177725118, "w": 1.355851852}, "output": [3840, 2160], "low_res": false, "picture": [503.916, 283.217, 3336.084, 1876.783], "source": [0.0, 0.0, 3000.0, 1688.0]},
+    {"name": "small, border", "width": 800, "height": 600, "cutout": {"x": -0.344444444, "y": -0.133333333, "w": 1.688888889}, "output": [1344, 756], "low_res": true, "picture": [274.105, 79.579, 1069.895, 676.421], "source": [0.0, 0.0, 800.0, 600.0]},
+    {"name": "wide scroll 10:1, border", "width": 10000, "height": 1000, "cutout": {"x": -0.1, "y": -2.875, "w": 1.2}, "output": [3840, 2160], "low_res": false, "picture": [320.0, 920.0, 3520.0, 1240.0], "source": [0.0, 0.0, 10000.0, 1000.0]},
+    {"name": "tall scroll 1:10, border", "width": 1000, "height": 10000, "cutout": {"x": -10.166666667, "y": -0.1, "w": 21.333333333}, "output": [3840, 2160], "low_res": false, "picture": [1830.0, 180.0, 2010.0, 1980.0], "source": [0.0, 0.0, 1000.0, 10000.0]},
+    {"name": "2000 px wide", "width": 6000, "height": 4000, "cutout": {"x": 0.25, "y": 0.25, "w": 0.333333333}, "output": [2000, 1125], "low_res": false, "picture": [0.0, 0.0, 2000.0, 1125.0], "source": [1500.0, 1000.0, 3500.0, 2125.0]},
+    {"name": "1920 px wide is not low", "width": 6000, "height": 4000, "cutout": {"x": 0.25, "y": 0.25, "w": 0.32}, "output": [1920, 1080], "low_res": false, "picture": [0.0, 0.0, 1920.0, 1080.0], "source": [1500.0, 1000.0, 3420.0, 2080.0]},
+    {"name": "1900 px wide is low, and the output is a multiple of 16", "width": 6000, "height": 4000, "cutout": {"x": 0.25, "y": 0.25, "w": 0.316666667}, "output": [1888, 1062], "low_res": true, "picture": [0.0, 0.0, 1888.0, 1062.0], "source": [1500.0, 1000.0, 3400.0, 2068.75]},
+    {"name": "past the left and top edge", "width": 6000, "height": 4000, "cutout": {"x": -0.1, "y": -0.125, "w": 0.5}, "output": [2992, 1683], "low_res": false, "picture": [598.4, 498.667, 2992.0, 1683.0], "source": [0.0, 0.0, 2400.0, 1187.5]},
+    {"name": "past the right and bottom edge", "width": 6000, "height": 4000, "cutout": {"x": 0.75, "y": 0.8, "w": 0.5}, "output": [2992, 1683], "low_res": false, "picture": [0.0, 0.0, 1496.0, 797.867], "source": [4500.0, 3200.0, 6000.0, 4000.0]},
+    {"name": "only a corner", "width": 6000, "height": 4000, "cutout": {"x": -0.45, "y": -0.4, "w": 0.5}, "output": [2992, 1683], "low_res": false, "picture": [2692.8, 1595.733, 2992.0, 1683.0], "source": [0.0, 0.0, 300.0, 87.5]},
+    {"name": "a white line of 0.4% goes away", "width": 6000, "height": 4000, "cutout": {"x": -0.002, "y": 0.1, "w": 0.5}, "output": [2992, 1683], "low_res": false, "picture": [0.0, 0.0, 2992.0, 1683.0], "source": [0.0, 400.0, 2988.0, 2087.5]},
+    {"name": "a white border of 1% stays", "width": 6000, "height": 4000, "cutout": {"x": -0.005, "y": 0.1, "w": 0.5}, "output": [2992, 1683], "low_res": false, "picture": [29.92, 0.0, 2992.0, 1683.0], "source": [0.0, 400.0, 2970.0, 2087.5]},
+    {"name": "too small becomes a quarter of fill", "width": 6000, "height": 4000, "cutout": {"x": 0.4, "y": 0.4, "w": 0.1}, "used": {"x": 0.325, "y": 0.33671875, "w": 0.25}, "output": [1488, 837], "low_res": true, "picture": [0.0, 0.0, 1488.0, 837.0], "source": [1950.0, 1346.875, 3450.0, 2190.625]},
+    {"name": "too large becomes a border of 30%", "width": 6000, "height": 4000, "cutout": {"x": -2.0, "y": -2.0, "w": 5.0}, "used": {"x": -0.625925926, "y": -0.840625, "w": 2.251851852}, "output": [3840, 2160], "low_res": false, "picture": [1067.368, 955.658, 2772.632, 2092.5], "source": [0.0, 0.0, 6000.0, 4000.0]}
+  ],
+  "old_offsets": [
+    {"width": 6000, "height": 4000, "offset": {"x": 0.5, "y": 0}, "cutout": {"x": 0.0, "y": 0.0, "w": 1.0}},
+    {"width": 6000, "height": 4000, "offset": {"x": 0.5, "y": 1}, "cutout": {"x": 0.0, "y": 0.15625, "w": 1.0}},
+    {"width": 6000, "height": 4000, "offset": {"x": 0, "y": 0.25}, "cutout": {"x": 0.0, "y": 0.0390625, "w": 1.0}},
+    {"width": 4000, "height": 6000, "offset": {"x": 1, "y": 0.5}, "cutout": {"x": 0.0, "y": 0.3125, "w": 1.0}},
+    {"width": 10000, "height": 1000, "offset": {"x": 0.25, "y": 0.5}, "cutout": {"x": 0.205555556, "y": 0.0, "w": 0.177777778}},
+    {"width": 3840, "height": 2160, "offset": {"x": 0.3, "y": 0.7}, "cutout": {"x": 0.0, "y": 0.0, "w": 1.0}}
+  ]
+}

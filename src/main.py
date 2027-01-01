@@ -2,9 +2,10 @@ import logging
 from contextlib import asynccontextmanager
 from concurrent.futures import ThreadPoolExecutor
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pathlib import Path
 
 from src.api import images, tv, museums, collections
@@ -46,6 +47,12 @@ app.include_router(museums.router, prefix="/api/museums/{source}", tags=["museum
 # For a page of the app that is still open after the update
 app.include_router(museums.router, prefix="/api/met", include_in_schema=False)
 app.include_router(collections.router, prefix="/api/collections", tags=["collections"])
+
+
+@app.exception_handler(RequestValidationError)
+async def wrong_request(request: Request, e: RequestValidationError):
+    """Without the wrong values: JSON has no NaN, so the answer of FastAPI would fail."""
+    return JSONResponse({"detail": [{k: error[k] for k in ("type", "loc", "msg")} for error in e.errors()]}, 422)
 
 
 @app.get("/api/health")

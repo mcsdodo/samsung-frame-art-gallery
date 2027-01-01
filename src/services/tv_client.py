@@ -248,9 +248,9 @@ class TVClient:
 
         content_id = error = None
         try:
-            # Always use no matte - we add our own white matte server-side
+            # Always use no matte - the white border is already in the image
             # The library returns the content id as text, or None if the TV did not confirm in time
-            content_id = art.upload(image_data, matte="none", portrait_matte="none")
+            content_id = art.upload(image_data, matte="none", portrait_matte="none", file_type="jpg")
         except (ArtTimeoutError, ArtTemporarilyUnavailableError) as e:
             raise UploadError(str(e), retry=True) from e  # before the picture, or the TV refused it
         except ArtError:

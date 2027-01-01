@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createQueueStorage, readQueue } from './queueStorage.js'
-import { createUploadQueue, museumJob } from './uploadQueue.js'
+import { createUploadQueue, pictureJob } from './uploadQueue.js'
 
 const NOW = 1_800_000_000_000
 const HOUR = 60 * 60 * 1000
@@ -188,7 +188,7 @@ test('the queue can have images of each source, and of the address before there 
     name: '1', thumb: '', endpoint, body: { object_ids: [1] }, id: 1, position: 0, status: 'pending', attempt: 0,
     error: '', time: NOW, batch: { id: 1, display: false, last: { position: -1 }, shown: -1 }
   })
-  const jobs = ['met', 'cleveland', 'commons'].map(source => museumJob({ source, object_id: 1 }, {}))
+  const jobs = ['met', 'cleveland', 'commons'].map(source => pictureJob({ source, object_id: 1, thumbnail: '/t' }))
   const items = [...jobs.map(j => j.endpoint), '/api/tv/upload', '/api/met/upload'].map(item)
   assert.equal(readQueue(JSON.stringify(items), NOW).length, 5)
   assert.equal(readQueue(JSON.stringify([item('/api/museums/louvre/upload')]), NOW).length, 0)

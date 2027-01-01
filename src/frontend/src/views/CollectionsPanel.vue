@@ -85,30 +85,24 @@
               >
                 Remove from Collection
               </button>
-              <div class="action-bar-controls">
-                <CropSettings
-                  v-model:crop="cropPercent"
-                  v-model:matte="mattePercent"
-                  :has-selection="selectedIds.size > 0"
-                  :allow-reframe="false"
-                  @preview="openPreview"
-                />
-                <div class="upload-buttons">
-                  <button
-                    class="secondary"
-                    :disabled="selectedIds.size === 0"
-                    @click="upload(false)"
-                  >
-                    Upload to TV
-                  </button>
-                  <button
-                    class="primary"
-                    :disabled="selectedIds.size === 0"
-                    @click="upload(true)"
-                  >
-                    Upload & Display
-                  </button>
-                </div>
+              <div class="upload-buttons">
+                <button class="secondary" :disabled="selectedIds.size === 0" @click="showEditor = true">
+                  Edit
+                </button>
+                <button
+                  class="secondary"
+                  :disabled="selectedIds.size === 0"
+                  @click="upload(false)"
+                >
+                  Upload to TV
+                </button>
+                <button
+                  class="primary"
+                  :disabled="selectedIds.size === 0"
+                  @click="upload(true)"
+                >
+                  Upload & Display
+                </button>
               </div>
             </div>
           </template>
@@ -117,29 +111,17 @@
         <SelectionActions
           v-if="isPhone && selectedIds.size > 0"
           :count="selectedIds.size"
-          @preview="openPreview"
+          @edit="showEditor = true"
           @upload="upload"
         />
       </div>
     </div>
 
-    <PhonePreview
-      v-if="showPreview && isPhone"
-      v-model:index="previewIndex"
-      v-model:crop="cropPercent"
-      v-model:matte="mattePercent"
-      :pictures="selectedPictures"
-      @close="showPreview = false"
-      @upload="uploadFromPreview"
-    />
-    <PreviewModal
-      v-else-if="showPreview"
-      :previews="previews"
-      :crop-percent="cropPercent"
-      :matte-percent="mattePercent"
-      :loading="previewLoading"
-      @close="showPreview = false"
-      @upload="uploadFromPreview(false)"
+    <PictureEditor
+      v-if="showEditor"
+      :pictures="pictures"
+      @close="showEditor = false"
+      @upload="upload"
     />
 
     <!-- New Collection Modal -->
@@ -182,23 +164,20 @@
 import { ref, computed, onMounted, watch, inject } from 'vue'
 import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
-import CropSettings from '../components/CropSettings.vue'
 import CollectionsSidebar from '../components/CollectionsSidebar.vue'
 import SelectionPreview from '../components/SelectionPreview.vue'
 import EmptyCollections from '../components/EmptyCollections.vue'
 import EmptyCollection from '../components/EmptyCollection.vue'
 import CollectionBottomSheet from '../components/CollectionBottomSheet.vue'
-import PreviewModal from '../components/PreviewModal.vue'
-import PhonePreview from '../components/PhonePreview.vue'
+import PictureEditor from '../components/PictureEditor.vue'
 import SelectionActions from '../components/SelectionActions.vue'
 import { useBackLayer, goTo } from '../composables/useBack.js'
-import { useProcessing } from '../composables/useProcessing.js'
+import { useEditor } from '../composables/useEditor.js'
 import { isPhone } from '../composables/useScreen.js'
 import { useSelection } from '../composables/useSelection.js'
 import { useTvMarks } from '../composables/useTvMarks.js'
-import { uploadQueue, localJob, museumJob } from '../stores/uploadQueue.js'
-import { requestJson, jsonBody } from '../utils/api.js'
-import { previewRequests, toGridItem } from '../utils/museums.js'
+import { localThumbnail, requestJson, jsonBody } from '../utils/api.js'
+import { toGridItem } from '../utils/museums.js'
 
 defineEmits(['preview'])
 const showToast = inject('showToast')
@@ -231,15 +210,7 @@ const selectedImages = computed(() =>
   items.value.filter(i => selectedIds.value.has(i._id))
 )
 
-const selectedPictures = computed(() =>
-  selectedImages.value.map(i => ({
-    key: i._id,
-    name: i.name || i.title,
-    src: i.type === 'local' ? `${i.thumbnail}?size=1200` : i.thumbnail,
-    width: i.width,
-    height: i.height
-  }))
-)
+const { showEditor, pictures, upload } = useEditor(selectedIds, selectedImages)
 
 // Format date helper
 const formatDate = (dateStr) => {
@@ -300,7 +271,7 @@ const loadCollectionItems = async () => {
         return {
           ...item,
           _id: `local:${item.path}`,
-          thumbnail: `/api/images/${encodeURIComponent(item.path)}/thumbnail`
+          thumbnail: localThumbnail(item.path)
         }
       } else {
         return toGridItem({ ...item, source: item.type })
@@ -406,36 +377,6 @@ const removeSelected = async () => {
     console.error('Failed to remove items:', e)
     showToast(`Could not remove the images: ${e.message}`, 'error')
   }
-}
-
-const {
-  cropPercent, mattePercent,
-  showPreview, previewIndex, previewLoading, previews, openPreview
-} = useProcessing(selectedIds, async () => {
-  const settings = { crop_percent: cropPercent.value, matte_percent: mattePercent.value }
-  const paths = selectedImages.value.filter(i => i.type === 'local').map(i => i.path)
-  const requests = previewRequests(selectedImages.value, settings)
-  if (paths.length > 0) requests.unshift({ url: '/api/tv/preview', body: { paths, ...settings } })
-  const results = await Promise.allSettled(requests.map(({ url, body }) => requestJson(url, jsonBody('POST', body))))
-  const failed = results.filter(r => r.status === 'rejected')
-  if (failed.length === results.length) throw failed[0].reason
-  // A museum that is busy does not stop the others
-  if (failed.length > 0) showToast(`Some previews are missing: ${failed[0].reason.message}`, 'error')
-  return results.flatMap(r => r.value?.previews || [])
-})
-
-const uploadFromPreview = (display) => {
-  showPreview.value = false
-  upload(display)
-}
-
-const upload = (display) => {
-  const settings = { crop_percent: cropPercent.value, matte_percent: mattePercent.value }
-  uploadQueue.enqueue(
-    selectedImages.value.map(i => (i.type === 'local' ? localJob : museumJob)(i, settings)),
-    { display }
-  )
-  selectedIds.value = new Set()
 }
 
 watch(showRenameModal, (show) => {
@@ -564,7 +505,7 @@ defineExpose({ loadCollections, openCollection })
   display: contents;
 }
 
-/* Row 1: the selection preview and "Remove". Row 2: the settings and the uploads. */
+/* Row 1: the selection preview and "Remove". Row 2: "Edit" and the uploads. */
 .collections-action-bar :deep(.actions) {
   display: contents;
 }
@@ -591,18 +532,13 @@ defineExpose({ loadCollections, openCollection })
   cursor: not-allowed;
 }
 
-.action-bar-controls {
+.upload-buttons {
   flex-basis: 100%;
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem 1rem;
-}
-
-.upload-buttons {
-  display: flex;
+  justify-content: flex-end;
   gap: 0.5rem;
+  white-space: nowrap;
 }
 
 /* A phone in landscape, or a narrow window: about 190 to 300 px are free at the right of the sidebar */
@@ -627,8 +563,7 @@ defineExpose({ loadCollections, openCollection })
   }
 
   .collections-panel :deep(.select-controls),
-  .collections-action-bar :deep(.preview-thumbnails),
-  .upload-buttons {
+  .collections-action-bar :deep(.preview-thumbnails) {
     flex-wrap: wrap;
   }
 

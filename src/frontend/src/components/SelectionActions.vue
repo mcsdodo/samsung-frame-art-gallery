@@ -1,7 +1,7 @@
 <template>
   <!-- The action bar of the phone. It replaces the navigation while pictures are selected. -->
   <ActionBar>
-    <button v-if="canPreview" class="secondary" @click="$emit('preview')">Preview</button>
+    <button v-if="canEdit" class="secondary" @click="$emit('edit')">Edit</button>
     <button class="secondary" :disabled="uploading" @click="$emit('upload', false)">
       Upload ({{ count }})
     </button>
@@ -17,8 +17,8 @@ import ActionBar from './ActionBar.vue'
 defineProps({
   count: { type: Number, required: true },
   uploading: { type: Boolean, default: false },
-  canPreview: { type: Boolean, default: true }
+  canEdit: { type: Boolean, default: true }
 })
 
-defineEmits(['preview', 'upload']) // upload: true if the TV must also display the picture
+defineEmits(['edit', 'upload']) // upload: true if the TV must also display the picture
 </script>

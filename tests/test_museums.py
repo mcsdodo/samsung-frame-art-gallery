@@ -20,8 +20,8 @@ from PIL import Image  # noqa: E402
 
 from src import main  # noqa: E402
 from src.api import collections as collections_api  # noqa: E402
-from src.api import museums as museums_api  # noqa: E402
-from src.services import collections, preview_cache, tv_client, tv_uploads  # noqa: E402
+from src.api import uploads as uploads_api  # noqa: E402
+from src.services import collections, tv_client, tv_uploads  # noqa: E402
 from src.services.museums import MUSEUMS, Filters, MuseumBusyError, MuseumError, base, commons  # noqa: E402
 from src.services.museums.cleveland import Cleveland  # noqa: E402
 from src.services.museums.commons import START_IDS, Commons, artist_of, plain_text, title_of  # noqa: E402
@@ -391,14 +391,6 @@ class CommonsSearch(MuseumTest):
         ):
             self.assertEqual(artist_of(html), artist)
 
-    def test_a_large_portrait_becomes_smaller(self):
-        artwork = {"image_url": "https://x/a.jpg", "image_url_small": "https://x/b.jpg", "width": 3840, "height": 5760}
-        self.reply = lambda url, form: picture((3840, 5760))
-        self.assertEqual(Image.open(io.BytesIO(self.museum.load_image(artwork))).size, (2560, 3840))
-        self.reply = lambda url, form: b"small"
-        self.assertEqual(self.museum.load_image(artwork, small=True), b"small")
-        self.assertEqual(self.museum.load_image({**artwork, "height": 2000}), b"small")
-
 
 class Download(MuseumTest):
     def test_the_address(self):
@@ -441,8 +433,6 @@ class MuseumRoutes(MuseumTest):
         root = Path(folder.name)
         self.patch(tv_uploads, "UPLOADS_FILE", root / "uploads.json")
         self.patch(collections, "COLLECTIONS_FILE", root / "collections.json")
-        self.patch(preview_cache, "CACHE_DIR", root)
-        self.patch(museums_api, "get_preview_cache", return_value=preview_cache.PreviewCache())
         self.museums = {"met": Met(), "cleveland": Cleveland(), "commons": Commons()}
         patcher = mock.patch.dict(MUSEUMS, self.museums)
         patcher.start()
@@ -456,7 +446,7 @@ class MuseumRoutes(MuseumTest):
             tv_uploads.add(self.tv.ip, f"MY_F{len(self.sent)}", origin)
             return {"content_id": f"MY_F{len(self.sent)}"}
         self.tv.upload_artwork.side_effect = upload_artwork
-        self.patch(museums_api, "get_tv_client", return_value=self.tv)
+        self.patch(uploads_api, "get_tv_client", return_value=self.tv)
         self.patch(tv_client, "get_tv_client", return_value=self.tv)
 
         self.down = ()
@@ -475,26 +465,19 @@ class MuseumRoutes(MuseumTest):
         self.reply = reply
         self.ids = {"met": 437131, "cleveland": 135382, "commons": 155925}
 
-    def test_search_preview_and_upload_work_the_same_for_each_museum(self):
+    def test_search_and_upload_work_the_same_for_each_museum(self):
         for number, (source, object_id) in enumerate(self.ids.items(), 1):
             with self.subTest(source):
                 root = f"/api/museums/{source}"
                 # The same id in another museum must not get the mark
                 other = tv_uploads.Origin("x", "local", str(object_id))
                 tv_uploads.add(self.tv.ip, f"other{number}", other)
-                body = {"object_ids": [object_id], "crop_percent": 5, "matte_percent": 10}
-                status, r = request(f"{root}/preview", body)
-                self.assertEqual((status, set(r["previews"][0])), (200, {"source", "id", "name", "original_url", "processed_url"}))
-                self.assertEqual((r["previews"][0]["id"], r["previews"][0]["source"]), (object_id, source))
-                loaded = len(self.calls)
-                self.assertEqual(request(f"{root}/preview", body)[1], r)
-                self.assertEqual(len(self.calls), loaded)
-
+                body = {"items": [{"object_id": object_id, "cutout": {"x": -0.1, "y": 0, "w": 1.2}}]}
                 self.assertFalse(any(a["on_tv"] for a in request(f"{root}/search?q=monet&page_size=2")[1]["objects"]))
                 status, r = request(f"{root}/upload", {**body, "display": True})
                 self.assertEqual((status, r["results"]), (200, [{
                     "source": source, "object_id": object_id, "success": True, "content_id": f"MY_F{number}",
-                    "title": self.museums[source].get(object_id)["title"]}]))
+                    "title": self.museums[source].get(object_id)["title"], "low_res": True}]))
                 self.assertEqual(self.sent[-1][:2] + self.sent[-1][3:], (source, str(object_id), True))
                 self.assertEqual(tv_client.keys_on_tv(source), {str(object_id)})
                 self.assertEqual(tv_uploads.names(self.tv.ip)[f"MY_F{number}"], r["results"][0]["title"])
@@ -507,7 +490,7 @@ class MuseumRoutes(MuseumTest):
         self.assertEqual((status, r["objects"][0]["source"], r["page"]), (200, "met", 2))
         self.assertIn("limit=24&offset=24&departmentId=11&medium=Paintings&isHighlight=true&q=blue+sea", self.urls[0])
         self.assertEqual(request(f"/api/museums/met/search?{query}")[1], r)
-        status, r = request("/api/met/upload", {"object_ids": [437131]})
+        status, r = request("/api/met/upload", {"object_ids": [437131], "crop_percent": 5, "matte_percent": 10})
         self.assertEqual((r["results"][0]["success"], self.sent[0][:2]), (True, ("met", "437131")))
         request("/api/museums/cleveland/search?type=Print&highlights=true")
         self.assertIn("type=Print&highlight=1", self.urls[-1])
@@ -522,16 +505,15 @@ class MuseumRoutes(MuseumTest):
         for query in ("page=0", "page=-1", "page_size=0", "page_size=101"):
             self.assertEqual(request(f"/api/museums/met/search?{query}")[0], 422)
         self.assertEqual(self.calls, [])
-        museums_api.get_tv_client.return_value = None
-        self.assertEqual(request("/api/museums/met/upload", {"object_ids": [1]}), (503, {"detail": "No TV configured"}))
+        uploads_api.get_tv_client.return_value = None
+        self.assertEqual(request("/api/museums/met/upload", {"items": [{"object_id": 1}]}), (503, {"detail": "No TV configured"}))
 
     def test_one_busy_museum(self):
         self.down = ("commons",)
         message = {"detail": "Wikimedia Commons is too busy now. Try again in a minute"}
         self.assertEqual(request("/api/museums/commons/search?q=monet"), (503, message))
         self.assertEqual(request("/api/museums/commons/search"), (503, message))
-        self.assertEqual(request("/api/museums/commons/preview", {"object_ids": [1]}), (503, message))
-        r = request("/api/museums/commons/upload", {"object_ids": [1]})[1]["results"][0]
+        r = request("/api/museums/commons/upload", {"items": [{"object_id": 1}]})[1]["results"][0]
         self.assertEqual((r["success"], r["retry"], self.sent), (False, True, []))
         self.assertIn("too busy", r["error"])
         self.assertEqual(request("/api/museums/cleveland/search")[0], 200)
@@ -541,14 +523,14 @@ class MuseumRoutes(MuseumTest):
 
     def test_upload_errors_that_do_not_change_with_a_new_try(self):
         self.reply = lambda url, form: b"no picture" if ".jpg" in url else FIXTURES["cleveland_artwork"]
-        r = request("/api/museums/cleveland/upload", {"object_ids": [1]})[1]["results"][0]
+        r = request("/api/museums/cleveland/upload", {"items": [{"object_id": 1}]})[1]["results"][0]
         self.assertEqual((r["success"], r["retry"]), (False, False))
         self.reply = lambda url, form: http_error(404)
-        r = request("/api/museums/cleveland/upload", {"object_ids": [2]})[1]["results"][0]
+        r = request("/api/museums/cleveland/upload", {"items": [{"object_id": 2}]})[1]["results"][0]
         self.assertEqual((r["success"], r["retry"]), (False, False))
 
     def test_display_shows_the_last_image_that_is_ready(self):
-        request("/api/museums/commons/upload", {"object_ids": [155925, 158213, 1], "display": True})
+        request("/api/museums/commons/upload", {"items": [{"object_id": i} for i in (155925, 158213, 1)], "display": True})
         self.assertEqual([(s[1], s[3]) for s in self.sent], [("155925", False), ("158213", True)])
 
     def test_a_mixed_collection(self):

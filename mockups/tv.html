@@ -95,8 +95,6 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .a5 { background: linear-gradient(135deg, #d9a5a0, #6b3a4b); } .a6 { background: linear-gradient(135deg, #c2b280, #4a4a2a); }
 .abar { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; background: var(--bar); border-top: 1px solid var(--line); gap: 1rem; flex-wrap: wrap; }
 .abar .acts { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.crop { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; font-size: 0.9rem; color: #aaa; }
-.crop > span { display: flex; align-items: center; gap: 0.5rem; }
 .muted { color: #888; font-size: 0.9rem; }
 /* Dialogs */
 .over { position: absolute; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; }
@@ -137,15 +135,42 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .window.phone .abar { flex: none; flex-wrap: nowrap; gap: 8px; padding: 8px 12px; }
 .window.phone .abar .btn { min-height: 44px; padding: 0 14px; font-size: 14px; display: flex; align-items: center; justify-content: center; }
 .window.phone .abar .btn.pri { flex: 1; padding: 0 8px; }
-.wall { flex: none; padding: 16px; background: #07070d; }
-.wall > div { aspect-ratio: 16/9; background: white; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.pset { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 16px; color: #ccc; background: var(--bar); }
+/* The editor (PictureEditor.vue) */
+.ed { display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--bar); }
+.ed .est { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; overflow: hidden; background: #07070d; }
+.ed .fr { position: relative; width: calc(100% - 48px); aspect-ratio: 16/9; background: white; }
+.ed .fr > div { position: absolute; }
+.ed .fr::after { content: ""; position: absolute; inset: 0; box-shadow: 0 0 0 2px var(--blue), 0 0 0 2000px rgba(7,7,13,0.7); }
+.ed .hint { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 12px; background: rgba(7,7,13,0.75); color: white; font-size: 13px; white-space: nowrap; }
+.ed .phdr { height: 52px; border: none; }
+.ed .phdr .t { font-size: 1rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.ed .ctl2 { display: grid; gap: 8px; padding: 12px; color: #ccc; font-size: 14px; }
+.ed .md { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ed .md > span { height: 54px; display: grid; justify-items: center; align-content: center; gap: 5px; border-radius: 4px; background: var(--line); font: 500 13px Arial, sans-serif; white-space: nowrap; }
+.ed .md > span.on { background: var(--blue); color: white; }
+.ed .md i { position: relative; width: 32px; height: 18px; border: 1.5px solid currentColor; border-radius: 2px; }
+.ed .md i b { position: absolute; background: currentColor; }
+.ed .fall, .ed .nx { display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--field); color: white; font: 500 14px Arial, sans-serif; }
+.ed .fall { height: 44px; }
+.ed .fall.off { opacity: 0.5; }
+.ed .nx { margin-left: auto; padding: 0 16px; }
+.ed .stp { display: flex; gap: 6px; height: 48px; }
+.ed .stp > i { position: relative; width: 48px; height: 48px; flex: none; border-radius: 4px; border: 2px solid transparent; }
+.ed .stp > i.on { border-color: var(--blue); }
 .slid > span { display: flex; justify-content: space-between; }
+.slid > span strong { color: #ffaa00; font-weight: 500; }
 .slid > div { height: 44px; display: flex; align-items: center; position: relative; }
 .slid > div::before { content: ""; flex: 1; height: 7px; border-radius: 4px; border: 1px solid #767676; background: linear-gradient(var(--blue), var(--blue)) 0 0 / var(--v) 100% no-repeat #3b3b3b; }
 .slid > div::after { content: ""; position: absolute; left: calc(var(--v) - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--blue); }
-.rfr { display: flex; align-items: center; gap: 12px; min-height: 44px; }
-.rfr .cb { width: 20px; height: 20px; line-height: 18px; }
+.ed.side2 { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 320px; }
+.ed.side2 .est { grid-row: 1 / -1; }
+.ed.side2 .phdr, .ed.side2 .ctl2, .ed.side2 .abar { grid-column: 2; }
+.ed.side2 .ctl2 { align-content: start; gap: 16px; padding: 12px 16px; }
+.ed .abar .btn { min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.ed .abar .btn.pri { flex: 1; }
+.emark { position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; border-radius: 4px; background: var(--blue); }
+.emark svg { display: block; width: 14px; margin: 3px; fill: none; stroke: white; stroke-width: 2; }
+.stp .emark { top: 2px; right: 2px; }
 .ptoast { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 0.75rem 1.5rem; border-radius: 8px; color: white; background: #2d5a3d; }
 .ptoast.err { background: #5a2d2d; }
 /* The list settings, and the upload progress (UploadDock.vue) */
@@ -300,7 +325,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <li>With a selection, the action bar replaces the navigation, and the header shows the count (see <a href="local.html">Local</a>, frame 10). This place has no "+ Collection".</li>
   <li>"Display" works only with exactly one image. "Delete (1)" asks first, as on a PC.</li>
   <li>The button with the two arrows opens "Newest first" and "Oldest first".</li>
-  <li>The Back button of the phone closes the top dialog, sheet, preview or full image first. Then it clears the selection. Then it goes to the place before.</li>
+  <li>The Back button of the phone closes the top dialog, sheet, editor or full image first. Then it clears the selection. Then it goes to the place before.</li>
 </ul>
 </section>
 

@@ -1,53 +1,56 @@
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 from typing import Optional
-import os
 import asyncio
 import ipaddress
 import time
-import base64
 
+from src.api.uploads import Cutout, Job, require_tv_client, upload
 from src.services import tv_uploads
 from src.services.local_images import resolve_image
 from src.services.tv_client import get_tv_client, TVClient
 from src.services.tv_settings import load_settings, save_settings, TVSettings
 from src.services.tv_discovery import discover_tvs
-from src.services.image_processor import process_for_tv, generate_preview
-from src.services.preview_cache import get_preview_cache
+from src.services.image_processor import DEFAULT_MATTE_PERCENT
 
 router = APIRouter()
-
-
-def require_tv_client() -> TVClient:
-    """Get TV client or raise 503 if not configured."""
-    client = get_tv_client()
-    if client is None:
-        raise HTTPException(status_code=503, detail="No TV configured")
-    return client
-
-DEFAULT_CROP_PERCENT = int(os.environ.get("DEFAULT_CROP_PERCENT", "5"))
 
 
 class SetCurrentRequest(BaseModel):
     content_id: str
 
 
-class PreviewRequest(BaseModel):
-    paths: list[str]
-    crop_percent: int = 0
-    matte_percent: int = 10
-    reframe_enabled: bool = False
-    reframe_offsets: dict[str, dict] = {}  # path -> {"x": 0.5, "y": 0.5}
+class UploadItem(BaseModel):
+    path: str
+    cutout: Optional[Cutout] = None  # without it: the start cutout
+
+
+class OldOffset(BaseModel):
+    x: float = 0.5
+    y: float = 0.5
 
 
 class UploadRequest(BaseModel):
-    paths: list[str]
-    crop_percent: int = 0
-    matte_percent: int = 10
+    items: Optional[list[UploadItem]] = None
     display: bool = False
+    # The format before the cutouts. A browser can keep an upload queue for 24 hours, so this can go
+    # after the next release
+    paths: Optional[list[str]] = None
     reframe_enabled: bool = False
-    reframe_offsets: dict[str, dict] = {}  # path -> {"x": 0.5, "y": 0.5}
+    reframe_offsets: dict[str, OldOffset] = {}
+
+    @model_validator(mode="after")
+    def check_format(self):
+        if (self.items is None) == (self.paths is None):
+            raise ValueError("Send items")
+        return self
+
+    def old_fill_offset(self, path: str) -> Optional[tuple[float, float]]:
+        if not self.reframe_enabled:
+            return None
+        offset = self.reframe_offsets.get(path, OldOffset())
+        return tuple(max(0.0, min(1.0, value)) for value in (offset.x, offset.y))
 
 
 class TVSettingsRequest(BaseModel):
@@ -62,16 +65,10 @@ class SlideshowRequest(BaseModel):
     shuffle: bool = True
 
 
-DEFAULT_MATTE_PERCENT = int(os.environ.get("DEFAULT_MATTE_PERCENT", "10"))
-
-
 @router.get("/config")
 async def get_config():
     """Get app configuration including defaults."""
-    return {
-        "default_crop_percent": DEFAULT_CROP_PERCENT,
-        "default_matte_percent": DEFAULT_MATTE_PERCENT
-    }
+    return {"default_matte_percent": DEFAULT_MATTE_PERCENT}
 
 
 @router.get("/settings")
@@ -215,133 +212,23 @@ async def get_artwork_thumbnail(content_id: str):
         raise HTTPException(status_code=503, detail=str(e))
 
 
-@router.post("/preview")
-async def preview_processed(request: PreviewRequest):
-    """Generate preview of processed images (cropped + matted)."""
-    cache = get_preview_cache()
-
-    # In a thread: a slow network folder must not stop the other requests
-    def process_single_preview(path: str):
-        try:
-            image_path = resolve_image(path)
-            if not image_path.exists():
-                return None
-
-            # Get reframe offset for this path (default center)
-            offset = request.reframe_offsets.get(path, {"x": 0.5, "y": 0.5})
-            offset_x = offset.get("x", 0.5)
-            offset_y = offset.get("y", 0.5)
-
-            # Check cache first
-            cached = cache.get(
-                path, request.crop_percent, request.matte_percent,
-                request.reframe_enabled, offset_x, offset_y
-            )
-            if cached:
-                original, processed = cached
-                return {
-                    "id": path,
-                    "name": image_path.name,
-                    "original_url": f"data:image/jpeg;base64,{base64.b64encode(original).decode('utf-8')}",
-                    "processed_url": f"data:image/jpeg;base64,{base64.b64encode(processed).decode('utf-8')}"
-                }
-
-            image_data = image_path.read_bytes()
-            original, processed = generate_preview(
-                image_data,
-                request.crop_percent,
-                request.matte_percent,
-                request.reframe_enabled,
-                offset_x,
-                offset_y
-            )
-
-            # Store in cache
-            cache.set(
-                path, request.crop_percent, request.matte_percent,
-                original, processed,
-                request.reframe_enabled, offset_x, offset_y
-            )
-
-            return {
-                "id": path,
-                "name": image_path.name,
-                "original_url": f"data:image/jpeg;base64,{base64.b64encode(original).decode('utf-8')}",
-                "processed_url": f"data:image/jpeg;base64,{base64.b64encode(processed).decode('utf-8')}"
-            }
-        except Exception:
-            return None  # Skip failed previews silently
-
-    # Process all previews in parallel
-    results = await asyncio.gather(*[asyncio.to_thread(process_single_preview, p) for p in request.paths])
-    previews = [p for p in results if p is not None]
-
-    return {"previews": previews}
-
-
 @router.post("/upload")
 async def upload_artwork(request: UploadRequest):
     client = require_tv_client()
 
-    # In a thread, like the preview
-    def read_and_process(path: str):
-        """Read and process image in parallel, return processed data and metadata."""
-        try:
+    def job(path: str, **place) -> Job:
+        def load():
             image_path = resolve_image(path)
             if not image_path.exists():
-                return {"path": path, "success": False, "error": "File not found"}
+                raise FileNotFoundError("File not found")
+            return image_path.read_bytes(), tv_uploads.Origin(image_path.name, "local", path)
+        return Job({"path": path}, load, lambda result, origin: {"result": result}, **place)
 
-            # Get reframe offset for this path (default center)
-            offset = request.reframe_offsets.get(path, {"x": 0.5, "y": 0.5})
-            offset_x = offset.get("x", 0.5)
-            offset_y = offset.get("y", 0.5)
-
-            image_data = image_path.read_bytes()
-            processed_data = process_for_tv(
-                image_data,
-                request.crop_percent,
-                request.matte_percent,
-                request.reframe_enabled,
-                offset_x,
-                offset_y
-            )
-
-            return {
-                "path": path,
-                "processed_data": processed_data,
-                "origin": tv_uploads.Origin(image_path.name, "local", path)
-            }
-        except Exception as e:
-            return {"path": path, "success": False, "error": str(e)}
-
-    # Process all images in parallel
-    processed_items = await asyncio.gather(*[asyncio.to_thread(read_and_process, p) for p in request.paths])
-
-    # Upload sequentially (TV may not handle parallel uploads well)
-    results = []
-    # Display the last image that is ready, also if a later one failed
-    last_ready = max((i for i, item in enumerate(processed_items) if "processed_data" in item), default=-1)
-    for i, item in enumerate(processed_items):
-        if "success" in item and not item["success"]:
-            results.append(item)
-            continue
-
-        try:
-            display_this = request.display and i == last_ready
-            result = await asyncio.to_thread(
-                client.upload_artwork,
-                item["processed_data"],
-                display_this,
-                item["origin"]
-            )
-            results.append({"path": item["path"], "success": True, "result": result})
-        except Exception as e:
-            # retry: the app can send it again by itself
-            results.append({
-                "path": item["path"], "success": False, "error": str(e), "retry": getattr(e, "retry", False)
-            })
-
-    return {"results": results}
+    if request.items is not None:
+        jobs = [job(item.path, cutout=item.cutout) for item in request.items]
+    else:
+        jobs = [job(path, fill_offset=request.old_fill_offset(path)) for path in request.paths]
+    return {"results": await upload(client, jobs, request.display)}
 
 
 @router.get("/slideshow")

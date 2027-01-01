@@ -99,10 +99,6 @@ class Museum:
         """Ask the museum for one artwork. None if it does not exist, or has no free image."""
         raise NotImplementedError
 
-    def load_image(self, artwork: dict, small: bool = False) -> bytes:
-        """The image for the TV, or a small one for a preview."""
-        return self.fetch_image(artwork["image_url_small" if small else "image_url"])
-
     # --- For all museums -----------------------------------------------------------------------
 
     def get(self, object_id: int, retries: int = 3) -> Optional[dict]:

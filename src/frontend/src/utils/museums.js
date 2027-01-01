@@ -67,6 +67,12 @@ export function searchUrl(source, q, { medium, type, department, highlights }, p
 // Two museums can use the same object id
 export const artworkKey = ({ source, object_id }) => `${source}:${object_id}`
 
+// The name of a picture in the memory of the cutouts. null: a picture on the TV
+export const pictureKey = ({ source, type, object_id, path }) => {
+  if (object_id !== undefined) return artworkKey({ source: source || type, object_id })
+  return path === undefined ? null : `local:${path}`
+}
+
 // For ImageGrid.vue
 export const toGridItem = (artwork) => ({
   ...artwork,
@@ -74,13 +80,6 @@ export const toGridItem = (artwork) => ({
   content_id: `${artwork.source}_${artwork.object_id}`,
   thumbnail: artwork.image_url_small || artwork.image_url
 })
-
-// One request for each museum
-export const previewRequests = (artworks, settings) =>
-  MUSEUM_IDS.map(id => artworks.filter(a => a.source === id)).filter(list => list.length > 0).map(list => ({
-    url: `/api/museums/${list[0].source}/preview`,
-    body: { object_ids: list.map(a => a.object_id), ...settings }
-  }))
 
 // An address from before there was more than one museum: `tab=met` opens The Met
 export function currentSearch(search) {

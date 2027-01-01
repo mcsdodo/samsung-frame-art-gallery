@@ -25,6 +25,7 @@
     <div v-else class="placeholder">
       <span>{{ displayName.slice(0, 2).toUpperCase() }}</span>
     </div>
+    <CutoutMark v-if="cutouts.has(pictureKey(image))" />
     <div class="overlay">
       <span class="name">{{ displayName }}</span>
       <span v-if="isCurrent" class="current-badge">NOW</span>
@@ -35,6 +36,10 @@
 
 <script setup>
 import { computed, ref, inject, onMounted, onUnmounted, nextTick } from 'vue'
+import CutoutMark from './CutoutMark.vue'
+import { cutouts } from '../stores/cutouts.js'
+import { localThumbnail } from '../utils/api.js'
+import { pictureKey } from '../utils/museums.js'
 
 // Get scroll container from parent ImageGrid for proper IntersectionObserver root
 const scrollContainer = inject('scrollContainer', ref(null))
@@ -124,7 +129,7 @@ const thumbnailUrl = computed(() => {
     return props.image.thumbnail
   }
   if (props.isLocal) {
-    return `/api/images/${encodeURIComponent(props.image.path)}/thumbnail`
+    return localThumbnail(props.image.path)
   }
   // TV artwork - fetch thumbnail from TV
   if (props.image.content_id) {

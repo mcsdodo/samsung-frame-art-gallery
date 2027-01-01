@@ -48,18 +48,12 @@
     <SelectionActions
       v-if="isPhone && selectedIds.size > 0"
       :count="selectedIds.size"
-      @preview="openPreview"
+      @edit="showEditor = true"
       @upload="upload"
     />
     <ActionBar v-if="!isPhone">
       <template #left>
-        <CropSettings
-          v-model:crop="cropPercent"
-          v-model:matte="mattePercent"
-          v-model:reframe="reframeEnabled"
-          :has-selection="selectedIds.size > 0"
-          @preview="openPreview"
-        />
+        <button class="secondary" :disabled="selectedIds.size === 0" @click="showEditor = true">Edit</button>
       </template>
       <button
         class="secondary"
@@ -84,30 +78,11 @@
       </button>
     </ActionBar>
 
-    <PhonePreview
-      v-if="showPreview && isPhone"
-      v-model:index="previewIndex"
-      v-model:crop="cropPercent"
-      v-model:matte="mattePercent"
-      v-model:reframe="reframeEnabled"
-      v-model:offsets="reframeOffsets"
-      :pictures="selectedPictures"
-      allow-reframe
-      @close="showPreview = false"
-      @upload="uploadFromPreview"
-    />
-    <PreviewModal
-      v-else-if="showPreview"
-      :previews="previews"
-      :crop-percent="cropPercent"
-      :matte-percent="mattePercent"
-      :loading="previewLoading"
-      :reframe-enabled="reframeEnabled"
-      :selected-paths="Array.from(selectedIds)"
-      :offsets="reframeOffsets"
-      @close="showPreview = false"
-      @upload="uploadFromPreview(false)"
-      @offset-change="fetchPreviewWithOffset"
+    <PictureEditor
+      v-if="showEditor"
+      :pictures="pictures"
+      @close="showEditor = false"
+      @upload="upload"
     />
 
     <CollectionPicker
@@ -123,19 +98,16 @@
 import { ref, watch, onMounted, computed, inject } from 'vue'
 import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
-import CropSettings from '../components/CropSettings.vue'
-import PreviewModal from '../components/PreviewModal.vue'
-import PhonePreview from '../components/PhonePreview.vue'
+import PictureEditor from '../components/PictureEditor.vue'
 import SelectionActions from '../components/SelectionActions.vue'
 import SortSelect from '../components/SortSelect.vue'
 import CollectionPicker from '../components/CollectionPicker.vue'
-import { useProcessing } from '../composables/useProcessing.js'
+import { useEditor } from '../composables/useEditor.js'
 import { isPhone } from '../composables/useScreen.js'
 import { useSelection } from '../composables/useSelection.js'
 import { useStored } from '../composables/useStored.js'
 import { useTvMarks } from '../composables/useTvMarks.js'
-import { uploadQueue, localJob } from '../stores/uploadQueue.js'
-import { requestJson, jsonBody, photosOutcome } from '../utils/api.js'
+import { requestJson, photosOutcome } from '../utils/api.js'
 import { sortLocal } from '../utils/sort.js'
 
 const PHONE_FOLDER = 'From phone'
@@ -177,14 +149,12 @@ const selectedItemsForCollection = computed(() => {
   }))
 })
 
-const selectedPictures = computed(() => {
+const selectedImages = computed(() => {
   const byPath = new Map(images.value.map(i => [i.path, i]))
-  return Array.from(selectedIds.value).map(path => ({
-    ...byPath.get(path),
-    key: path,
-    src: `/api/images/${encodeURIComponent(path)}/thumbnail?size=1200`
-  }))
+  return Array.from(selectedIds.value).map(path => byPath.get(path))
 })
+
+const { showEditor, pictures, upload } = useEditor(selectedIds, selectedImages)
 
 const fetchImages = async () => {
   const url = currentFolder.value
@@ -262,23 +232,6 @@ const selectAll = (checked) => {
   }
 }
 
-const {
-  cropPercent, mattePercent, reframeEnabled, reframeOffsets,
-  showPreview, previewIndex, previewLoading, previews, openPreview
-} = useProcessing(selectedIds, async () => {
-  // The dialog shows a single image for re-framing itself
-  if (reframeEnabled.value && selectedIds.value.size === 1) return []
-
-  const data = await requestJson('/api/tv/preview', jsonBody('POST', {
-    paths: Array.from(selectedIds.value),
-    crop_percent: cropPercent.value,
-    matte_percent: mattePercent.value,
-    reframe_enabled: reframeEnabled.value,
-    reframe_offsets: reframeOffsets.value
-  }))
-  return data.previews || []
-})
-
 useSelection('local', selectedIds, {
   selectAll,
   action: { label: '+ Collection', run: () => { showCollectionPicker.value = true } }
@@ -289,53 +242,6 @@ useTvMarks('local', {
   items: () => images.value,
   key: (image) => image.path
 })
-
-const fetchPreviewWithOffset = async (path, offsetX, offsetY) => {
-  // Update stored offset
-  reframeOffsets.value = {
-    ...reframeOffsets.value,
-    [path]: { x: offsetX, y: offsetY }
-  }
-
-  try {
-    const res = await fetch('/api/tv/preview', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        paths: [path],
-        crop_percent: cropPercent.value,
-        matte_percent: mattePercent.value,
-        reframe_enabled: true,
-        reframe_offsets: { [path]: { x: offsetX, y: offsetY } }
-      })
-    })
-    const data = await res.json()
-    if (data.previews && data.previews.length > 0) {
-      previews.value = data.previews
-    }
-  } catch (e) {
-    console.error('Preview update failed:', e)
-  }
-}
-
-const uploadFromPreview = (display) => {
-  showPreview.value = false
-  upload(display)
-}
-
-const upload = (display) => {
-  const names = new Map(images.value.map(i => [i.path, i.name]))
-  uploadQueue.enqueue(Array.from(selectedIds.value).map(path => {
-    const offset = reframeOffsets.value[path]
-    return localJob({ path, name: names.get(path) }, {
-      crop_percent: cropPercent.value,
-      matte_percent: mattePercent.value,
-      reframe_enabled: reframeEnabled.value,
-      reframe_offsets: offset ? { [path]: { ...offset } } : {}
-    })
-  }), { display })
-  selectedIds.value = new Set()
-}
 
 const onAddedToCollection = (collection) => {
   console.log(`Added ${selectedIds.value.size} items to collection: ${collection.name}`)
@@ -416,13 +322,6 @@ onMounted(() => {
   border: 1px solid #3a3a5e;
   background: #2a2a4e;
   color: white;
-}
-
-/* One row, if half of the window has the room for it */
-@media (min-width: 1000px) {
-  .crop-settings {
-    flex-wrap: nowrap;
-  }
 }
 
 @media (max-height: 500px) {

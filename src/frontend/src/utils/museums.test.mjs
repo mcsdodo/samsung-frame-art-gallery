@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  currentSearch, filtersFor, previewRequests, readFilters, readUrl, searchUrl, toGridItem, urlParams
+  currentSearch, filtersFor, pictureKey, readFilters, readUrl, searchUrl, toGridItem, urlParams
 } from './museums.js'
 
 const MET = { medium: 'Paintings', department: null, highlights: true }
@@ -85,10 +85,12 @@ test('the same object id in two museums is two pictures', () => {
   const items = ['commons', 'met'].map(source => toGridItem({ source, object_id: 7, image_url: '/large' }))
   assert.deepEqual(items.map(i => i._id), ['commons:7', 'met:7'])
   assert.equal(items[0].thumbnail, '/large')
-  const settings = { crop_percent: 5, matte_percent: 10 }
-  const other = { type: 'local', path: 'a.jpg' }
-  assert.deepEqual(previewRequests([...items, other], settings), [
-    { url: '/api/museums/met/preview', body: { object_ids: [7], ...settings } },
-    { url: '/api/museums/commons/preview', body: { object_ids: [7], ...settings } }
-  ])
+  assert.deepEqual(items.map(pictureKey), ['commons:7', 'met:7'])
+})
+
+test('the key of a picture is the same in each panel', () => {
+  assert.equal(pictureKey({ path: 'a/b.jpg', name: 'b.jpg' }), 'local:a/b.jpg')
+  assert.equal(pictureKey({ type: 'local', path: 'a/b.jpg' }), 'local:a/b.jpg')
+  assert.equal(pictureKey({ type: 'met', object_id: 7 }), 'met:7')
+  assert.equal(pictureKey({ content_id: 'MY_F0001' }), null)
 })

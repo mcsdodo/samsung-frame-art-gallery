@@ -1,6 +1,6 @@
 # Samsung Frame Art Gallery
 
-A self-hosted web application for managing artwork on Samsung Frame TVs. Browse your local image collection or discover public domain masterpieces from The Metropolitan Museum of Art, the Cleveland Museum of Art and Wikimedia Commons, then upload them to your TV with customizable framing options.
+A self-hosted web application for managing artwork on Samsung Frame TVs. Browse your local image collection or discover public domain masterpieces from The Metropolitan Museum of Art, the Cleveland Museum of Art and Wikimedia Commons, then upload them to your TV and choose the part that fills the 16:9 screen.
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Python](https://img.shields.io/badge/python-3.11+-blue.svg)
@@ -20,12 +20,13 @@ A self-hosted web application for managing artwork on Samsung Frame TVs. Browse 
 - **Slideshow** - Start the slideshow of the TV, and set its interval and the shuffle mode
 - **Names and Marks** - The TV list shows the name of each picture that the app sent, and the source pictures show "On TV"
 - **Sort and Hide** - Sort the local images and the TV artwork, and hide the local images that are already on the TV
-- **Live Preview** - See exactly how your images will look before uploading
 
-### Image Processing
-- **Smart Cropping** - Remove unwanted edges from images (0-50%)
-- **Auto Matte** - Automatically add museum-style matting to fit the 16:9 frame
-- **Re-framing Mode** - Fill the entire frame with adjustable positioning for single images
+### Editor
+- **Live** - The editor shows the picture as the TV will show it. Each move shows at once
+- **Move and Zoom** - Drag and pinch on a phone, or use the mouse, the wheel and the keys
+- **Three Buttons** - "Fill screen", "Whole picture" and "With border", for one picture or for all
+- **Memory** - The browser remembers the part of each picture
+- **4K** - The TV gets a JPEG with up to 3840 x 2160 pixels, and the app never enlarges a picture
 
 ### User Experience
 - **Responsive Design** - Split-panel desktop layout, and a phone layout with a bottom navigation
@@ -41,13 +42,13 @@ The screenshots show public domain works from The Metropolitan Museum of Art on 
 
 ### Phone
 
-| Local images | Selection | Preview |
+| Local images | Selection | Editor |
 |:---:|:---:|:---:|
-| <img src="screenshots/phone-01-local.jpg" width="260" alt="Local images on a phone, with the navigation at the bottom"> | <img src="screenshots/phone-02-selection.jpg" width="260" alt="Two selected images on a phone, with the upload buttons at the bottom"> | <img src="screenshots/phone-03-preview.jpg" width="260" alt="Preview on a phone, with sliders for the matte and the crop"> |
+| <img src="screenshots/phone-01-local.jpg" width="260" alt="Local images on a phone, with the navigation at the bottom"> | <img src="screenshots/phone-02-selection.jpg" width="260" alt="Two selected images on a phone, with the upload buttons at the bottom"> | <img src="screenshots/phone-03-editor.jpg" width="260" alt="Editor on a phone: the picture in the frame of the TV, three buttons and the zoom"> |
 
 | Museums | Collections | TV artwork |
 |:---:|:---:|:---:|
-| <img src="screenshots/phone-04-met.jpg" width="260" alt="Museum search on a phone"> | <img src="screenshots/phone-05-collections.jpg" width="260" alt="List of the collections on a phone"> | <img src="screenshots/phone-06-tv.jpg" width="260" alt="Artwork on the TV, with the slideshow controls, on a phone"> |
+| <img src="screenshots/phone-04-met.jpg" width="260" alt="Paintings of a museum on a phone"> | <img src="screenshots/phone-05-collections.jpg" width="260" alt="List of the collections on a phone"> | <img src="screenshots/phone-06-tv.jpg" width="260" alt="Artwork on the TV, with the slideshow controls, on a phone"> |
 
 ### Local Images and TV Artwork
 Browse your images next to the artwork on the TV. "On TV" marks the images that are already there.
@@ -69,15 +70,14 @@ Continue to browse while the app uploads. An image that failed shows its reason 
 
 ![Upload queue](screenshots/06-upload-queue.jpg)
 
-### Preview with Crop & Matte
-See how your images will look with the crop and the matte before the upload.
+### Editor
+The blue frame is the TV. A portrait starts with a white border, and a landscape fills the screen.
 
-![Preview with crop and matte](screenshots/03-preview-modal.jpg)
+![Editor with a portrait and its white border](screenshots/03-editor.jpg)
 
-### Re-framing Mode
-Fill the entire frame, and drag to select the visible part.
+Move and zoom the picture to choose the visible part.
 
-![Re-framing preview](screenshots/04-reframe-preview.jpg)
+![Editor with a moved picture that fills the screen](screenshots/04-editor-move.jpg)
 
 ## Quick Start
 
@@ -141,8 +141,7 @@ The image has a health check. It calls `GET /api/health`, which does not call th
 |----------|---------|-------------|
 | `IMAGES_DIR` | `./images` | Path to your local image collection |
 | `TV_IP` | - | Default TV. A TV that you select in the app replaces it. |
-| `DEFAULT_CROP_PERCENT` | `5` | Default edge crop percentage |
-| `DEFAULT_MATTE_PERCENT` | `10` | Default matte size percentage |
+| `DEFAULT_MATTE_PERCENT` | `10` | White border of "With border", in percent of the longer side (at most 30) |
 
 If you run the app without Docker, `DATA_DIR` sets the data folder (default `/app/data`), `IMAGES_DIR` the image folder (default `/images`), and `THUMBNAILS_DIR` the thumbnail cache (default `/thumbnails`).
 
@@ -174,7 +173,6 @@ services:
       - ./data:/app/data                   # Settings, collections, photos from the phone
     environment:
       - TV_IP=${TV_IP:-}
-      - DEFAULT_CROP_PERCENT=${DEFAULT_CROP_PERCENT:-5}
       - DEFAULT_MATTE_PERCENT=${DEFAULT_MATTE_PERCENT:-10}
     restart: unless-stopped
 ```
@@ -185,13 +183,24 @@ services:
 
 1. Browse your image collection using folder navigation
 2. Select one or more images by clicking on them
-3. Adjust crop and matte percentages, or enable "Re-framing" mode
-4. Click "Preview" to see how images will look on the TV
-5. Click "Upload" or "Upload & Display"
+3. Click "Edit" if you want to choose the visible part (see below)
+4. Click "Upload" or "Upload & Display"
 
 "Hide on TV" hides the images that are already on the TV. The list next to it sorts by the newest file, the oldest file, or the name. The browser remembers both.
 
-On a phone, tap "+ From phone" to add JPEG or PNG photos (at most 50 MB for each photo). They go to the folder "From phone". The crop, matte and "Re-framing" controls are in the preview.
+On a phone, tap "+ From phone" to add JPEG or PNG photos (at most 50 MB for each photo). They go to the folder "From phone".
+
+### Editor
+
+"Edit" opens the editor for the selected pictures, in all three tabs. The blue frame is the TV.
+
+- Drag to move the picture. Pinch, turn the mouse wheel, or use the slider to zoom. A double tap changes between "Fill screen" and "Whole picture".
+- "Fill screen" has no white. "Whole picture" shows all of the picture. "With border" adds a white border.
+- With more than one picture, "Next" goes to the next one. The long button uses "Fill screen", "Whole picture" or "With border" for all of them.
+- On a PC, the arrow keys move the picture, and + and - zoom.
+- "Done" closes the editor and keeps the result. The browser remembers it for 500 pictures, and a small blue mark shows these pictures in the list.
+- Without an edit, a landscape or square picture fills the screen, and a portrait gets a white border.
+- "Low resolution" shows if the visible part has fewer than 1920 pixels in width. You can still upload it. The Met gives no size, so its pictures show this only in the upload queue.
 
 ### Upload Queue
 
@@ -216,16 +225,14 @@ All uploads go into one queue, one image at a time. The progress shows at the bo
    | Wikimedia Commons | Famous paintings | - |
 
 2. Use search to find specific artworks. A search starts without the "Highlights" filter, and with all media or types. If you change the museum, the app keeps the search text and clears the selection.
-3. Select works and preview/upload just like local images
+3. Select works, then edit and upload them like local images
 4. All images are in the public domain or have the CC0 license - free to use
-
-The app shows a low resolution warning if the image for the TV, with its crop and matte, has fewer than 3840 x 2160 pixels.
 
 ### Collections Tab
 
 1. Select images on the Local Images tab or the Museums tab, then click "+ Collection"
 2. Select a collection, or create a new one
-3. Open the Collections tab to preview the images and to upload them to the TV
+3. Open the Collections tab to edit the images and to upload them to the TV
 
 You can rename or delete a collection, and remove images from it. This does not delete the image files or the pictures on the TV.
 
@@ -311,14 +318,13 @@ samsung-frame-art-gallery/
 │   │   ├── local_images.py     # Image folder, and the photos from the phone
 │   │   ├── collections.py      # Persistent collections
 │   │   ├── museums/            # The Met, Cleveland and Wikimedia Commons
-│   │   ├── image_processor.py  # Crop, matte, reframe processing
-│   │   ├── thumbnails.py       # Local image thumbnails
-│   │   └── preview_cache.py    # Preview generation cache
+│   │   ├── image_processor.py  # The 16:9 cutout of a picture, as a JPEG for the TV
+│   │   └── thumbnails.py       # Local image thumbnails
 │   └── frontend/               # Vue 3 + Vite SPA
 │       ├── public/             # Web app manifest and icons
 │       ├── src/
 │       │   ├── composables/    # Back button, screen size, selection, installation
-│       │   ├── stores/         # Upload queue
+│       │   ├── stores/         # Upload queue, and the cutouts of the pictures
 │       │   ├── utils/          # Pure logic with unit tests
 │       │   ├── views/
 │       │   │   ├── LocalPanel.vue
@@ -366,7 +372,6 @@ samsung-frame-art-gallery/
 |--------|----------|-------------|
 | GET | `/api/museums/{source}/departments` | List departments (only The Met) |
 | GET | `/api/museums/{source}/search` | Search artworks (`q`, `page`, `page_size`). The Met: `department_id`, `medium`, `highlights`. Cleveland: `type`, `highlights` |
-| POST | `/api/museums/{source}/preview` | Generate processed preview |
 | POST | `/api/museums/{source}/upload` | Upload artwork to TV |
 
 ### TV Control
@@ -382,10 +387,9 @@ samsung-frame-art-gallery/
 | GET | `/api/tv/artwork/current` | Get currently displayed artwork |
 | POST | `/api/tv/artwork/current` | Display specific artwork |
 | DELETE | `/api/tv/artwork/{id}` | Delete artwork from TV |
-| POST | `/api/tv/preview` | Generate upload preview |
 | POST | `/api/tv/upload` | Upload local images to TV |
 | GET, POST | `/api/tv/slideshow` | Read or change the slideshow |
-| GET | `/api/tv/config` | Default crop and matte |
+| GET | `/api/tv/config` | Default border |
 
 ### Collections
 

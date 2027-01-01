@@ -3,14 +3,11 @@
 The search is often too busy, but the other requests are not. So the start page does not search: it
 uses the list in commons_start.json.
 """
-import io
 import json
 import re
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Iterable, Optional
-
-from PIL import Image
 
 from src.services.museums.base import Filters, Museum, MuseumError
 
@@ -187,15 +184,3 @@ class Commons(Museum):
             height=height,
             museum_url=info.get("descriptionurl"),
         )
-
-    def load_image(self, artwork: dict, small: bool = False) -> bytes:
-        data = super().load_image(artwork, small)
-        if small or max(artwork["width"], artwork["height"]) <= LARGE_WIDTH:
-            return data
-        # A portrait is 3840 px wide and much higher. The TV shows only 2160 px of that, but the image
-        # with its matte would have 50 MB
-        with Image.open(io.BytesIO(data)) as img:
-            img.thumbnail((LARGE_WIDTH, LARGE_WIDTH), Image.Resampling.LANCZOS)
-            out = io.BytesIO()
-            img.save(out, "JPEG", quality=95, **({"exif": exif} if (exif := img.info.get("exif")) else {}))
-        return out.getvalue()

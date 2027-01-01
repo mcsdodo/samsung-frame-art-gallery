@@ -80,19 +80,12 @@
     <SelectionActions
       v-if="isPhone && selectedIds.size > 0"
       :count="selectedIds.size"
-      :uploading="uploading"
-      @preview="openPreview"
+      @edit="showEditor = true"
       @upload="upload"
     />
     <ActionBar v-if="!isPhone">
       <template #left>
-        <CropSettings
-          v-model:crop="cropPercent"
-          v-model:matte="mattePercent"
-          :has-selection="selectedIds.size > 0"
-          :allow-reframe="false"
-          @preview="openPreview"
-        />
+        <button class="secondary" :disabled="selectedIds.size === 0" @click="showEditor = true">Edit</button>
       </template>
       <button
         class="secondary"
@@ -103,45 +96,25 @@
       </button>
       <button
         class="secondary"
-        :disabled="selectedIds.size === 0 || uploading"
+        :disabled="selectedIds.size === 0"
         @click="upload(false)"
       >
         Upload ({{ selectedIds.size }})
       </button>
       <button
         class="primary"
-        :disabled="selectedIds.size === 0 || uploading"
+        :disabled="selectedIds.size === 0"
         @click="upload(true)"
       >
         Upload & Display
       </button>
     </ActionBar>
 
-    <PhonePreview
-      v-if="showPreview && isPhone"
-      v-model:index="previewIndex"
-      v-model:crop="cropPercent"
-      v-model:matte="mattePercent"
-      :pictures="selectedPictures"
-      :uploading="uploading"
-      @close="showPreview = false"
-      @upload="uploadFromPreview"
-    />
-    <PreviewModal
-      v-else-if="showPreview"
-      :previews="previews"
-      :crop-percent="cropPercent"
-      :matte-percent="mattePercent"
-      :loading="previewLoading"
-      @close="showPreview = false"
-      @upload="uploadFromPreview(false)"
-    />
-
-    <ResolutionWarning
-      v-if="showResolutionWarning"
-      :images="pendingUpload.lowRes"
-      @confirm="confirmUpload"
-      @cancel="showResolutionWarning = false"
+    <PictureEditor
+      v-if="showEditor"
+      :pictures="pictures"
+      @close="showEditor = false"
+      @upload="upload"
     />
 
     <CollectionPicker
@@ -157,24 +130,19 @@
 import { ref, watch, onMounted, computed, inject } from 'vue'
 import ImageGrid from '../components/ImageGrid.vue'
 import ActionBar from '../components/ActionBar.vue'
-import CropSettings from '../components/CropSettings.vue'
-import PreviewModal from '../components/PreviewModal.vue'
-import PhonePreview from '../components/PhonePreview.vue'
+import PictureEditor from '../components/PictureEditor.vue'
 import SelectionActions from '../components/SelectionActions.vue'
-import ResolutionWarning from '../components/ResolutionWarning.vue'
 import CollectionPicker from '../components/CollectionPicker.vue'
 import { place, setUrlParams, startSearch } from '../composables/useBack.js'
-import { useProcessing } from '../composables/useProcessing.js'
+import { useEditor } from '../composables/useEditor.js'
 import { isPhone } from '../composables/useScreen.js'
 import { useSelection } from '../composables/useSelection.js'
 import { useStored } from '../composables/useStored.js'
 import { useTvMarks } from '../composables/useTvMarks.js'
 import {
-  MUSEUMS, MUSEUM_IDS, artworkKey, filtersFor, findMuseum, previewRequests, readFilters, readUrl, searchUrl, toGridItem, urlParams
+  MUSEUMS, MUSEUM_IDS, artworkKey, filtersFor, findMuseum, readFilters, readUrl, searchUrl, toGridItem, urlParams
 } from '../utils/museums.js'
-import { uploadQueue, museumJob } from '../stores/uploadQueue.js'
-import { requestJson, jsonBody, itemCount } from '../utils/api.js'
-import { isBelowTvSize } from '../utils/geometry.js'
+import { requestJson, itemCount } from '../utils/api.js'
 
 defineEmits(['preview'])
 const showToast = inject('showToast')
@@ -196,7 +164,6 @@ const selectedIds = ref(new Set()) // the _id of each picture: the museum and th
 const loading = ref(false)
 const loadError = ref(null)
 const loadingMore = ref(false)
-const uploading = ref(false) // the app reads the size of the images before the upload
 const currentPage = ref(1)
 const hasMore = ref(false)
 const totalCount = ref(0)
@@ -209,7 +176,10 @@ let searchDebounceTimer = null
 // Collection picker state
 const showCollectionPicker = ref(false)
 
-const selectedArtwork = computed(() => artwork.value.filter(img => selectedIds.value.has(img._id)))
+const selectedArtwork = computed(() => {
+  const byId = new Map(artwork.value.map(img => [img._id, img]))
+  return Array.from(selectedIds.value).map(id => byId.get(id))
+})
 
 const selectedItemsForCollection = computed(() =>
   selectedArtwork.value.map(({ source, object_id, image_url, image_url_small }) => ({
@@ -220,20 +190,7 @@ const selectedItemsForCollection = computed(() =>
   }))
 )
 
-const selectedPictures = computed(() =>
-  selectedArtwork.value.map(img => ({
-    key: img._id,
-    name: img.title,
-    src: img.thumbnail,
-    width: img.width,
-    height: img.height
-  }))
-)
-
-const showResolutionWarning = ref(false)
-const pendingUpload = ref(null) // { images, jobs, display, lowRes }
-
-// TV resolution threshold
+const { showEditor, pictures, upload } = useEditor(selectedIds, selectedArtwork)
 
 const loadDepartments = async () => {
   if (source.value !== 'met' || departments.value.length > 0) return
@@ -396,74 +353,6 @@ useSelection('museums', selectedIds, {
   selectAll,
   action: { label: '+ Collection', run: () => { showCollectionPicker.value = true } }
 })
-
-const {
-  cropPercent, mattePercent,
-  showPreview, previewIndex, previewLoading, previews, openPreview
-} = useProcessing(selectedIds, async () => {
-  const [{ url, body }] = previewRequests(selectedArtwork.value, {
-    crop_percent: cropPercent.value,
-    matte_percent: mattePercent.value
-  })
-  return (await requestJson(url, jsonBody('POST', body))).previews || []
-})
-
-// Get actual image dimensions by loading it
-const getImageDimensions = (url) => {
-  return new Promise((resolve) => {
-    const img = new Image()
-    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight })
-    img.onerror = () => resolve({ width: 0, height: 0 })
-    img.src = url
-  })
-}
-
-// Fetch real dimensions for images with unknown resolution
-const fetchMissingDimensions = async (images) => {
-  for (const img of images) {
-    if (!img.width || !img.height) {
-      const dims = await getImageDimensions(img.image_url)
-      img.width = dims.width
-      img.height = dims.height
-    }
-  }
-}
-
-const upload = async (display) => {
-  if (uploading.value || selectedIds.value.size === 0) return
-
-  // The selection and the settings can change before the queue gets the images
-  const byId = new Map(artwork.value.map(img => [img._id, img]))
-  const images = Array.from(selectedIds.value).map(id => byId.get(id))
-  const crop = cropPercent.value
-  const matte = mattePercent.value
-  const jobs = images.map(img => museumJob(img, { crop_percent: crop, matte_percent: matte }))
-
-  uploading.value = true
-  try {
-    await fetchMissingDimensions(images)
-  } finally {
-    uploading.value = false
-  }
-
-  const lowRes = images.filter(({ width, height }) => isBelowTvSize({ width, height, crop, matte }))
-  pendingUpload.value = { images, jobs, display, lowRes }
-  if (lowRes.length > 0) showResolutionWarning.value = true
-  else confirmUpload()
-}
-
-const uploadFromPreview = (display) => {
-  showPreview.value = false
-  upload(display)
-}
-
-const confirmUpload = () => {
-  const { images, jobs, display } = pendingUpload.value
-  showResolutionWarning.value = false
-  uploadQueue.enqueue(jobs, { display })
-  const sent = new Set(images.map(img => img._id))
-  selectedIds.value = new Set([...selectedIds.value].filter(id => !sent.has(id)))
-}
 
 const onAddedToCollection = (collection) => {
   console.log(`Added ${selectedIds.value.size} items to collection: ${collection.name}`)

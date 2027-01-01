@@ -1,4 +1,5 @@
 import hashlib
+import shutil
 import os
 import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -7,17 +8,16 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from src.services.data_store import write_file
-from src.services.image_processor import to_rgb
+from src.services.image_processor import EXIF_ORIENTATION, to_srgb
 from src.services.local_images import list_images
 
 logger = logging.getLogger(__name__)
 
 THUMBNAIL_SIZE = (200, 200)
-PREVIEW_SIZE = 1200  # the browser asks for it in the previews
+PREVIEW_SIZE = 1200  # the browser asks for it in the editor
 CACHE_DIR = Path(os.environ.get("THUMBNAILS_DIR", "/thumbnails"))
 MAX_WORKERS = 4
-CACHE_VERSION = "v2"  # v2: EXIF orientation. Change it when the cached content changes
-EXIF_ORIENTATION = 0x0112
+CACHE_VERSION = "v3"  # v3: sRGB colours. Change it when the cached content changes
 
 
 def get_dimensions_cache_path(image_path: str) -> Path:
@@ -82,7 +82,7 @@ def generate_thumbnail(image_path: Path, size: int = 200) -> bytes:
     with Image.open(image_path) as img:
         # JPEG only: decode a smaller picture, which is much faster. It stays larger than the thumbnail
         img.draft(None, (size * 2, size * 2))
-        img = to_rgb(ImageOps.exif_transpose(img))
+        img = to_srgb(ImageOps.exif_transpose(img))
         img.thumbnail((size, size), Image.Resampling.LANCZOS)
 
         buffer = BytesIO()
@@ -125,6 +125,8 @@ def cleanup_orphaned_thumbnails() -> int:
     """Remove thumbnails and dimension caches that no longer have corresponding source images."""
     if not CACHE_DIR.exists():
         return 0
+
+    shutil.rmtree(CACHE_DIR / "previews", ignore_errors=True)  # from before the editor
 
     valid_thumb_keys = get_valid_cache_keys() | get_valid_cache_keys(PREVIEW_SIZE)
     valid_dims_keys = get_valid_dims_keys()

@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Web application for managing artwork on Samsung Frame TVs, used mainly from a phone. Features local image browsing, public domain artwork from three museums (The Met, Cleveland, Wikimedia Commons), and image processing (crop, matte, re-framing). FastAPI backend + Vue 3 frontend, deployed via Docker.
+Web application for managing artwork on Samsung Frame TVs, used mainly from a phone. Features local image browsing, public domain artwork from three museums (The Met, Cleveland, Wikimedia Commons), and one editor that sets the 16:9 part of each picture for the TV. FastAPI backend + Vue 3 frontend, deployed via Docker.
 
 ## File Naming Convention
 
@@ -50,16 +50,15 @@ The HTML files are the source. The private claude.ai canvas is generated from th
 │   │   ├── collections.py      # Persistent collections (JSON in /app/data)
 │   │   ├── tv_thumbnail_cache.py
 │   │   ├── museums/            # One class for each museum, common code in base.py, MUSEUMS by id
-│   │   ├── image_processor.py  # Crop, matte, reframe processing
-│   │   ├── preview_cache.py    # Preview generation caching
+│   │   ├── image_processor.py  # The 16:9 cutout of a picture, as a JPEG for the TV
 │   │   └── thumbnails.py       # Local image thumbnail generation
 │   └── frontend/               # Vue 3 SPA
 │       ├── public/             # Web app manifest and icons
 │       ├── src/
 │       │   ├── App.vue         # Root component
 │       │   ├── components/     # Reusable UI components
-│       │   ├── composables/    # Shared state: Back, screen, selection, processing, TV marks, install, stored choices
-│       │   ├── stores/         # Upload queue
+│       │   ├── composables/    # Shared state: Back, screen, selection, editor and upload, TV marks, install, stored choices
+│       │   ├── stores/         # Upload queue, and the cutouts that the browser remembers
 │       │   ├── utils/          # Pure logic with unit tests (*.test.mjs)
 │       │   └── views/          # Page-level components (LocalPanel, MuseumsPanel, CollectionsPanel, TVPanel)
 │       └── package.json
@@ -94,11 +93,9 @@ The HTML files are the source. The private claude.ai canvas is generated from th
 | `GET /api/tv/discover` | Search for TVs |
 | `GET /api/tv/status` | TV connection status |
 | `GET /api/tv/artwork` | List TV artwork |
-| `POST /api/tv/upload` | Upload to TV (with crop/matte/reframe) |
-| `POST /api/tv/preview` | Generate preview images |
+| `POST /api/tv/upload` | Upload to TV, with a cutout for each picture |
 | `GET /api/museums/{source}/search` | Search a museum: `met`, `cleveland` or `commons`. Without `q`: its start page |
 | `GET /api/museums/{source}/departments` | Departments for the filter (only The Met) |
-| `POST /api/museums/{source}/preview` | Generate preview images |
 | `POST /api/museums/{source}/upload` | Download from the museum and upload to TV |
 | `GET, POST /api/tv/slideshow` | Read or change the slideshow |
 | `/api/collections/*` | Collections and their items |
@@ -147,8 +144,7 @@ npm run build
 | `IMAGES_DIR` | `/images` | Path to mounted images |
 | `THUMBNAILS_DIR` | `/thumbnails` | Thumbnail cache directory |
 | `DATA_DIR` | `/app/data` | Writable data folder. Set it in tests |
-| `DEFAULT_CROP_PERCENT` | `5` | Default edge crop percentage |
-| `DEFAULT_MATTE_PERCENT` | `10` | Default matte size percentage |
+| `DEFAULT_MATTE_PERCENT` | `10` | Border of "With border", in percent of the longer side (at most 30) |
 
 ## Important Implementation Details
 
@@ -156,7 +152,7 @@ npm run build
 2. **Museums are singletons** - Access via `MUSEUMS[id]` in `src/services/museums/`. Collections and upload records store the id: never change it. Two museums can use the same object id, so the frontend uses `artworkKey()` (`met:123`) as the key of a picture. Take the museum of a picture from the picture, never from the list in `MuseumsPanel.vue`: a queue or a collection can have pictures of all museums
 3. **TV API calls use thread pool** - Wrapped in `asyncio.to_thread()` to avoid blocking
 4. **Thumbnail caching** - MD5 hash-based filenames, supports variable sizes
-5. **Preview caching** - Cache key includes crop/matte/reframe params
+5. **Uploads** - `src/api/uploads.py` has the common part of the local and the museum uploads. At most two pictures are processed at the same time, for all requests together
 6. **API version detection** - Auto-detects TV v3.x vs v4.x+ for thumbnail fetching
 7. **Data folder** - `/app/data` holds `tv_settings.json`, `tv_token_<ip>` (secret), `tv_uploads.json`, `collections.json` and `From phone/`. Write JSON with `write_json()` in `data_store.py`. If `collections.json` is damaged, the app keeps the good collections, and a copy in `collections.damaged.json`
 8. **Frontend API calls** - Use `requestJson()` in `src/frontend/src/utils/api.js`: a plain `fetch` does not fail on an HTTP error. The upload endpoints answer 200 with one result per image: `sendJob()` in `stores/uploadQueue.js` checks it
@@ -165,12 +161,12 @@ npm run build
 11. **Met API** - Search uses `/v1.1/search` with `limit` and `offset` (maximum 10,000 together). The museum retired the `/v1/search` address in October 2026. It answers 403 after many object requests, and its objects have no image size
 12. **Cleveland API** - It answers 500 for an unknown name in `fields`. Never load `images.full` (a TIFF of up to 500 MB)
 13. **Wikimedia Commons API** - The search often answers 200 with the error `cirrussearch-too-busy-error`, so the start page uses `commons_start.json` and not the search. The server renders only some widths (960, 3840). Texts contain HTML with hidden parts
-14. **EXIF orientation** - Open each image with `exif_transpose`. If you change the content of a cached thumbnail or preview, change `CACHE_VERSION` in `thumbnails.py` and the prefix in `preview_cache.py`
+14. **EXIF orientation** - Open each image with `exif_transpose`. `process_for_tv()` does not, because it turns only the small result. If you change the content of a cached thumbnail, change `CACHE_VERSION` in `thumbnails.py`
 15. **MasonryWall must stay mounted** - Hide `ImageGrid` and its grid with `v-show`, not `v-if`. The library throws if it unmounts while it redraws. Do not set `min-columns`: a panel that loads while hidden then puts all cards in the first column
 16. **Phone layout** - Use `isPhone` from `useScreen.js`, and the same width in CSS: `@media (max-width: 767.98px)`. Each panel has one mounted instance, so a turn of the phone keeps its state. Do not make a second copy of a panel for the phone
-17. **Back button** - Give each new dialog, sheet or preview a `useBackLayer(close)` from `useBack.js`. Change the URL only with `goTo()` or `setUrlParams()`. Never call `history.pushState`, `history.replaceState` or `location.reload` in a component
+17. **Back button** - Give each new dialog or sheet a `useBackLayer(close)` from `useBack.js`. Change the URL only with `goTo()` or `setUrlParams()`. Never call `history.pushState`, `history.replaceState` or `location.reload` in a component
 18. **Selection** - Each place registers its selection with `useSelection()`. The header and the action bar of the phone use it
-19. **Preview geometry** - `utils/geometry.js` (phone preview) and `_crop_image`, `_add_matte`, `_reframe_image` in `image_processor.py` must give the same result. Change them together
+19. **Cutout geometry** - `utils/cutout.js` and `image_processor.py` must give the same result. Both tests use `tests/fixtures/cutouts.json`. Change them together. A cutout is `{x, y, w}`, in parts of the upright picture. `null` means the start cutout of the server
 20. **Local paths** - Resolve each local path with `local_images.py`. It checks that the path stays in an image folder. "From phone" is a reserved first folder name
 21. **Names and "On TV" marks** - `tv_uploads.py` stores them for each TV IP address. `on_tv` uses the last known list and never calls the TV. After a change on the TV, call `tvChanged()`
 22. **Pairing** - Newer TVs need a token, which the TV gives after "Allow". Start the secure port without a token only in `TVClient.pair()`: each other call would show the question on the TV. `POST /api/tv/settings` pairs and checks a new client first, and makes it the current one with `TVClient.use()` only after that
@@ -206,10 +202,16 @@ This repo is public. Never take the pictures from the live app: it shows the rea
 1. All TV logic in `src/services/tv_client.py`
 2. Uses `samsung-tv-ws-api` library
 
+### Modifying the editor
+1. `PictureEditor.vue` is the editor of the phone and of the PC. `useEditor.js` connects it to the three panels and to the upload queue, and `stores/cutouts.js` remembers the cutouts
+2. A drag changes only one CSS `transform`. Do not put the cutout into the state of Vue, and do not read the layout in the loop
+3. Keep the frame on whole pixels. If not, a white line shows that the TV does not have
+4. Test it with real touch input through the DevTools protocol, with one and two fingers
+
 ### Modifying image processing
 1. Core logic in `src/services/image_processor.py`
-2. Functions: `process_for_tv()`, `generate_preview()`, `_crop_image()`, `_add_matte()`, `_reframe_image()`
-3. Make the same change in `src/frontend/src/utils/geometry.js`
+2. Functions: `process_for_tv()`, `start_cutout()`, `fill_cutout()`, `border_cutout()`, `placement()`, `to_srgb()`
+3. Make the same change of the geometry in the editor of the frontend, and in `tests/fixtures/make_cutouts.py`, which makes `cutouts.json`
 
 ## Docker Volumes
 

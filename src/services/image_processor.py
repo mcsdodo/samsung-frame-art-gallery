@@ -1,198 +1,182 @@
-"""Image processing for TV upload: cropping and auto-matte."""
+"""Makes the image for the TV: the part of a picture that a 16:9 cutout shows, on white."""
 import io
+import logging
+import math
 import os
-from PIL import Image, ImageOps
+from typing import NamedTuple, Optional
 
-TARGET_RATIO = 16 / 9  # Samsung Frame TV aspect ratio
-DEFAULT_MATTE_PERCENT = int(os.environ.get("DEFAULT_MATTE_PERCENT", "10"))
+from PIL import Image, ImageCms
+
+_LOGGER = logging.getLogger(__name__)
+
+TV_WIDTH = 3840
+RATIO = 16 / 9
+MAX_BORDER_PERCENT = 30
+DEFAULT_MATTE_PERCENT = min(MAX_BORDER_PERCENT, max(0, int(os.environ.get("DEFAULT_MATTE_PERCENT", "10"))))
+LOW_RES_WIDTH = 1920  # the TV must enlarge a smaller cutout more than two times
+THIN_LINE = 0.005  # of the frame. A white line that is not thicker comes from rounding
+
+EXIF_ORIENTATION = 0x0112
+TO_UPRIGHT = {
+    2: Image.Transpose.FLIP_LEFT_RIGHT, 3: Image.Transpose.ROTATE_180, 4: Image.Transpose.FLIP_TOP_BOTTOM,
+    5: Image.Transpose.TRANSPOSE, 6: Image.Transpose.ROTATE_270, 7: Image.Transpose.TRANSVERSE,
+    8: Image.Transpose.ROTATE_90
+}
+
+
+class Cutout(NamedTuple):
+    """The TV frame on the upright picture. x and w are parts of the picture width, y of its height."""
+    x: float
+    y: float
+    w: float
+
+
+class TVImage(NamedTuple):
+    data: bytes  # JPEG
+    low_res: bool
+
+
+# --- Geometry. tests/fixtures/cutouts.json has the correct results, also for the frontend -----------
+
+
+def _cutout_height(width: int, height: int, w: float) -> float:
+    return w * width / RATIO / height
+
+
+def _centred(width: int, height: int, cutout_width: float) -> Cutout:
+    w = cutout_width / width
+    return Cutout((1 - w) / 2, (1 - _cutout_height(width, height, w)) / 2, w)
+
+
+def fill_cutout(width: int, height: int, offset_x: float = 0.5, offset_y: float = 0.5) -> Cutout:
+    """The largest cutout inside the picture. An offset of 0 is the left or top edge, 1 the other one."""
+    w = min(width, height * RATIO) / width
+    return Cutout((1 - w) * offset_x, (1 - _cutout_height(width, height, w)) * offset_y, w)
+
+
+def border_cutout(width: int, height: int, percent: float = DEFAULT_MATTE_PERCENT) -> Cutout:
+    """The whole picture with a border of a part of its longer side. 0 percent: no more than necessary."""
+    border = 2 * max(width, height) * percent / 100
+    return _centred(width, height, max(width + border, (height + border) * RATIO))
+
+
+def start_cutout(width: int, height: int) -> Cutout:
+    """The cutout of a picture that the user did not edit."""
+    return fill_cutout(width, height) if width >= height else border_cutout(width, height)
+
+
+def limit_cutout(cutout: Cutout, width: int, height: int) -> Cutout:
+    """Keep the width between its limits. The centre stays."""
+    w = max(fill_cutout(width, height).w / 4, min(border_cutout(width, height, MAX_BORDER_PERCENT).w, cutout.w))
+    change = cutout.w - w
+    return Cutout(cutout.x + change / 2, cutout.y + _cutout_height(width, height, change) / 2, w)
+
+
+def output_size(cutout_pixels: float) -> tuple[int, int]:
+    """Not larger than the cutout, and always exactly 16:9."""
+    units = max(1, min(TV_WIDTH, int(cutout_pixels + 0.5)) // 16)
+    return units * 16, units * 9
+
+
+def _edges(start: float, length: float, size: int, out: int) -> tuple[int, int, float, float]:
+    """One direction: where the picture begins and ends in the output, and which part of the picture this is."""
+    source = max(0.0, start), min(float(size), start + length)
+    if source[0] >= source[1]:
+        raise ValueError("The cutout does not show the picture")
+    first, last = ((edge - start) / length for edge in source)
+    first = 0 if first <= THIN_LINE else min(round(first * out), out - 1)
+    last = out if last >= 1 - THIN_LINE else max(round(last * out), first + 1)
+    return first, last, *source
+
+
+def placement(cutout: Cutout, width: int, height: int) -> tuple[tuple, tuple, tuple]:
+    """The size of the output, the box of the picture in it, and the box of this part in the original."""
+    length = cutout.w * width
+    out_width, out_height = output_size(length)
+    left, right, x0, x1 = _edges(cutout.x * width, length, width, out_width)
+    top, bottom, y0, y1 = _edges(cutout.y * height, length / RATIO, height, out_height)
+    return (out_width, out_height), (left, top, right, bottom), (x0, y0, x1, y1)
+
+
+# --- Pictures ---------------------------------------------------------------------------------------
 
 
 def process_for_tv(
-    image_data: bytes,
-    crop_percent: int = 0,
-    matte_percent: int = None,
-    reframe_enabled: bool = False,
-    reframe_offset_x: float = 0.5,
-    reframe_offset_y: float = 0.5
-) -> bytes:
+    image_data: bytes, cutout: Optional[Cutout] = None, fill_offset: Optional[tuple[float, float]] = None
+) -> TVImage:
     """
-    Process image for TV display:
-    - If reframe_enabled: Scale/crop to fill 16:9 exactly
-    - Otherwise: Crop edges, then add matte for 16:9
+    Make the JPEG for the TV. Without a cutout: the start cutout, or "Fill screen" at fill_offset.
 
-    Args:
-        image_data: Raw image bytes (JPEG/PNG)
-        crop_percent: Percentage to crop from each edge (0-50)
-        matte_percent: Minimum matte as % of longer side (default from env)
-        reframe_enabled: If True, fill frame completely (no matte)
-        reframe_offset_x: Horizontal crop position (0.0-1.0)
-        reframe_offset_y: Vertical crop position (0.0-1.0)
-
-    Returns:
-        PNG bytes ready for TV upload
+    A large JPEG is decoded smaller, and all other steps work on the small result.
     """
-    if matte_percent is None:
-        matte_percent = DEFAULT_MATTE_PERCENT
+    with Image.open(io.BytesIO(image_data)) as img:
+        orientation = img.getexif().get(EXIF_ORIENTATION, 1)
+        on_side = orientation in (5, 6, 7, 8)
+        width, height = img.size[::-1] if on_side else img.size
 
-    # Load image
-    img = _open_upright(image_data)
+        if cutout:
+            cutout = limit_cutout(cutout, width, height)
+        elif fill_offset:
+            cutout = fill_cutout(width, height, *fill_offset)
+        else:
+            cutout = start_cutout(width, height)
+        canvas_size, (left, top, right, bottom), (x0, y0, x1, y1) = placement(cutout, width, height)
 
-    img = to_rgb(img)
+        # The same part in the stored picture, which can be mirrored or on its side
+        box, size = (x0, y0, x1, y1), (right - left, bottom - top)
+        stored_width, stored_height = img.size
+        if on_side:
+            box, size = (y0, x0, y1, x1), size[::-1]
+        if orientation in (2, 3, 7, 8):
+            box = (stored_width - box[2], box[1], stored_width - box[0], box[3])
+        if orientation in (3, 4, 6, 7):
+            box = (box[0], stored_height - box[3], box[2], stored_height - box[1])
 
-    if reframe_enabled:
-        # Reframe mode: fill 16:9 completely
-        img = _reframe_image(img, reframe_offset_x, reframe_offset_y)
-    else:
-        # Standard mode: crop then matte
-        if crop_percent > 0:
-            img = _crop_image(img, crop_percent)
-        img = _add_matte(img, matte_percent)
+        # Only JPEG can do this. The decoded picture never gets smaller than necessary
+        scale = min(1, max(size[0] / (box[2] - box[0]), size[1] / (box[3] - box[1])))
+        img.draft(None, (math.ceil(stored_width * scale), math.ceil(stored_height * scale)))
+        if img.mode not in ("RGB", "L", "CMYK") or img.has_transparency_data:
+            img = to_srgb(img)
+        zoom_x, zoom_y = img.width / stored_width, img.height / stored_height
+        box = (box[0] * zoom_x, box[1] * zoom_y, min(box[2] * zoom_x, img.width), min(box[3] * zoom_y, img.height))
+        part = to_srgb(img.resize(size, Image.Resampling.LANCZOS, box, reducing_gap=2.0))
 
-    # Output as PNG
+    if orientation in TO_UPRIGHT:
+        part = part.transpose(TO_UPRIGHT[orientation])
+    canvas = Image.new("RGB", canvas_size, "white")  # also without the metadata of the camera
+    canvas.paste(part, (left, top))
     output = io.BytesIO()
-    img.save(output, format='PNG', optimize=True)
-    return output.getvalue()
+    canvas.save(output, "JPEG", quality=95, subsampling=0)
+    return TVImage(output.getvalue(), cutout.w * width + 0.5 < LOW_RES_WIDTH)
 
 
 def to_rgb(img: Image.Image) -> Image.Image:
     """Convert to RGB if necessary (handle RGBA, palette, etc.). Transparent parts become white."""
     if img.mode.startswith('I'):  # 16-bit grey: convert() cuts all values above 255
         img = img.point(lambda value: value / 256).convert('L')
-    if img.mode in ('RGBA', 'P', 'LA'):
+    if img.has_transparency_data:
+        img = img.convert('RGBA')
         background = Image.new('RGB', img.size, (255, 255, 255))
-        if img.mode == 'P':
-            img = img.convert('RGBA')
-        background.paste(img, mask=img.split()[-1] if img.mode in ('RGBA', 'LA') else None)
+        background.paste(img, mask=img.getchannel('A'))
         return background
     return img if img.mode == 'RGB' else img.convert('RGB')
 
 
-def _open_upright(image_data: bytes) -> Image.Image:
-    """Open an image and apply its EXIF orientation. The TV ignores it, but phone photos need it."""
-    return ImageOps.exif_transpose(Image.open(io.BytesIO(image_data)))
-
-
-def _crop_image(img: Image.Image, crop_percent: int) -> Image.Image:
-    """Crop percentage from all 4 edges."""
-    w, h = img.size
-    crop_x = int(w * crop_percent / 100)
-    crop_y = int(h * crop_percent / 100)
-
-    left = crop_x
-    top = crop_y
-    right = w - crop_x
-    bottom = h - crop_y
-
-    return img.crop((left, top, right, bottom))
-
-
-def _reframe_image(img: Image.Image, offset_x: float = 0.5, offset_y: float = 0.5) -> Image.Image:
-    """
-    Scale and crop image to fill 16:9 frame exactly.
-
-    Args:
-        img: Source image
-        offset_x: Horizontal position 0.0 (left) to 1.0 (right), 0.5 = center
-        offset_y: Vertical position 0.0 (top) to 1.0 (bottom), 0.5 = center
-
-    Returns:
-        Image cropped to exact 16:9 aspect ratio
-    """
-    # Clamp offsets to valid range
-    offset_x = max(0.0, min(1.0, offset_x))
-    offset_y = max(0.0, min(1.0, offset_y))
-
-    w, h = img.size
-    current_ratio = w / h
-
-    # Handle edge case: image already exactly 16:9
-    if abs(current_ratio - TARGET_RATIO) < 0.001:
-        return img
-
-    if current_ratio > TARGET_RATIO:
-        # Image is wider than 16:9 - crop sides
-        new_w = int(h * TARGET_RATIO)
-        new_h = h
-        max_offset = w - new_w
-        left = int(max_offset * offset_x)
-        top = 0
-    else:
-        # Image is taller than 16:9 - crop top/bottom
-        new_w = w
-        new_h = int(w / TARGET_RATIO)
-        max_offset = h - new_h
-        left = 0
-        top = int(max_offset * offset_y)
-
-    return img.crop((left, top, left + new_w, top + new_h))
-
-
-def _add_matte(img: Image.Image, matte_percent: int) -> Image.Image:
-    """
-    Add white matte padding to achieve 16:9 aspect ratio.
-
-    Rules:
-    - Minimum matte = matte_percent of image's longer side (on all sides)
-    - Expand as needed to reach 16:9
-    - Image centered on white canvas
-    """
-    w, h = img.size
-    longer_side = max(w, h)
-    min_matte = int(longer_side * matte_percent / 100)
-
-    # Start with minimum matte on all sides
-    canvas_w = w + (min_matte * 2)
-    canvas_h = h + (min_matte * 2)
-
-    # Adjust to 16:9
-    current_ratio = canvas_w / canvas_h
-
-    if current_ratio < TARGET_RATIO:
-        # Too tall - expand width
-        canvas_w = int(canvas_h * TARGET_RATIO)
-    elif current_ratio > TARGET_RATIO:
-        # Too wide - expand height
-        canvas_h = int(canvas_w / TARGET_RATIO)
-
-    # Create white canvas and paste image centered
-    canvas = Image.new('RGB', (canvas_w, canvas_h), (255, 255, 255))
-    paste_x = (canvas_w - w) // 2
-    paste_y = (canvas_h - h) // 2
-    canvas.paste(img, (paste_x, paste_y))
-
-    return canvas
-
-
-def generate_preview(
-    image_data: bytes,
-    crop_percent: int = 0,
-    matte_percent: int = None,
-    reframe_enabled: bool = False,
-    reframe_offset_x: float = 0.5,
-    reframe_offset_y: float = 0.5
-) -> tuple[bytes, bytes]:
-    """
-    Generate preview images for comparison.
-
-    Returns:
-        Tuple of (original_thumbnail, processed_thumbnail) as JPEG bytes
-    """
-    # Original thumbnail
-    original = to_rgb(_open_upright(image_data))
-    original.thumbnail((400, 400), Image.Resampling.LANCZOS)
-
-    orig_output = io.BytesIO()
-    original.save(orig_output, format='JPEG', quality=85)
-
-    # Processed thumbnail
-    processed_full = process_for_tv(
-        image_data, crop_percent, matte_percent,
-        reframe_enabled, reframe_offset_x, reframe_offset_y
-    )
-    processed = Image.open(io.BytesIO(processed_full))
-    processed.thumbnail((400, 400), Image.Resampling.LANCZOS)
-
-    proc_output = io.BytesIO()
-    processed.save(proc_output, format='JPEG', quality=85)
-
-    return orig_output.getvalue(), proc_output.getvalue()
+def to_srgb(img: Image.Image) -> Image.Image:
+    """Like to_rgb(), and with the colours of an embedded profile. The TV and the browser then show the same."""
+    profile = img.info.get("icc_profile")
+    if img.mode not in ("RGB", "L", "CMYK") or img.has_transparency_data:
+        img = to_rgb(img)
+    if profile:
+        try:
+            source = ImageCms.ImageCmsProfile(io.BytesIO(profile))
+            if "sRGB" not in ImageCms.getProfileDescription(source):
+                img = ImageCms.profileToProfile(
+                    img, source, ImageCms.createProfile("sRGB"), ImageCms.Intent.RELATIVE_COLORIMETRIC, "RGB",
+                    flags=ImageCms.Flags.BLACKPOINTCOMPENSATION
+                )
+        except (ImageCms.PyCMSError, OSError, TypeError, ValueError) as e:
+            _LOGGER.warning(f"The colour profile of the picture is not valid: {e}")
+    img = to_rgb(img)
+    img.info.pop("icc_profile", None)
+    return img

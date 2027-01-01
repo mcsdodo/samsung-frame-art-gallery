@@ -19,6 +19,10 @@ export function jsonBody(method, body) {
   }
 }
 
+// size: the longest side. Without it, the small picture of the grid
+export const localThumbnail = (path, size) =>
+  `/api/images/${encodeURIComponent(path)}/thumbnail${size ? `?size=${size}` : ''}`
+
 export const itemCount = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`
 
 // The reply to the photos from the phone. One bad photo does not stop the others.

@@ -2,7 +2,7 @@
 // state for UploadDock.vue. A panel adds its images, and the user continues to browse. The browser
 // stores the queue (queueStorage.js), and the next page continues it.
 import { reactive, computed } from 'vue'
-import { requestJson, jsonBody } from '../utils/api.js'
+import { localThumbnail, requestJson, jsonBody } from '../utils/api.js'
 import { createQueueStorage } from './queueStorage.js'
 
 // The waits before the automatic retries. The TV often recovers from a timeout within seconds
@@ -14,7 +14,7 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 const NO_ANSWER =
   'No answer from the server. The image can be on the TV: refresh the TV list before you send it again'
 
-// Sends one image. Returns { contentId }, or { error, retry }.
+// Sends one image. Returns { contentId, lowRes }, or { error, retry }.
 // retry: the server is sure that a new try cannot put the image on the TV twice
 export async function sendJob({ endpoint, body }, request = requestJson, wait = sleep) {
   try {
@@ -22,7 +22,10 @@ export async function sendJob({ endpoint, body }, request = requestJson, wait = 
     const result = data?.results?.[0]
     if (!result) return { error: 'No image was uploaded', retry: false }
     if (!result.success) return { error: result.error || 'unknown error', retry: result.retry === true }
-    return { contentId: result.content_id ?? result.result?.content_id ?? null }
+    return {
+      contentId: result.content_id ?? result.result?.content_id ?? null,
+      lowRes: result.low_res === true
+    }
   } catch (e) {
     // The connection or a proxy can stop while the server still sends the image
     const lost = !e.status || e.status === 502 || e.status === 504
@@ -64,9 +67,10 @@ export function createUploadQueue({
       item.attempt++
       save()
       if (!state.items.includes(item)) return
-      const { contentId, error, retry } = await send(item)
+      const { contentId, lowRes, error, retry } = await send(item)
       if (!error) {
         item.status = 'done'
+        item.lowRes = lowRes === true
         // A late image, after "Retry", does not replace a later one of its batch
         const { batch } = item
         if (contentId && item.position > batch.last.position) batch.last = { position: item.position, contentId }
@@ -181,17 +185,14 @@ export function createUploadQueue({
 
 export const uploadQueue = createUploadQueue({ storage: createQueueStorage() })
 
-// The jobs copy the settings, so that a later change does not apply to them
-export const localJob = ({ path, name }, settings) => ({
-  name: name || path,
-  thumb: `/api/images/${encodeURIComponent(path)}/thumbnail`,
-  endpoint: '/api/tv/upload',
-  body: { paths: [path], ...settings }
-})
-
-export const museumJob = ({ source, object_id, title, thumbnail }, settings) => ({
-  name: title || String(object_id),
-  thumb: thumbnail,
-  endpoint: `/api/museums/${source}/upload`,
-  body: { object_ids: [object_id], ...settings }
-})
+// item: an item of ImageGrid.vue. cutout: null for the start cutout. The job copies it, so that a later
+// change does not apply to it
+export const pictureJob = ({ path, name, source, object_id, title, thumbnail }, cutout = null) => {
+  const local = object_id === undefined
+  return {
+    name: title || name || String(local ? path : object_id),
+    thumb: thumbnail || localThumbnail(path),
+    endpoint: local ? '/api/tv/upload' : `/api/museums/${source}/upload`,
+    body: { items: [{ ...(local ? { path } : { object_id }), cutout: cutout && { ...cutout } }] }
+  }
+}

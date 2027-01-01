@@ -95,8 +95,6 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .a5 { background: linear-gradient(135deg, #d9a5a0, #6b3a4b); } .a6 { background: linear-gradient(135deg, #c2b280, #4a4a2a); }
 .abar { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; background: var(--bar); border-top: 1px solid var(--line); gap: 1rem; flex-wrap: wrap; }
 .abar .acts { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.crop { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; font-size: 0.9rem; color: #aaa; }
-.crop > span { display: flex; align-items: center; gap: 0.5rem; }
 .muted { color: #888; font-size: 0.9rem; }
 /* Dialogs */
 .over { position: absolute; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; }
@@ -137,15 +135,42 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .window.phone .abar { flex: none; flex-wrap: nowrap; gap: 8px; padding: 8px 12px; }
 .window.phone .abar .btn { min-height: 44px; padding: 0 14px; font-size: 14px; display: flex; align-items: center; justify-content: center; }
 .window.phone .abar .btn.pri { flex: 1; padding: 0 8px; }
-.wall { flex: none; padding: 16px; background: #07070d; }
-.wall > div { aspect-ratio: 16/9; background: white; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.pset { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 16px; color: #ccc; background: var(--bar); }
+/* The editor (PictureEditor.vue) */
+.ed { display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--bar); }
+.ed .est { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; overflow: hidden; background: #07070d; }
+.ed .fr { position: relative; width: calc(100% - 48px); aspect-ratio: 16/9; background: white; }
+.ed .fr > div { position: absolute; }
+.ed .fr::after { content: ""; position: absolute; inset: 0; box-shadow: 0 0 0 2px var(--blue), 0 0 0 2000px rgba(7,7,13,0.7); }
+.ed .hint { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 12px; background: rgba(7,7,13,0.75); color: white; font-size: 13px; white-space: nowrap; }
+.ed .phdr { height: 52px; border: none; }
+.ed .phdr .t { font-size: 1rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.ed .ctl2 { display: grid; gap: 8px; padding: 12px; color: #ccc; font-size: 14px; }
+.ed .md { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ed .md > span { height: 54px; display: grid; justify-items: center; align-content: center; gap: 5px; border-radius: 4px; background: var(--line); font: 500 13px Arial, sans-serif; white-space: nowrap; }
+.ed .md > span.on { background: var(--blue); color: white; }
+.ed .md i { position: relative; width: 32px; height: 18px; border: 1.5px solid currentColor; border-radius: 2px; }
+.ed .md i b { position: absolute; background: currentColor; }
+.ed .fall, .ed .nx { display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--field); color: white; font: 500 14px Arial, sans-serif; }
+.ed .fall { height: 44px; }
+.ed .fall.off { opacity: 0.5; }
+.ed .nx { margin-left: auto; padding: 0 16px; }
+.ed .stp { display: flex; gap: 6px; height: 48px; }
+.ed .stp > i { position: relative; width: 48px; height: 48px; flex: none; border-radius: 4px; border: 2px solid transparent; }
+.ed .stp > i.on { border-color: var(--blue); }
 .slid > span { display: flex; justify-content: space-between; }
+.slid > span strong { color: #ffaa00; font-weight: 500; }
 .slid > div { height: 44px; display: flex; align-items: center; position: relative; }
 .slid > div::before { content: ""; flex: 1; height: 7px; border-radius: 4px; border: 1px solid #767676; background: linear-gradient(var(--blue), var(--blue)) 0 0 / var(--v) 100% no-repeat #3b3b3b; }
 .slid > div::after { content: ""; position: absolute; left: calc(var(--v) - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--blue); }
-.rfr { display: flex; align-items: center; gap: 12px; min-height: 44px; }
-.rfr .cb { width: 20px; height: 20px; line-height: 18px; }
+.ed.side2 { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 320px; }
+.ed.side2 .est { grid-row: 1 / -1; }
+.ed.side2 .phdr, .ed.side2 .ctl2, .ed.side2 .abar { grid-column: 2; }
+.ed.side2 .ctl2 { align-content: start; gap: 16px; padding: 12px 16px; }
+.ed .abar .btn { min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.ed .abar .btn.pri { flex: 1; }
+.emark { position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; border-radius: 4px; background: var(--blue); }
+.emark svg { display: block; width: 14px; margin: 3px; fill: none; stroke: white; stroke-width: 2; }
+.stp .emark { top: 2px; right: 2px; }
 .ptoast { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 0.75rem 1.5rem; border-radius: 8px; color: white; background: #2d5a3d; }
 .ptoast.err { background: #5a2d2d; }
 /* The list settings, and the upload progress (UploadDock.vue) */
@@ -204,7 +229,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <div><div class="icard a6" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>river-bridge.jpg</span></div></div></div>
   <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b class="tv">On TV</b></div></div><div class="icard a1" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>still-life-pears.jpg</span></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>winter-street.jpg</span></div></div></div>
-</div></div><div class="abar"><div class="crop"><span class="lab"><span class="cb"></span> Re-framing</span><span>Crop: <span class="inp num">5</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev off">Preview</span></div><div class="acts"><span class="btn off">+ Collection</span><span class="btn off">Upload (0)</span><span class="btn pri off">Upload &amp; Display</span></div></div></div>
+</div></div><div class="abar"><span class="btn off">Edit</span><div class="acts"><span class="btn off">+ Collection</span><span class="btn off">Upload (0)</span><span class="btn pri off">Upload &amp; Display</span></div></div></div>
 <div class="vline"></div>
 <div class="side"><div class="tabs"><span>&nbsp;</span></div>
 <div class="phead"><span class="ctl"><span class="h">TV Artwork</span><span class="slide"><span class="lab"><span class="cb"></span> Slideshow</span></span></span><span class="lset"><span class="sel">Newest first</span><span class="btn line">Refresh</span></span></div>
@@ -224,8 +249,8 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <li>A card with no thumbnail shows the first two letters of its name on a dark gradient.</li>
   <li>"On TV" marks a picture that this app sent to the TV, and that is still in the last known list of the TV. The marks change when the upload queue ends, after a delete, and with each new list of the TV. The selection stays.</li>
   <li>"Hide on TV (2)" and the sort order are in frame 14. The upload queue is in frame 13.</li>
-  <li>With no selection, all the action buttons and "Preview" are disabled.</li>
-  <li>The start values of Crop and Matte come from <code>GET /api/tv/config</code> (env <code>DEFAULT_CROP_PERCENT</code> and <code>DEFAULT_MATTE_PERCENT</code>).</li>
+  <li>With no selection, all the action buttons are disabled.</li>
+  <li>"Edit" opens the editor (frame 4). "Upload" works without it.</li>
 </ul>
 </section>
 
@@ -236,13 +261,13 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <div><div class="icard a6 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a3 sel1" style="aspect-ratio:16/9"><span class="cb on">&#10003;</span><div class="nm"><span>river-bridge.jpg</span></div></div></div>
   <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b class="tv">On TV</b></div></div><div class="icard a1" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>still-life-pears.jpg</span></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>winter-street.jpg</span></div></div></div>
-</div></div><div class="abar"><div class="crop"><span class="lab"><span class="cb"></span> Re-framing</span><span>Crop: <span class="inp num">5</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev">Preview</span></div><div class="acts"><span class="btn">+ Collection</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
+</div></div><div class="abar"><span class="btn">Edit</span><div class="acts"><span class="btn">+ Collection</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
 <ul class="ann">
   <li>A click on a card, or on its checkbox, selects it. The card gets a blue border.</li>
   <li>A double click, or a touch of 500 ms, opens the full image (frame 7).</li>
   <li>"Deselect All" shows only with a selection. "Upload (2)" shows the count.</li>
   <li>The folder list shows only if <code>GET /api/images/folders</code> returns a folder. A change of the folder clears the selection.</li>
-  <li>"Upload" adds the images to the upload queue (frame 13), with the settings of this moment. "Upload &amp; Display" also shows the last image that arrived on the TV.</li>
+  <li>"Upload" adds the images to the upload queue (frame 13), with the cutouts of this moment. "Upload &amp; Display" also shows the last image that arrived on the TV.</li>
   <li>The selection clears at once. The user can select and add more images while the queue works.</li>
   <li>An image that failed stays in the queue with its reason and "Retry".</li>
 </ul>
@@ -263,35 +288,46 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 </section>
 
 <section class="frame" data-board="local-preview-dialog">
-<h2>4. The preview dialog</h2>
-<div class="stage"><div class="dlg" style="width:1100px"><div class="dh"><span>Preview (Crop: 5%, Matte: 10%)</span><span class="x">&times;</span></div><div class="db"><b style="font-weight:500">harbour-at-dawn.jpg</b><div style="display:flex;gap:1rem"><div style="flex:1;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0.75rem"><div style="color:#aaa;font-size:0.9rem;margin-bottom:0.5rem">Original</div><div class="a6" style="aspect-ratio:3/2"></div></div><div style="flex:1;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0.75rem"><div style="color:#aaa;font-size:0.9rem;margin-bottom:0.5rem">Processed</div><div style="background:white;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center"><div class="a6" style="height:80%;aspect-ratio:3/2"></div></div></div></div></div><div class="df"><span class="btn">Cancel</span><span class="btn pri">Upload All</span></div></div></div>
+<h2>4. The editor on a PC</h2>
+<div class="stage"><div class="window" style="width:1240px;height:640px;border:1px solid var(--line);border-radius:8px"><div class="ed side2"><div class="phdr pprev"><span class="t">woman-in-garden.jpg</span><span style="color:#ccc;font-size:14px">1 of 3</span><span class="hb">Done</span></div><div class="est"><div class="fr"><div class="a5" style="left:31.2%;top:8.3%;width:37.5%;height:83.3%"></div></div><span class="hint">Drag to move, scroll to zoom</span></div><div class="ctl2"><div class="md"><span class="x0"><i><b style="inset:0"></b></i>Fill screen</span><span class="x0"><i><b style="top:0;bottom:0;left:8px;right:8px"></b></i>Whole picture</span><span class="on"><i><b style="top:3px;bottom:3px;left:10px;right:10px"></b></i>With border</span></div><span class="fall">&quot;With border&quot; for all 3</span><div class="slid"><span>Zoom</span><div style="--v:11%"></div></div><div class="stp"><i class="a5 on"></i><i class="a6"></i><i class="a2"></i><span class="nx">Next</span></div></div><div class="abar"><span class="btn">Upload (3)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
 <ul class="ann">
-  <li>"Preview" opens it and calls <code>POST /api/tv/preview</code>. Each selected image has one row: original and processed.</li>
-  <li>While the previews load, the dialog shows "Generating previews...". If there is none, it shows "No previews available".</li>
-  <li>"Upload All" closes the dialog and adds the selection to the upload queue (frame 13). It does not display an image on the TV.</li>
-  <li>The phone has its own preview (frame 11).</li>
+  <li>"Edit" opens it for the selected pictures. It covers almost the full window. A click outside the dialog, Escape or "Done" closes it, and the selection stays.</li>
+  <li>The blue frame is the TV. Inside it, the picture looks like the result on the TV, also with the white border. The part outside is dark.</li>
+  <li>The frame keeps its place, and the picture moves under it. The browser draws all of this, with the same rules as the server. So there is no call to the server.</li>
+  <li>The editor first shows the picture of the grid, and then a larger one for a local image.</li>
+  <li>"Fill screen" is the largest part of the picture that has no white. "Whole picture" shows all of it, without more white than necessary. "With border" adds white of 10% of the longer side (env <code>DEFAULT_MATTE_PERCENT</code>).</li>
+  <li>A landscape or square picture starts with "Fill screen", and a portrait with "With border".</li>
+  <li>A drag moves the picture. The mouse wheel zooms at the pointer. A double click changes between "Fill screen" and "Whole picture".</li>
+  <li>The arrow keys move the picture, with Shift in larger steps. + and - zoom. Page Up and Page Down change the picture.</li>
+  <li>The hint at the bottom goes away after the first change.</li>
+  <li>The browser remembers the cutout of each picture, for 500 pictures. There is no "Cancel": "Done" keeps what the frame shows.</li>
 </ul>
 </section>
 
-<section class="frame" data-board="local-reframe-one">
-<h2>5. Re-framing, one image</h2>
-<div class="stage"><div class="dlg" style="width:900px"><div class="dh"><span>Re-framing Preview</span><span class="x">&times;</span></div><div class="db" style="align-items:center"><span style="color:#aaa;font-size:0.9rem">Drag the image to position within the frame. Darkened areas will be cropped.</span><div style="position:relative;width:800px;height:500px;overflow:hidden;display:flex;justify-content:center"><div class="a5" style="width:400px;height:500px"></div><div style="position:absolute;left:200px;top:138px;width:400px;height:225px;border:2px solid var(--blue);box-shadow:0 0 0 9999px rgba(0,0,0,0.6)"></div></div></div><div class="df"><span class="btn">Cancel</span><span class="btn pri">Upload All</span></div></div></div>
+<section class="frame" data-board="local-editor-moved">
+<h2>5. The editor: moved, zoomed, and an error</h2>
+<div class="row"><div><p class="cap">Moved</p><div class="window phone"><div class="ed "><div class="phdr pprev"><span class="t">woman-in-garden.jpg</span><span class="hb">Done</span></div><div class="est"><div class="fr"><div class="a5" style="left:0.0%;top:-17.8%;width:100.0%;height:222.2%"></div></div></div><div class="ctl2"><div class="md"><span class="x0"><i><b style="inset:0"></b></i>Fill screen</span><span class="x0"><i><b style="top:0;bottom:0;left:8px;right:8px"></b></i>Whole picture</span><span class="x0"><i><b style="top:3px;bottom:3px;left:10px;right:10px"></b></i>With border</span></div><div class="slid"><span>Zoom</span><div style="--v:48%"></div></div></div><div class="abar"><span class="btn">Upload (1)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div><div><p class="cap">A large zoom</p><div class="window phone"><div class="ed "><div class="phdr pprev"><span class="t">red-hills.jpg</span><span class="hb">Done</span></div><div class="est"><div class="fr"><div class="a4" style="left:-71.4%;top:-98.8%;width:238.1%;height:282.2%"></div></div></div><div class="ctl2"><div class="md"><span class="x0"><i><b style="inset:0"></b></i>Fill screen</span><span class="x0"><i><b style="top:0;bottom:0;left:8px;right:8px"></b></i>Whole picture</span><span class="x0"><i><b style="top:3px;bottom:3px;left:10px;right:10px"></b></i>With border</span></div><div class="slid"><span>Zoom <strong>Low resolution</strong></span><div style="--v:76%"></div></div></div><div class="abar"><span class="btn">Upload (1)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div><div><p class="cap">The picture does not load</p><div class="window phone"><div class="ed "><div class="phdr pprev"><span class="t">winter-street.jpg</span><span class="hb">Done</span></div><div class="est"><div class="fr" style="background:transparent"><div style="inset:0;display:grid;place-items:center;color:#ff9999;font-size:14px">Could not load the picture</div></div></div><div class="ctl2"><div class="md"><span class="on"><i><b style="inset:0"></b></i>Fill screen</span><span class="x0"><i><b style="top:0;bottom:0;left:8px;right:8px"></b></i>Whole picture</span><span class="x0"><i><b style="top:3px;bottom:3px;left:10px;right:10px"></b></i>With border</span></div><div class="slid"><span>Zoom</span><div style="--v:35%"></div></div></div><div class="abar"><span class="btn">Upload (1)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div></div>
 <ul class="ann">
-  <li>It opens from "Preview" with "Re-framing" on and one image selected. Crop and Matte are disabled while "Re-framing" is on.</li>
-  <li>The canvas is at most 800 px wide, and narrower on a small screen.</li>
-  <li>The blue window is the 16:9 part that the TV shows. A drag moves the window. The start position is the centre, and the window stays where the drag ends.</li>
-  <li>When the drag ends, the app stores the position.</li>
-  <li>"Upload All" sends the position with the image.</li>
-  <li>The phone draws re-framing in its own preview (frame 11).</li>
+  <li>After a move or a zoom, no button is blue. A tap on a button goes back to its cutout.</li>
+  <li>In each direction, the picture covers the frame, or all of it is in the frame. So a drag cannot make a white line by accident. If the finger pulls the picture too far, it follows a little, and then it goes back.</li>
+  <li>The centre, and the sizes of the three buttons, hold the picture lightly.</li>
+  <li>The largest zoom is four times "Fill screen". The smallest picture has a border of 30%.</li>
+  <li>"Low resolution" shows if the part in the frame has fewer than 1920 pixels in width. The upload still works.</li>
+  <li>If the picture does not load, the frame shows a message. The upload still works. If the museum gives no size, the three buttons and the slider are then disabled.</li>
 </ul>
 </section>
 
-<section class="frame" data-board="local-reframe-many">
-<h2>6. Re-framing, more images</h2>
-<div class="stage"><div class="dlg" style="width:900px"><div class="dh"><span>Re-framing Preview</span><span class="x">&times;</span></div><div style="background:#2a3a5e;color:#8ab4f8;padding:0.75rem 1.5rem;font-size:0.9rem">Re-framing uses center crop for multiple images. Select a single image for manual positioning.</div><div class="more" style="flex-direction:column;padding:3rem"><span class="spin big"></span>Generating previews...</div><div class="df"><span class="btn">Cancel</span><span class="btn pri off">Upload All</span></div></div></div>
+<section class="frame" data-board="local-edited">
+<h2>6. After the edit</h2>
+<div class="row"><div><p class="cap">An edited picture in the grid</p><div class="window phone"><div class="phdr psel"><span class="hb x">&times;</span><span class="t">2 selected</span><span class="hb">Select All</span><span class="hb" style="max-width:112px">+ Collection</span></div><div class="phead"><span class="sel" style="flex:1"><span style="overflow:hidden">All Folders</span></span><span class="btn" style="padding:0 10px;font-size:14px">+ From phone</span><span class="lset src"><span class="hot"><span class="cb"></span><span>Hide on TV (2)</span></span><span class="srt"><svg><use href="#i-sort"/></svg></span></span></div><div class="gbox"><div class="grid">
+  <div><div class="icard a6 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a5 sel1" style="aspect-ratio:4/5"><span class="cb on">&#10003;</span><span class="emark"><svg viewBox="0 0 20 20"><path d="M6 2v12h12M2 6h12v12"/></svg></span><div class="nm"><span>woman-in-garden.jpg</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>winter-street.jpg</span></div></div></div>
+  <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b class="tv">On TV</b></div></div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>river-bridge.jpg</span></div></div><div class="icard a1" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>still-life-pears.jpg</span></div></div></div>
+</div></div><div class="abar"><span class="btn">Edit</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div><div><p class="cap">The upload queue</p><div class="window phone" style="height:300px"><div class="gbox"><div class="dock"><div class="hd"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle cx="18" cy="18" r="15" stroke="#44ff44" stroke-dasharray="94.2 100" transform="rotate(-90 18 18)"/><path d="M12 18.5l4 4 8-9" stroke="white" stroke-width="2.5"/></svg><div class="tx"><b>Uploads complete</b><span>2 done</span></div><span class="dic"><svg><use href="#i-down"/></svg></span><span class="dic"><svg><use href="#i-x"/></svg></span></div><div class="li"><div><i class="a5"></i><div class="tx"><b>woman-in-garden.jpg</b><span>On TV</span></div></div><div><i class="a4"></i><div class="tx"><b>red-hills.jpg</b><span>On TV, in low resolution</span></div></div></div></div></div></div></div></div>
 <ul class="ann">
-  <li>With two or more images, each one gets a centre crop. The blue bar says so.</li>
-  <li>After the previews load, the dialog shows the same rows as frame 4.</li>
+  <li>The blue mark shows a picture with its own cutout. It is in all the grids of source pictures, and in the strip of the editor. A picture with its start cutout has no mark.</li>
+  <li>An upload without the editor uses the cutout that the browser remembers. Without one, the server uses the start cutout.</li>
+  <li>Each upload keeps the cutout of the moment of the tap. A later edit does not change it.</li>
+  <li>After the upload, the row says "On TV, in low resolution" if the part has fewer than 1920 pixels in width.</li>
 </ul>
 </section>
 
@@ -331,7 +367,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <li>The list of folders starts with "All Folders", so the phone has no "All" button.</li>
   <li>"+ From phone" adds photos (frame 12). It shows only on the phone.</li>
   <li>The button with the two arrows is the sort order. "Hide on TV" has two lines, so the controls stay in one row (frame 14).</li>
-  <li>If the user turns the phone and the window gets 768 px or wider, the split view shows. The selection, the scroll position and an open preview stay.</li>
+  <li>If the user turns the phone and the window gets 768 px or wider, the split view shows. The selection, the scroll position and an open editor stay.</li>
   <li>In this low window, the pictures keep a height of about 200 px, and the page scrolls to the action bar.</li>
 </ul>
 </section>
@@ -341,33 +377,29 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div class="window phone"><div class="phdr psel"><span class="hb x">&times;</span><span class="t">2 selected</span><span class="hb">Select All</span><span class="hb" style="max-width:112px">+ Collection</span></div><div class="phead"><span class="sel" style="flex:1"><span style="overflow:hidden">All Folders</span></span><span class="btn" style="padding:0 10px;font-size:14px">+ From phone</span><span class="lset src"><span class="hot"><span class="cb"></span><span>Hide on TV (2)</span></span><span class="srt"><svg><use href="#i-sort"/></svg></span></span></div><div class="gbox"><div class="grid">
   <div><div class="icard a6 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a5 sel1" style="aspect-ratio:4/5"><span class="cb on">&#10003;</span><div class="nm"><span>woman-in-garden.jpg</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>winter-street.jpg</span></div></div></div>
   <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b class="tv">On TV</b></div></div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>river-bridge.jpg</span></div></div><div class="icard a1" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>still-life-pears.jpg</span></div></div></div>
-</div></div><div class="abar"><span class="btn">Preview</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div>
+</div></div><div class="abar"><span class="btn">Edit</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div>
 <ul class="ann">
   <li>The header and the navigation change while pictures are selected. All the places do this.</li>
   <li>The &times;, or the Back button, clears the selection. Then the navigation shows again.</li>
   <li>"Select All" selects each loaded picture of the place, but not the pictures that "Hide on TV" hides.</li>
   <li>"+ Collection" opens the collection picker (frame 8).</li>
-  <li>"Preview" opens the preview (frame 11). "Upload (2)" and "Upload &amp; Display" work as on a PC.</li>
-  <li>Crop, Matte and "Re-framing" are in the preview. An upload without the preview uses the same values.</li>
+  <li>"Edit" opens the editor (frame 11). "Upload (2)" and "Upload &amp; Display" work as on a PC.</li>
 </ul>
 </section>
 
 <section class="frame" data-board="local-phone-preview">
-<h2>11. The phone preview</h2>
-<div class="row"><div><p class="cap">One picture</p><div class="window phone"><div class="phdr pprev"><span class="t">Preview</span><span class="hb" style="font-size:1.5rem">&times;</span></div><div class="wall"><div><div class="a6" style="height:76.9%;aspect-ratio:3/2"></div></div></div><div class="pset"><div class="slid"><span>Matte <span>10%</span></span><div style="--v:33%"></div></div><div class="slid"><span>Crop <span>5%</span></span><div style="--v:25%"></div></div><div class="rfr"><span class="cb"></span> Re-framing: fill the screen</div></div><div class="abar"><span class="btn">Upload (1)</span><span class="btn pri">Upload &amp; Display</span></div></div></div>
-<div><p class="cap">Re-framing, three pictures</p><div class="window phone"><div class="phdr pprev"><span class="t">Preview</span><span style="color:#ccc;font-size:14px">1 of 3</span><span class="hb">Next</span><span class="hb" style="font-size:1.5rem">&times;</span></div><div class="wall"><div><div class="a6" style="width:100%;height:100%"></div></div></div><div class="pset"><div class="rfr"><span class="cb on">&#10003;</span> Re-framing: fill the screen</div><span style="font-size:15px">Drag the picture to choose the visible part.</span></div><div class="abar"><span class="btn">Upload (3)</span><span class="btn pri">Upload &amp; Display</span></div></div></div>
-<div><p class="cap">The turned phone</p><div class="window phone" style="width:667px;height:375px"><div class="phdr pprev"><span class="t">Preview</span><span class="hb" style="font-size:1.5rem">&times;</span></div><div style="flex:1;min-height:0;display:flex"><div class="wall" style="flex:1;display:grid;align-content:center"><div><div class="a6" style="height:76.9%;aspect-ratio:3/2"></div></div></div><div style="flex:none;width:280px;display:flex;flex-direction:column"><div class="pset" style="padding:8px 16px"><div class="slid"><span>Matte <span>10%</span></span><div style="--v:33%"></div></div><div class="slid"><span>Crop <span>5%</span></span><div style="--v:25%"></div></div><div class="rfr"><span class="cb"></span> Re-framing: fill the screen</div></div><div class="abar"><span class="btn">Upload (1)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div></div></div>
+<h2>11. The editor on the phone</h2>
+<div class="row"><div><p class="cap">One picture</p><div class="window phone"><div class="ed "><div class="phdr pprev"><span class="t">harbour-at-dawn.jpg</span><span class="hb">Done</span></div><div class="est"><div class="fr"><div class="a6" style="left:-0.0%;top:-9.3%;width:100.0%;height:118.5%"></div></div><span class="hint">Drag to move, pinch to zoom</span></div><div class="ctl2"><div class="md"><span class="on"><i><b style="inset:0"></b></i>Fill screen</span><span class="x0"><i><b style="top:0;bottom:0;left:8px;right:8px"></b></i>Whole picture</span><span class="x0"><i><b style="top:3px;bottom:3px;left:10px;right:10px"></b></i>With border</span></div><div class="slid"><span>Zoom</span><div style="--v:37%"></div></div></div><div class="abar"><span class="btn">Upload (1)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div><div><p class="cap">Three pictures, one button for all</p><div class="window phone"><div class="ed "><div class="phdr pprev"><span class="t">harbour-at-dawn.jpg</span><span style="color:#ccc;font-size:14px">1 of 3</span><span class="hb">Done</span></div><div class="est"><div class="fr"><div class="a6" style="left:7.8%;top:-0.0%;width:84.4%;height:100.0%"></div></div></div><div class="ctl2"><div class="md"><span class="x0"><i><b style="inset:0"></b></i>Fill screen</span><span class="on"><i><b style="top:0;bottom:0;left:8px;right:8px"></b></i>Whole picture</span><span class="x0"><i><b style="top:3px;bottom:3px;left:10px;right:10px"></b></i>With border</span></div><span class="fall off">All 3: Whole picture</span><div class="slid"><span>Zoom</span><div style="--v:29%"></div></div><div class="stp"><i class="a6 on"><span class="emark"><svg viewBox="0 0 20 20"><path d="M6 2v12h12M2 6h12v12"/></svg></span></i><i class="a5"><span class="emark"><svg viewBox="0 0 20 20"><path d="M6 2v12h12M2 6h12v12"/></svg></span></i><i class="a2"><span class="emark"><svg viewBox="0 0 20 20"><path d="M6 2v12h12M2 6h12v12"/></svg></span></i><span class="nx">Next</span></div></div><div class="abar"><span class="btn">Upload (3)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div><div><p class="cap">The turned phone</p><div class="window phone" style="width:667px;height:375px"><div class="ed side2 low"><div class="phdr pprev"><span class="t">woman-in-garden.jpg</span><span class="hb">Done</span></div><div class="est"><div class="fr"><div class="a5" style="left:31.2%;top:8.3%;width:37.5%;height:83.3%"></div></div></div><div class="ctl2"><div class="md"><span class="x0"><i><b style="inset:0"></b></i>Fill screen</span><span class="x0"><i><b style="top:0;bottom:0;left:8px;right:8px"></b></i>Whole picture</span><span class="on"><i><b style="top:3px;bottom:3px;left:10px;right:10px"></b></i>With border</span></div><div class="slid"><span>Zoom</span><div style="--v:11%"></div></div></div><div class="abar"><span class="btn">Upload (1)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div></div>
 <ul class="ann">
-  <li>It covers the screen. The browser draws it from a large thumbnail, with the same geometry as the server. So a change shows at once.</li>
-  <li>The start values of Matte and Crop are the same as on a PC. Matte goes to 30% and Crop to 20%, or higher if the fields of the wide window had a higher value.</li>
-  <li>"Re-framing: fill the screen" hides the two sliders. A drag then moves the picture. Each picture keeps its own position.</li>
-  <li>The count and "Next" show only with more than one picture. After the last picture, "Next" shows the first one.</li>
-  <li>"Upload" and "Upload &amp; Display" close the preview and add all the selected pictures to the upload queue (frame 13) with these values.</li>
-  <li>The values stay for the next preview and upload of this place.</li>
-  <li>The &times;, or the Back button, closes the preview. The selection stays.</li>
-  <li>If the user turns the phone and the window stays below 768 px, the picture is at the left and the controls are at the right.</li>
-  <li>If the picture does not load, the frame shows "Could not load the picture".</li>
-  <li>Museums and Collections use the same preview without "Re-framing".</li>
+  <li>It is the editor of frame 4, and it covers the screen. The controls are below the picture, near the thumb.</li>
+  <li>One finger moves the picture. Two fingers zoom and move it at the same time. A double tap changes between "Fill screen" and "Whole picture".</li>
+  <li>The page does not scroll or zoom while the user works. The frame has a margin of 24 px at the left and right, because a touch at the edge can be the Back gesture.</li>
+  <li>The count, the strip and "Next" show only with more than one picture. After the last picture, "Next" shows the first one.</li>
+  <li>The long button uses the blue button for all the pictures. It names the button, for example <code>"Fill screen" for all 3</code>. It is disabled if no button is blue.</li>
+  <li>"Upload" and "Upload &amp; Display" close the editor and add all the selected pictures to the upload queue (frame 13).</li>
+  <li>"Done", or the Back button, closes the editor. The cutouts and the selection stay.</li>
+  <li>If the user turns the phone, the controls are at the right, and the picture and its cutout stay.</li>
+  <li>Museums and Collections use the same editor.</li>
 </ul>
 </section>
 
@@ -385,7 +417,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <li>"+ From phone" opens the photo list of the phone. The user can choose more than one JPEG or PNG photo.</li>
   <li>The app sends them with <code>POST /api/images/phone</code>. The button shows "Adding..." and is disabled until the server answers.</li>
   <li>Then the page opens the folder "From phone". This clears a selection.</li>
-  <li>The photos work like each other local image: folder, preview, upload and collections. The folder also shows on a PC.</li>
+  <li>The photos work like each other local image: folder, editor, upload and collections. The folder also shows on a PC.</li>
   <li>One bad photo does not stop the others. The message gives the first reason.</li>
   <li>The folder is in the list only after the first photo.</li>
 </ul>
@@ -404,7 +436,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div><p class="cap">The phone: above the action bar</p><div class="window phone"><div class="phdr psel"><span class="hb x">&times;</span><span class="t">1 selected</span><span class="hb">Select All</span><span class="hb" style="max-width:112px">+ Collection</span></div><div class="phead"><span class="sel" style="flex:1"><span style="overflow:hidden">All Folders</span></span><span class="btn" style="padding:0 10px;font-size:14px">+ From phone</span><span class="lset src"><span class="hot"><span class="cb"></span><span>Hide on TV (2)</span></span><span class="srt"><svg><use href="#i-sort"/></svg></span></span></div><div class="gbox"><div class="grid">
   <div><div class="icard a6 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a5" style="aspect-ratio:4/5"><span class="cb"></span><div class="nm"><span>woman-in-garden.jpg</span><b class="tv">On TV</b></div></div><div class="icard a2" style="aspect-ratio:20/11"><span class="cb"></span><div class="nm"><span>winter-street.jpg</span></div></div></div>
   <div><div class="icard a4" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>red-hills.jpg</span><b class="tv">On TV</b></div></div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>river-bridge.jpg</span></div></div><div class="icard a1" style="aspect-ratio:1/1"><span class="cb"></span><div class="nm"><span>still-life-pears.jpg</span></div></div></div>
-</div><div class="dock"><div class="hd"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle cx="18" cy="18" r="15" stroke="#44ff44" stroke-dasharray="94.2 100" transform="rotate(-90 18 18)"/><path d="M12 18.5l4 4 8-9" stroke="white" stroke-width="2.5"/></svg><div class="tx"><b>Uploads complete</b><span>3 done</span></div><span class="dic"><svg><use href="#i-up"/></svg></span><span class="dic"><svg><use href="#i-x"/></svg></span></div></div></div><div class="abar"><span class="btn">Preview</span><span class="btn">Upload (1)</span><span class="btn pri">Upload &amp; Display</span></div></div></div>
+</div><div class="dock"><div class="hd"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle cx="18" cy="18" r="15" stroke="#44ff44" stroke-dasharray="94.2 100" transform="rotate(-90 18 18)"/><path d="M12 18.5l4 4 8-9" stroke="white" stroke-width="2.5"/></svg><div class="tx"><b>Uploads complete</b><span>3 done</span></div><span class="dic"><svg><use href="#i-up"/></svg></span><span class="dic"><svg><use href="#i-x"/></svg></span></div></div></div><div class="abar"><span class="btn">Edit</span><span class="btn">Upload (1)</span><span class="btn pri">Upload &amp; Display</span></div></div></div>
 <div><p class="cap">The PC: in progress</p><div class="window panel" style="width:690px;height:520px"><div class="col"><div class="phead"><span class="ctl"><span class="h">TV Artwork</span><span class="slide"><span class="lab"><span class="cb"></span> Slideshow</span></span></span><span class="lset"><span class="sel">Newest first</span><span class="btn line">Refresh</span></span></div><div class="gbox"><div class="ghead"><span class="all"><span class="cb"></span> Select All (0/6)</span></div>
 <div class="grid">
   <div><div class="icard a3" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0025</span></div></div><div class="icard a6" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>MY_F0023</span></div></div></div>

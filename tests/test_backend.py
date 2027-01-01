@@ -23,11 +23,12 @@ from src import main  # noqa: E402
 from src.api import collections as collections_api  # noqa: E402
 from src.api import images as images_api  # noqa: E402
 from src.api import tv as tv_api  # noqa: E402
+from src.api import uploads as uploads_api  # noqa: E402
 from src.services import (  # noqa: E402
-    collections, local_images, thumbnails, tv_settings, tv_uploads
+    collections, image_processor, local_images, thumbnails, tv_settings, tv_uploads
 )
 from src.services.museums import MUSEUMS, MuseumBusyError  # noqa: E402
-from src.services.image_processor import generate_preview, process_for_tv  # noqa: E402
+from src.services.image_processor import TVImage, border_cutout, process_for_tv  # noqa: E402
 from samsungframetv.exceptions import (  # noqa: E402
     ArtStorageFullError, ArtTemporarilyUnavailableError, ArtTimeoutError, ChannelTimeoutError, UnauthorizedError
 )
@@ -55,8 +56,10 @@ class FakeArt:
         self.shown = []
         self.on_tv = []
         self.open = mock.Mock()
+        self.received = []
 
-    def upload(self, data, matte, portrait_matte):
+    def upload(self, data, matte, portrait_matte, file_type):
+        self.received.append((data, file_type))
         if isinstance(self.result, Exception):
             raise self.result
         return self.result
@@ -290,7 +293,7 @@ class OneUploadAtATime(unittest.TestCase):
     def test_two_devices(self):
         active, most = [], []
 
-        def upload(data, matte, portrait_matte):
+        def upload(data, matte, portrait_matte, file_type):
             active.append(1)
             most.append(len(active))
             time.sleep(0.02)
@@ -315,25 +318,16 @@ class DisplayLastReady(unittest.TestCase):
         client.upload_artwork.return_value = {"content_id": "a"}
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.object(local_images, "IMAGES_DIR", Path(d)), \
-                mock.patch.object(tv_api, "get_tv_client", return_value=client), \
-                mock.patch.object(tv_api, "process_for_tv", side_effect=lambda data, *a: data):
+                mock.patch.object(uploads_api, "get_tv_client", return_value=client), \
+                mock.patch.object(image_processor, "process_for_tv", side_effect=lambda data, *a: TVImage(data, False)):
             (Path(d) / "a.jpg").write_bytes(b"a")
-            request = tv_api.UploadRequest(paths=["a.jpg", "missing.jpg"], display=True)
+            request = tv_api.UploadRequest(items=[{"path": "a.jpg"}, {"path": "missing.jpg"}], display=True)
             results = asyncio.run(tv_api.upload_artwork(request))["results"]
         self.assertEqual([r["success"] for r in results], [True, False])
         client.upload_artwork.assert_called_once_with(b"a", True, tv_uploads.Origin("a.jpg", "local", "a.jpg"))
 
 
 class Orientation(unittest.TestCase):
-    def test_tv_image_and_preview_are_upright(self):
-        data = sideways_jpeg()
-        out = Image.open(io.BytesIO(process_for_tv(data, 0, 0)))
-        w, h = out.size
-        self.assertGreater(out.getpixel((w // 2, h // 4))[0], 200)
-        self.assertGreater(out.getpixel((w // 2, 3 * h // 4))[2], 200)
-        original = Image.open(io.BytesIO(generate_preview(data, 0, 0)[0]))
-        self.assertLess(original.width, original.height)
-
     def test_thumbnail_and_size_are_upright(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "phone.jpg"
@@ -352,12 +346,16 @@ class Orientation(unittest.TestCase):
             self.assertTrue(thumbnails.get_cache_path(str(path)).exists())
             self.assertTrue(thumbnails.get_dimensions_cache_path(str(path)).exists())
 
-    def test_the_cleanup_keeps_the_picture_of_the_phone_preview(self):
+    def test_the_cleanup_keeps_the_picture_of_the_editor(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(local_images, "IMAGES_DIR", Path(d)):
             path = Path(d) / "a.jpg"
             path.write_bytes(sideways_jpeg())
             thumbnails.generate_thumbnail(path, 1200)
+            old = thumbnails.CACHE_DIR / "previews" / "a_orig.jpg"
+            old.parent.mkdir()
+            old.write_bytes(b"x")
             thumbnails.cleanup_orphaned_thumbnails()
+            self.assertFalse(old.parent.exists())
             self.assertTrue(thumbnails.get_cache_path(str(path), 1200).exists())
             path.unlink()
             thumbnails.cleanup_orphaned_thumbnails()
@@ -456,14 +454,10 @@ class PngFiles(TempFolders):
     def test_a_16_bit_grey_png_keeps_its_grey(self):
         Image.new("I;16", (40, 20), 20000).save(self.images / "scan.png")
         small = Image.open(io.BytesIO(images_api.get_thumbnail("scan.png", 200).body))
-        tv = Image.open(io.BytesIO(process_for_tv((self.images / "scan.png").read_bytes(), 0, 0)))
+        tv = Image.open(io.BytesIO(process_for_tv((self.images / "scan.png").read_bytes()).data))
         for img in (small, tv):
             value = img.convert("L").getpixel((img.width // 2, img.height // 2))
             self.assertAlmostEqual(value, 78, delta=1)
-
-    def test_the_original_in_the_preview_has_a_white_background(self):
-        original = generate_preview(picture("PNG", mode="RGBA"), 0, 0)[0]
-        self.assertGreater(Image.open(io.BytesIO(original)).getpixel((5, 5))[0], 250)
 
 
 class SlowFolder(TempFolders):
@@ -476,9 +470,8 @@ class SlowFolder(TempFolders):
             threads.append(threading.current_thread())
             return resolve(path)
         with mock.patch.object(tv_api, "resolve_image", slow):
-            self.assertEqual(len(asyncio.run(tv_api.preview_processed(tv_api.PreviewRequest(paths=["a.jpg"])))["previews"]), 1)
-            self.assertTrue(asyncio.run(tv_api.upload_artwork(tv_api.UploadRequest(paths=["a.jpg"])))["results"][0]["success"])
-        self.assertEqual((len(threads), threading.main_thread() in threads), (2, False))
+            self.assertTrue(asyncio.run(tv_api.upload_artwork(tv_api.UploadRequest(items=[{"path": "a.jpg"}])))["results"][0]["success"])
+        self.assertEqual((len(threads), threading.main_thread() in threads), (1, False))
         # FastAPI runs a handler without "async" in a thread
         self.assertFalse(asyncio.iscoroutinefunction(collections_api.get_collection_items))
 
@@ -553,8 +546,6 @@ class PhonePhotos(TempFolders):
         self.assertGreater(stored.getpixel((20, 10))[0], 200)
         self.assertEqual(images_api.get_thumbnail(item["path"], 200).media_type, "image/jpeg")
         self.assertTrue(images_api.get_full_image(item["path"]).body)
-        previews = asyncio.run(tv_api.preview_processed(tv_api.PreviewRequest(paths=[item["path"]])))["previews"]
-        self.assertEqual([p["name"] for p in previews], ["IMG 1.jpg"])
 
         c = collections.create_collection("c")
         collections.add_items_to_collection(c.id, [collections.CollectionItem(type="local", path=item["path"])])
@@ -612,8 +603,8 @@ class PhonePhotos(TempFolders):
 
 class SentToTheTv(TempFolders):
     def upload(self, path, display=False):
-        with mock.patch.object(tv_api, "process_for_tv", side_effect=lambda data, *a: data):
-            return asyncio.run(tv_api.upload_artwork(tv_api.UploadRequest(paths=[path], display=display)))["results"][0]
+        with mock.patch.object(image_processor, "process_for_tv", side_effect=lambda data, *a: TVImage(data, False)):
+            return asyncio.run(tv_api.upload_artwork(tv_api.UploadRequest(items=[{"path": path}], display=display)))["results"][0]
 
     def artwork(self):
         return {a["content_id"]: a["name"] for a in asyncio.run(tv_api.list_artwork())["artwork"]}
@@ -701,8 +692,8 @@ class Backfill(TempFolders):
         (self.images / "broken.jpg").write_bytes(b"x")
         unknown = io.BytesIO()
         Image.new("RGB", (320, 180)).save(unknown, "JPEG")
-        thumbs = {"MY_F0001": process_for_tv((self.images / "left.jpg").read_bytes(), 0, 10),
-                  "MY_F0002": process_for_tv((self.images / "sub/right.png").read_bytes(), 5, 10),
+        thumbs = {"MY_F0001": process_for_tv((self.images / "left.jpg").read_bytes(), border_cutout(600, 400)).data,
+                  "MY_F0002": process_for_tv((self.images / "sub/right.png").read_bytes()).data,
                   "MY_F0003": unknown.getvalue()}
         self.client, art = self.connect()
         art.on_tv = [*thumbs, "MY_F0004", "SAM-1"]

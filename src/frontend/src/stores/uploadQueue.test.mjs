@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createUploadQueue, sendJob, localJob, museumJob, RETRY_DELAYS_MS, MAX_TRIES } from './uploadQueue.js'
+import { createUploadQueue, sendJob, pictureJob, RETRY_DELAYS_MS, MAX_TRIES } from './uploadQueue.js'
 
 // answers: name -> list of results, one for each try. Without an entry, the image arrives
 function setup(answers = {}, { display } = {}) {
@@ -151,11 +151,11 @@ test('a new batch removes the old images that are done, not the failed ones', as
 test('sendJob reads both endpoints', async () => {
   const reply = (result) => async () => ({ results: [result] })
   const calls = []
-  const job = { endpoint: '/x', body: { paths: ['a'] }, status: 'uploading' }
-  assert.deepEqual(await sendJob(job, async (...a) => { calls.push(a); return { results: [{ success: true, result: { content_id: 'L' } }] } }), { contentId: 'L' })
+  const job = { endpoint: '/x', body: { items: [] }, status: 'uploading' }
+  assert.deepEqual(await sendJob(job, async (...a) => { calls.push(a); return { results: [{ success: true, result: { content_id: 'L' } }] } }), { contentId: 'L', lowRes: false })
   assert.equal(calls[0][0], '/x')
-  assert.equal(calls[0][1].body, '{"paths":["a"]}')
-  assert.deepEqual(await sendJob(job, reply({ success: true, content_id: 'M' })), { contentId: 'M' })
+  assert.equal(calls[0][1].body, '{"items":[]}')
+  assert.deepEqual(await sendJob(job, reply({ success: true, content_id: 'M', low_res: true })), { contentId: 'M', lowRes: true })
   assert.deepEqual(await sendJob(job, reply({ success: false, error: 'off', retry: true })), { error: 'off', retry: true })
   assert.deepEqual(await sendJob(job, reply({ success: false, error: 'not found' })), { error: 'not found', retry: false })
   assert.equal((await sendJob(job, async () => null)).error, 'No image was uploaded')
@@ -174,16 +174,22 @@ test('sendJob: a lost connection is not safe to repeat', async () => {
   assert.deepEqual(await sendJob({}, fail(http(503))), { error: 'e503', retry: false })
 })
 
-test('the jobs have one image, and a copy of the settings', () => {
-  const settings = { crop_percent: 5, matte_percent: 10 }
-  const local = localJob({ path: 'a b/c.jpg', name: 'c.jpg' }, settings)
-  const museum = museumJob({ source: 'cleveland', object_id: 7, title: '', thumbnail: '/t' }, settings)
-  settings.crop_percent = 50
+test('the jobs have one image, and the cutout at the time of the tap', () => {
+  const cutout = { x: 0, y: 0.1, w: 1 }
+  const local = pictureJob({ path: 'a b/c.jpg', name: 'c.jpg' }, cutout)
+  const museum = pictureJob({ source: 'cleveland', object_id: 7, title: '', thumbnail: '/t' })
+  cutout.y = 0.5
   assert.deepEqual(local, {
     name: 'c.jpg', thumb: '/api/images/a%20b%2Fc.jpg/thumbnail', endpoint: '/api/tv/upload',
-    body: { paths: ['a b/c.jpg'], crop_percent: 5, matte_percent: 10 }
+    body: { items: [{ path: 'a b/c.jpg', cutout: { x: 0, y: 0.1, w: 1 } }] }
   })
   assert.deepEqual(museum, {
-    name: '7', thumb: '/t', endpoint: '/api/museums/cleveland/upload', body: { object_ids: [7], crop_percent: 5, matte_percent: 10 }
+    name: '7', thumb: '/t', endpoint: '/api/museums/cleveland/upload', body: { items: [{ object_id: 7, cutout: null }] }
   })
+})
+
+test('the row of an image tells about a low resolution', async () => {
+  const { queue, add } = setup({ a: [{ contentId: 'x', lowRes: true }] })
+  await add(['a', 'b'])
+  assert.deepEqual(queue.state.items.map(i => i.lowRes), [true, false])
 })

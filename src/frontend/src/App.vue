@@ -85,6 +85,7 @@ import TvConnectionModal from './components/TvConnectionModal.vue'
 import BottomNav from './components/BottomNav.vue'
 import InstallSheet from './components/InstallSheet.vue'
 import UploadDock from './components/UploadDock.vue'
+import { loadBorderPercent } from './composables/useEditor.js'
 import { PLACES, place, dialogOpen } from './composables/useBack.js'
 import { isPhone } from './composables/useScreen.js'
 import { phoneSelection } from './composables/useSelection.js'
@@ -210,6 +211,7 @@ const closeInstall = () => {
 onMounted(async () => {
   dockObserver.observe(dock.value)
   document.addEventListener('visibilitychange', onVisibilityChange)
+  loadBorderPercent()
 
   try {
     const res = await fetch('/api/tv/settings')

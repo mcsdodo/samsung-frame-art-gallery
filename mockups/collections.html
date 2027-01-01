@@ -95,8 +95,6 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .a5 { background: linear-gradient(135deg, #d9a5a0, #6b3a4b); } .a6 { background: linear-gradient(135deg, #c2b280, #4a4a2a); }
 .abar { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; background: var(--bar); border-top: 1px solid var(--line); gap: 1rem; flex-wrap: wrap; }
 .abar .acts { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.crop { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; font-size: 0.9rem; color: #aaa; }
-.crop > span { display: flex; align-items: center; gap: 0.5rem; }
 .muted { color: #888; font-size: 0.9rem; }
 /* Dialogs */
 .over { position: absolute; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; }
@@ -137,15 +135,42 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 .window.phone .abar { flex: none; flex-wrap: nowrap; gap: 8px; padding: 8px 12px; }
 .window.phone .abar .btn { min-height: 44px; padding: 0 14px; font-size: 14px; display: flex; align-items: center; justify-content: center; }
 .window.phone .abar .btn.pri { flex: 1; padding: 0 8px; }
-.wall { flex: none; padding: 16px; background: #07070d; }
-.wall > div { aspect-ratio: 16/9; background: white; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.pset { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 16px; color: #ccc; background: var(--bar); }
+/* The editor (PictureEditor.vue) */
+.ed { display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--bar); }
+.ed .est { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; overflow: hidden; background: #07070d; }
+.ed .fr { position: relative; width: calc(100% - 48px); aspect-ratio: 16/9; background: white; }
+.ed .fr > div { position: absolute; }
+.ed .fr::after { content: ""; position: absolute; inset: 0; box-shadow: 0 0 0 2px var(--blue), 0 0 0 2000px rgba(7,7,13,0.7); }
+.ed .hint { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 12px; background: rgba(7,7,13,0.75); color: white; font-size: 13px; white-space: nowrap; }
+.ed .phdr { height: 52px; border: none; }
+.ed .phdr .t { font-size: 1rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.ed .ctl2 { display: grid; gap: 8px; padding: 12px; color: #ccc; font-size: 14px; }
+.ed .md { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ed .md > span { height: 54px; display: grid; justify-items: center; align-content: center; gap: 5px; border-radius: 4px; background: var(--line); font: 500 13px Arial, sans-serif; white-space: nowrap; }
+.ed .md > span.on { background: var(--blue); color: white; }
+.ed .md i { position: relative; width: 32px; height: 18px; border: 1.5px solid currentColor; border-radius: 2px; }
+.ed .md i b { position: absolute; background: currentColor; }
+.ed .fall, .ed .nx { display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--field); color: white; font: 500 14px Arial, sans-serif; }
+.ed .fall { height: 44px; }
+.ed .fall.off { opacity: 0.5; }
+.ed .nx { margin-left: auto; padding: 0 16px; }
+.ed .stp { display: flex; gap: 6px; height: 48px; }
+.ed .stp > i { position: relative; width: 48px; height: 48px; flex: none; border-radius: 4px; border: 2px solid transparent; }
+.ed .stp > i.on { border-color: var(--blue); }
 .slid > span { display: flex; justify-content: space-between; }
+.slid > span strong { color: #ffaa00; font-weight: 500; }
 .slid > div { height: 44px; display: flex; align-items: center; position: relative; }
 .slid > div::before { content: ""; flex: 1; height: 7px; border-radius: 4px; border: 1px solid #767676; background: linear-gradient(var(--blue), var(--blue)) 0 0 / var(--v) 100% no-repeat #3b3b3b; }
 .slid > div::after { content: ""; position: absolute; left: calc(var(--v) - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--blue); }
-.rfr { display: flex; align-items: center; gap: 12px; min-height: 44px; }
-.rfr .cb { width: 20px; height: 20px; line-height: 18px; }
+.ed.side2 { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 320px; }
+.ed.side2 .est { grid-row: 1 / -1; }
+.ed.side2 .phdr, .ed.side2 .ctl2, .ed.side2 .abar { grid-column: 2; }
+.ed.side2 .ctl2 { align-content: start; gap: 16px; padding: 12px 16px; }
+.ed .abar .btn { min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.ed .abar .btn.pri { flex: 1; }
+.emark { position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; border-radius: 4px; background: var(--blue); }
+.emark svg { display: block; width: 14px; margin: 3px; fill: none; stroke: white; stroke-width: 2; }
+.stp .emark { top: 2px; right: 2px; }
 .ptoast { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 0.75rem 1.5rem; border-radius: 8px; color: white; background: #2d5a3d; }
 .ptoast.err { background: #5a2d2d; }
 /* The list settings, and the upload progress (UploadDock.vue) */
@@ -203,7 +228,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <div class="grid">
   <div><div class="icard a6 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a2 sel1" style="aspect-ratio:4/5"><span class="cb on">&#10003;</span><div class="nm"><span>Woman in a Garden</span></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a4" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>river-bridge.jpg</span></div></div></div>
-</div></div><div class="abar" style="padding:1rem 1.5rem"><div style="display:flex;flex-direction:column;gap:0.5rem;padding:0.75rem;background:#1e1e32;border-radius:8px;min-width:200px;font-size:0.85rem;color:white"><span>2 images selected</span><span style="display:flex;gap:0.25rem"><span class="th a6" style="width:36px;height:36px"></span><span class="th a2" style="width:36px;height:36px"></span></span></div><span class="btn" style="margin-left:auto;background:transparent;border:1px solid #4a3a3e;color:#ff9999">Remove from Collection</span><div style="flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem 1rem"><div class="crop"><span>Crop: <span class="inp num">5</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev">Preview</span></div><span style="display:flex;gap:0.5rem"><span class="btn">Upload to TV</span><span class="btn pri">Upload &amp; Display</span></span></div></div></div></div></div>
+</div></div><div class="abar" style="padding:1rem 1.5rem"><div style="display:flex;flex-direction:column;gap:0.5rem;padding:0.75rem;background:#1e1e32;border-radius:8px;min-width:200px;font-size:0.85rem;color:white"><span>2 images selected</span><span style="display:flex;gap:0.25rem"><span class="th a6" style="width:36px;height:36px"></span><span class="th a2" style="width:36px;height:36px"></span></span></div><span class="btn" style="margin-left:auto;background:transparent;border:1px solid #4a3a3e;color:#ff9999">Remove from Collection</span><div style="flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem 1rem"><span style="display:flex;gap:0.5rem;margin-left:auto"><span class="btn">Edit</span><span class="btn">Upload to TV</span><span class="btn pri">Upload &amp; Display</span></span></div></div></div></div></div>
 <div class="vline"></div>
 <div class="side"><div class="tabs"><span>&nbsp;</span></div>
 <div class="phead"><span class="ctl"><span class="h">TV Artwork</span><span class="slide"><span class="lab"><span class="cb"></span> Slideshow</span></span></span><span class="lset"><span class="sel">Newest first</span><span class="btn line">Refresh</span></span></div>
@@ -222,18 +247,16 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
   <li>The selection preview shows up to 5 thumbnails, then "+n".</li>
   <li>"Remove from Collection" removes the selected images from the collection at once. The image files stay.</li>
   <li>A picture that is on the TV has the mark "On TV", as in Local.</li>
-  <li>"Preview" opens the same dialog as in Local, with the local images and the images of all museums.</li>
-  <li>The app asks each museum for its previews with one request. If one museum is busy, the other previews show, and a message says "Some previews are missing".</li>
-  <li>In a narrow panel, the upload buttons go below the crop controls.</li>
+  <li>"Edit" opens the same editor as in <a href="local.html">Local</a> (frame 4), with the local images and the images of all museums. A picture has the same cutout here and in its own tab.</li>
+  <li>The first row of the action bar has the selection and "Remove from Collection". The second row has "Edit" and the upload buttons.</li>
   <li>In a window of 768 to 999 px, for example on a phone in landscape, the tabs use the full width of the panel. The padding is smaller, and buttons that do not fit go to the next line.</li>
 </ul>
 </section>
 
 <section class="frame" data-board="collections-action-bar">
 <h2>2. The action bar in a wide window</h2>
-<div class="window" style="width:900px"><div class="abar" style="padding:1rem 1.5rem"><div style="display:flex;flex-direction:column;gap:0.5rem;padding:0.75rem;background:#1e1e32;border-radius:8px;min-width:200px;font-size:0.85rem;color:white"><span>2 images selected</span><span style="display:flex;gap:0.25rem"><span class="th a6" style="width:36px;height:36px"></span><span class="th a2" style="width:36px;height:36px"></span></span></div><span class="btn" style="margin-left:auto;background:transparent;border:1px solid #4a3a3e;color:#ff9999">Remove from Collection</span><div style="flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem 1rem"><div class="crop"><span>Crop: <span class="inp num">5</span> %</span><span>Matte: <span class="inp num">10</span> %</span><span class="btn prev">Preview</span></div><span style="display:flex;gap:0.5rem"><span class="btn">Upload to TV</span><span class="btn pri">Upload &amp; Display</span></span></div></div></div>
+<div class="window" style="width:900px"><div class="abar" style="padding:1rem 1.5rem"><div style="display:flex;flex-direction:column;gap:0.5rem;padding:0.75rem;background:#1e1e32;border-radius:8px;min-width:200px;font-size:0.85rem;color:white"><span>2 images selected</span><span style="display:flex;gap:0.25rem"><span class="th a6" style="width:36px;height:36px"></span><span class="th a2" style="width:36px;height:36px"></span></span></div><span class="btn" style="margin-left:auto;background:transparent;border:1px solid #4a3a3e;color:#ff9999">Remove from Collection</span><div style="flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem 1rem"><span style="display:flex;gap:0.5rem;margin-left:auto"><span class="btn">Edit</span><span class="btn">Upload to TV</span><span class="btn pri">Upload &amp; Display</span></span></div></div></div>
 <ul class="ann">
-  <li>The crop controls and the upload buttons share one row if there is space.</li>
   <li>"Upload to TV" and "Upload &amp; Display" add the images to the upload queue (see <a href="local.html">Local</a>, frame 13), in the order of the collection. The selection clears at once.</li>
   <li>A local image goes with <code>POST /api/tv/upload</code> and a museum image with <code>POST /api/museums/{source}/upload</code>.</li>
   <li>"Upload &amp; Display" shows the last image that arrived, of both types.</li>
@@ -291,16 +314,16 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 </section>
 
 <section class="frame" data-board="collections-phone-settings">
-<h2>7. The phone with a selection, and its settings</h2>
+<h2>7. The phone with a selection, and the editor</h2>
 <div class="row"><div><p class="cap">Two images selected</p><div class="window phone"><div class="phdr psel"><span class="hb x">&times;</span><span class="t">2 selected</span><span class="hb">Select All</span><span class="hb" style="max-width:112px">Remove from Collection</span></div><div style="flex:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0.75rem 1rem;background:var(--bar);border-bottom:1px solid var(--line);font:500 13.33px Arial,sans-serif;color:white"><span>Living room spring</span><span style="color:var(--gold);font-size:0.75rem">&#9650;</span></div><div style="flex:none;padding:0.5rem 1rem;background:#3a2a2e;color:#ff9999;font-size:0.85rem;text-align:center">1 image(s) unavailable</div><div class="gbox"><div class="grid">
   <div><div class="icard a6 sel1" style="aspect-ratio:3/2"><span class="cb on">&#10003;</span><div class="nm"><span>harbour-at-dawn.jpg</span></div></div><div class="icard a2 sel1" style="aspect-ratio:4/5"><span class="cb on">&#10003;</span><div class="nm"><span>Woman in a Garden</span></div></div></div>
   <div><div class="icard a5" style="aspect-ratio:3/2"><span class="cb"></span><div class="nm"><span>Red Hills</span></div></div><div class="icard a4" style="aspect-ratio:16/9"><span class="cb"></span><div class="nm"><span>river-bridge.jpg</span></div></div></div>
-</div></div><div class="abar"><span class="btn">Preview</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div>
-<div><p class="cap">"Preview"</p><div class="window phone"><div class="phdr pprev"><span class="t">Preview</span><span style="color:#ccc;font-size:14px">1 of 2</span><span class="hb">Next</span><span class="hb" style="font-size:1.5rem">&times;</span></div><div class="wall"><div><div class="a6" style="height:76.9%;aspect-ratio:3/2"></div></div></div><div class="pset"><div class="slid"><span>Matte <span>10%</span></span><div style="--v:33%"></div></div><div class="slid"><span>Crop <span>5%</span></span><div style="--v:25%"></div></div></div><div class="abar"><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
+</div></div><div class="abar"><span class="btn">Edit</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div>
+<div><p class="cap">"Edit"</p><div class="window phone"><div class="ed "><div class="phdr pprev"><span class="t">harbour-at-dawn.jpg</span><span style="color:#ccc;font-size:14px">1 of 2</span><span class="hb">Done</span></div><div class="est"><div class="fr"><div class="a6" style="left:-0.0%;top:-9.3%;width:100.0%;height:118.5%"></div></div></div><div class="ctl2"><div class="md"><span class="on"><i><b style="inset:0"></b></i>Fill screen</span><span class="x0"><i><b style="top:0;bottom:0;left:8px;right:8px"></b></i>Whole picture</span><span class="x0"><i><b style="top:3px;bottom:3px;left:10px;right:10px"></b></i>With border</span></div><span class="fall">&quot;Fill screen&quot; for all 2</span><div class="slid"><span>Zoom</span><div style="--v:37%"></div></div><div class="stp"><i class="a6 on"></i><i class="a2"></i><span class="nx">Next</span></div></div><div class="abar"><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div></div>
 <ul class="ann">
   <li>The header and the action bar work as in <a href="local.html">Local</a> (frame 10). The header has "Remove from Collection" in the place of "+ Collection".</li>
   <li>"Remove from Collection" removes the selected images from the collection at once. The image files stay.</li>
-  <li>Crop and Matte are in the preview, as in Local (frame 11). There is no "Re-framing" here.</li>
+  <li>"Edit" opens the same editor as in Local (frame 11).</li>
 </ul>
 </section>
 

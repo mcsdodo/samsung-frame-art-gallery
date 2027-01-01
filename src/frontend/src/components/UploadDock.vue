@@ -88,7 +88,7 @@ const statusText = (item) => ({
   pending: 'Queued',
   uploading: item.attempt > 1 ? `Uploading, try ${item.attempt} of ${MAX_TRIES}` : 'Uploading',
   retrying: `New try in a few seconds: ${item.error}`,
-  done: 'On TV',
+  done: item.lowRes ? 'On TV, in low resolution' : 'On TV',
   failed: item.error
 })[item.status]
 </script>
