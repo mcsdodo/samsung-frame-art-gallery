@@ -219,7 +219,7 @@ All uploads go into one queue, one image at a time. The progress shows at the bo
 3. Select works and preview/upload just like local images
 4. All images are in the public domain or have the CC0 license - free to use
 
-The largest images of Cleveland have 3400 px, so the app shows the low resolution warning for them.
+The app shows a low resolution warning if the image for the TV, with its crop and matte, has fewer than 3840 x 2160 pixels.
 
 ### Collections Tab
 

@@ -174,6 +174,7 @@ import {
 } from '../utils/museums.js'
 import { uploadQueue, museumJob } from '../stores/uploadQueue.js'
 import { requestJson, jsonBody, itemCount } from '../utils/api.js'
+import { isBelowTvSize } from '../utils/geometry.js'
 
 defineEmits(['preview'])
 const showToast = inject('showToast')
@@ -233,8 +234,6 @@ const showResolutionWarning = ref(false)
 const pendingUpload = ref(null) // { images, jobs, display, lowRes }
 
 // TV resolution threshold
-const TV_WIDTH = 3840
-const TV_HEIGHT = 2160
 
 const loadDepartments = async () => {
   if (source.value !== 'met' || departments.value.length > 0) return
@@ -436,10 +435,9 @@ const upload = async (display) => {
   // The selection and the settings can change before the queue gets the images
   const byId = new Map(artwork.value.map(img => [img._id, img]))
   const images = Array.from(selectedIds.value).map(id => byId.get(id))
-  const jobs = images.map(img => museumJob(img, {
-    crop_percent: cropPercent.value,
-    matte_percent: mattePercent.value
-  }))
+  const crop = cropPercent.value
+  const matte = mattePercent.value
+  const jobs = images.map(img => museumJob(img, { crop_percent: crop, matte_percent: matte }))
 
   uploading.value = true
   try {
@@ -448,7 +446,7 @@ const upload = async (display) => {
     uploading.value = false
   }
 
-  const lowRes = images.filter(img => img.width < TV_WIDTH || img.height < TV_HEIGHT)
+  const lowRes = images.filter(({ width, height }) => isBelowTvSize({ width, height, crop, matte }))
   pendingUpload.value = { images, jobs, display, lowRes }
   if (lowRes.length > 0) showResolutionWarning.value = true
   else confirmUpload()

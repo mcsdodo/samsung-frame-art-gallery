@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { tvGeometry, tvStyles, dragOffsets } from './geometry.js'
+import { tvGeometry, tvStyles, dragOffsets, isBelowTvSize } from './geometry.js'
 
 // Results of _crop_image, _add_matte and _reframe_image of src/services/image_processor.py.
 // part: x, y, width, height of the picture that stays. at: its position on the canvas.
@@ -106,4 +106,14 @@ test('a drag moves the picture with the finger and stops at the edge', () => {
   assert.deepEqual(drag(0, 0.25), { x: 0.5, y: 0.25 })
   assert.deepEqual(drag(0, -3), { x: 0.5, y: 1 })
   assert.deepEqual(drag(0, 3), { x: 0.5, y: 0 })
+})
+
+test('a picture is too small only if the TV must make it larger', () => {
+  const small = (width, height, crop = 5, matte = 10) => isBelowTvSize({ width, height, crop, matte })
+  assert.equal(small(3400, 2542), false) // Cleveland, landscape
+  assert.equal(small(2732, 3400), false) // Cleveland, portrait
+  assert.equal(small(3840, 2160, 0, 0), false)
+  assert.equal(small(3400, 1700, 0, 0), true) // the same width without a matte
+  assert.equal(small(1200, 900), true)
+  assert.equal(small(0, 0), true) // the size is not known
 })

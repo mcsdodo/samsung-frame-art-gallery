@@ -34,7 +34,7 @@ All ids are integers.
   - For the TV use the render with 3840 px, not the original: this can have 100 MB or more. A portrait is then up to 5,700 px high, and with its matte it is a PNG of 50 MB. So the server makes the longer side 3840 px.
   - One answer has the data of only 50 files. So a page has at most 50 pictures, also if the request asks for more.
   - Titles, artists and dates contain HTML, also parts that are not visible (`title QS:P1476,en:"..."`). The server makes plain text and prefers the English title.
-- **The low resolution check** needs 3840 x 2160. The largest image of Cleveland has 3400 px, so the app shows the warning for each picture of Cleveland.
+- **The low resolution check** compares the finished image, with crop and matte, with 3840 x 2160 (`isBelowTvSize` in `geometry.js`). The largest image of Cleveland has 3400 px, and with the usual matte it is large enough.
 
 ## Server
 

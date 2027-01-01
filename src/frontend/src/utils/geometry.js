@@ -4,6 +4,8 @@
 // Math.trunc is int() of Python.
 
 const TARGET_RATIO = 16 / 9
+const TV_WIDTH = 3840
+const TV_HEIGHT = 2160
 
 function reframe({ width, height, offsetX, offsetY }) {
   const ratio = width / height
@@ -48,6 +50,13 @@ export function tvGeometry({
   return fill
     ? reframe({ width, height, offsetX, offsetY })
     : cropAndMatte({ width, height, crop, matte })
+}
+
+// True if the image for the TV has fewer pixels than the TV, so that the TV must make it larger.
+// The matte counts: it makes the picture smaller on the TV. A picture without a known size is too small.
+export function isBelowTvSize(settings) {
+  const { canvas } = tvGeometry(settings)
+  return !(canvas.width >= TV_WIDTH && canvas.height >= TV_HEIGHT)
 }
 
 const percent = (value, whole) => `${value / whole * 100}%`

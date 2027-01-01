@@ -270,9 +270,9 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 <h2>4. Low resolution warning</h2>
 <div class="stage"><div class="dlg" style="width:500px;border-radius:8px;padding:1.5rem;gap:1rem"><b style="color:#ffaa00;font-size:1.17rem">Low Resolution Warning</b><span style="color:#aaa;line-height:1.2">The following images may be smaller than your TV's 4K resolution (3840 &times; 2160) and could appear pixelated:</span><div><div style="display:flex;justify-content:space-between;padding:0.5rem;border-bottom:1px solid var(--line)"><b style="color:white">Red Hills</b><span style="color:#ff6666;font-family:monospace">3000 &times; 2000</span></div><div style="display:flex;justify-content:space-between;padding:0.5rem;border-bottom:1px solid var(--line)"><b style="color:white">River Bridge</b><span style="color:#ff6666;font-family:monospace">Resolution unknown</span></div></div><div style="display:flex;justify-content:flex-end;gap:1rem"><span class="btn">Cancel</span><span class="btn pri">Upload Anyway</span></div></div></div>
 <ul class="ann">
-  <li>It opens from "Upload", "Upload &amp; Display" and "Upload All", also in the phone preview, if a selected image is smaller than 3840 x 2160 in width or in height.</li>
+  <li>It opens from "Upload", "Upload &amp; Display" and "Upload All", also in the phone preview, if the image for the TV, with its crop and matte, has fewer than 3840 x 2160 pixels.</li>
   <li>The Met gives no size. If a size is unknown, the app loads the full image first to measure it. If that fails, the row says "Resolution unknown".</li>
-  <li>The largest image of Cleveland has 3400 px, so the warning opens for each picture of Cleveland.</li>
+  <li>The largest image of Cleveland has 3400 px. With the usual matte this is large enough, and no warning opens.</li>
   <li>While the app measures the images, the upload buttons are disabled.</li>
   <li>"Upload Anyway" adds all the images to the upload queue (see <a href="local.html">Local</a>, frame 13), and the selection clears. "Cancel" keeps the selection and adds nothing.</li>
 </ul>
