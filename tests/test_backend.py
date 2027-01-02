@@ -289,6 +289,19 @@ class ConnectTv(unittest.TestCase):
         self.assertEqual(tv_settings.load_settings().selected_tv_ip, "192.0.2.1")
 
 
+class TwoConnections(unittest.TestCase):
+    def test_another_client_that_connects_does_not_stop_a_connection(self):
+        # The messages that the TV sends to a connection while another one starts and stops
+        joined = '{"data": {"id": "b", "isHost": false}, "event": "ms.channel.clientConnect"}'
+        left = '{"data": {"id": "b", "isHost": false}, "event": "ms.channel.clientDisconnect"}'
+        socket = mock.Mock()
+        socket.recv.side_effect = [
+            joined, left, '{"data": {"id": "a"}, "event": "ms.channel.connect"}', joined, '{"event": "ms.channel.ready"}'
+        ]
+        with mock.patch("samsungframetv.connection.websocket.create_connection", return_value=socket):
+            self.assertIs(tv_client_module.SamsungTVArt("192.0.2.1").open(), socket)
+
+
 class OneUploadAtATime(unittest.TestCase):
     def test_two_devices(self):
         active, most = [], []

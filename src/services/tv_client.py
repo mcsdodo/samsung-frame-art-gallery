@@ -4,7 +4,7 @@ import threading
 import time
 from typing import Optional
 from pathlib import Path
-from samsungframetv import SamsungTVWS
+from samsungframetv import SamsungTVWS, connection, event
 from samsungframetv.art import SamsungTVArt
 from samsungframetv.exceptions import (
     ArtError, ArtTemporarilyUnavailableError, ArtTimeoutError, ChannelTimeoutError, UnauthorizedError
@@ -19,6 +19,10 @@ _LOGGER = logging.getLogger(__name__)
 
 # The library writes each new token to the log
 logging.getLogger("samsungframetv.connection").setLevel(logging.WARNING)
+
+# The TV tells each connection when another one starts or stops, also before the first answer. Version 4.4.0 of the
+# library ignores this only after the first answer, so two requests at the same time made one of them fail
+connection.IGNORE_EVENTS_AT_STARTUP = event.IGNORE_EVENTS_BEFORE_READY
 
 TV_TIMEOUT = 30
 PAIRING_TIMEOUT = 60  # the time to press Allow on the TV
