@@ -49,7 +49,7 @@
             :is-current="currentId === (item.content_id)"
             :is-local="isLocal"
             @toggle="$emit('toggle', item)"
-            @preview="$emit('preview', item)"
+            @preview="$emit(selectedIds.size > 0 ? 'toggle' : 'preview', item)"
           />
         </template>
       </MasonryWall>

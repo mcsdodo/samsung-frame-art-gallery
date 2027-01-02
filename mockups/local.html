@@ -264,7 +264,7 @@ header.page p { margin: 4px 0; color: var(--page-muted); max-width: 90ch; line-h
 </div></div><div class="abar"><span class="btn">Edit</span><div class="acts"><span class="btn">+ Collection</span><span class="btn">Upload (2)</span><span class="btn pri">Upload &amp; Display</span></div></div></div></div>
 <ul class="ann">
   <li>A click on the checkbox, or a touch of 500 ms on the card, selects it. The card gets a blue border.</li>
-  <li>A click or a tap on a card opens the full image (frame 7), also while other cards are selected.</li>
+  <li>If no card is selected, a click or a tap on a card opens the full image (frame 7). If one or more cards are selected, it selects the card or removes its selection.</li>
   <li>"Deselect All" shows only with a selection. "Upload (2)" shows the count.</li>
   <li>The folder list shows only if <code>GET /api/images/folders</code> returns a folder. A change of the folder clears the selection.</li>
   <li>"Upload" adds the images to the upload queue (frame 13), with the cutouts of this moment. "Upload &amp; Display" also shows the last image that arrived on the TV.</li>

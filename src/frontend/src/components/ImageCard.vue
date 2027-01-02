@@ -105,7 +105,7 @@ onUnmounted(() => {
   observer = null
 })
 
-// A long press selects the picture. A tap opens it
+// A long press selects the picture. A tap opens it, or selects it if others are selected (ImageGrid.vue)
 const onTouchStart = (e) => {
   stopLongPress()
   if (e.touches.length > 1) return
