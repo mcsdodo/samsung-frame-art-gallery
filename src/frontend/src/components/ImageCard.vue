@@ -4,12 +4,12 @@
     class="image-card"
     :class="{ selected, current: isCurrent }"
     :style="{ aspectRatio: computedAspectRatio }"
-    @click="$emit('toggle')"
-    @dblclick.stop="$emit('preview')"
-    @touchstart="onTouchStart"
+    @click="$emit('preview')"
+    @contextmenu="onContextMenu"
+    @touchstart.passive="onTouchStart"
     @touchend="onTouchEnd"
-    @touchmove="onTouchCancel"
-    @touchcancel="onTouchCancel"
+    @touchmove.passive="onTouchMove"
+    @touchcancel="stopLongPress"
   >
     <div class="checkbox" @click.stop="$emit('toggle')">
       <input type="checkbox" :checked="selected" />
@@ -63,8 +63,10 @@ const onImageLoaded = (e) => {
   imgLoaded.value = true
   loadedSize.value = { width: e.target.naturalWidth, height: e.target.naturalHeight }
 }
-const longPressTimer = ref(null)
+
 const LONG_PRESS_DELAY = 500
+const TOUCH_SLOP = 10 // a finger that rests still moves some pixels
+let touch = null // the finger on this card: { x, y, timer, selected }
 
 let observer = null
 
@@ -96,30 +98,46 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  stopLongPress()
   if (observer && cardRef.value) {
     observer.unobserve(cardRef.value)
   }
   observer = null
 })
 
-const onTouchStart = () => {
-  longPressTimer.value = setTimeout(() => {
-    emit('preview')
+// A long press selects the picture. A tap opens it
+const onTouchStart = (e) => {
+  stopLongPress()
+  if (e.touches.length > 1) return
+  const { clientX: x, clientY: y } = e.touches[0]
+  const press = { x, y, selected: false }
+  press.timer = setTimeout(() => {
+    press.selected = true
+    emit('toggle')
   }, LONG_PRESS_DELAY)
+  touch = press
 }
 
-const onTouchEnd = () => {
-  if (longPressTimer.value) {
-    clearTimeout(longPressTimer.value)
-    longPressTimer.value = null
-  }
+const onTouchMove = (e) => {
+  if (!touch) return
+  const { clientX, clientY } = e.touches[0]
+  if (Math.hypot(clientX - touch.x, clientY - touch.y) > TOUCH_SLOP) clearTimeout(touch.timer)
 }
 
-const onTouchCancel = () => {
-  if (longPressTimer.value) {
-    clearTimeout(longPressTimer.value)
-    longPressTimer.value = null
-  }
+const stopLongPress = () => {
+  clearTimeout(touch?.timer)
+  touch = null
+}
+
+const onTouchEnd = (e) => {
+  // Without this, the click that follows opens the picture, or the checkbox changes back
+  if (touch?.selected) e.preventDefault()
+  stopLongPress()
+}
+
+// The menu of the browser would stop the long press. The right mouse button keeps it
+const onContextMenu = (e) => {
+  if (touch) e.preventDefault()
 }
 
 const thumbnailUrl = computed(() => {
@@ -177,6 +195,9 @@ const computedAspectRatio = computed(() => {
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none; /* iPhone: no image menu after a long press */
   border: 3px solid transparent;
   transition: border-color 0.2s, transform 0.2s;
   background: #2a2a4e;
@@ -196,12 +217,16 @@ const computedAspectRatio = computed(() => {
 
 .checkbox {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: 0;
+  left: 0;
   z-index: 2;
+  /* 44 x 44 px for a finger */
+  padding: 8px 16px 16px 8px;
 }
 
 .checkbox input {
+  display: block;
+  margin: 0;
   width: 20px;
   height: 20px;
   cursor: pointer;

@@ -182,7 +182,7 @@ services:
 ### Local Images Tab
 
 1. Browse your image collection using folder navigation
-2. Select one or more images by clicking on them
+2. Select one or more images: click the checkbox, or hold your finger on the image. A click on the image itself opens it
 3. Click "Edit" if you want to choose the visible part (see below)
 4. Click "Upload" or "Upload & Display"
 

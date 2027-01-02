@@ -1,6 +1,7 @@
 <template>
   <Teleport to="body">
-    <div class="preview-overlay" @click="$emit('close')">
+    <!-- Not the second click of a double click on a card: the first one opened this -->
+    <div class="preview-overlay" @click="$event.detail < 2 && $emit('close')">
       <button class="close-btn" @click="$emit('close')">&times;</button>
       <div class="preview-content" @click.stop>
         <img v-if="imageUrl" :src="imageUrl" :alt="imageName" />
